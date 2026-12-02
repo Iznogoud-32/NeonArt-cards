@@ -1,5 +1,7 @@
 # Neon Homelab Card
 
+<p align="center"><img src="images/preview.svg" alt="Neon Homelab Card" width="720"></p>
+
 Carte Lovelace de monitoring d'un homelab **Proxmox VE** (intégration officielle `proxmoxve`), même charte néon que *Neon Switch Card*.
 
 - **Hôte** : CPU, RAM, disque, débit réseau, uptime, dernière sauvegarde (âge, durée, en cours), température CPU optionnelle, boutons redémarrer / arrêter.
