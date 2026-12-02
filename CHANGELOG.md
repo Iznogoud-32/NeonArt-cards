@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.0
+- **Renommage** : le type de carte devient `custom:neon-slzb-card` (ancien `custom:hestia-…`), le fichier `dist/neon-slzb-card.js` ; mettre à jour la ressource et les dashboards.
+
 ## 0.2.0
 - Mise en page plus compacte : en-tête avec pastille d'état, photo, rangée de boutons (cœur, puces, LED, nuit) et tuiles (températures, firmwares, connexion).
 - Nouvelle option `photo_bg` (`dark` par défaut, `light` pour une photo sur fond blanc) ; hauteur de photo par défaut 120 px.

@@ -1,6 +1,6 @@
-/* Hestia SLZB Card — passerelle SMLIGHT SLZB (1 ou 2 puces Zigbee/Thread) — MIT */
+/* Neon SLZB Card — passerelle SMLIGHT SLZB (1 ou 2 puces Zigbee/Thread) — MIT */
 (() => {
-if (customElements.get('hestia-slzb-card')) return;
+if (customElements.get('neon-slzb-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -308,10 +308,10 @@ const SLZB_CSS = `
 `;
 const ACT = {core:{icon:'mdi:restart', c:P.amber}, zb:{icon:'mdi:restart', c:P.amber}, leds:{icon:'mdi:led-on', c:P.cyan}, night:{icon:'mdi:weather-night', c:P.blue}};
 
-class HestiaSlzbCard extends HTMLElement {
+class NeonSlzbCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig(hass) { const r = hass && discoverSlzb(hass, {}); return {name: 'SLZB', entity: r && r.core_t || ''}; }
-  static getConfigElement() { return document.createElement('hestia-slzb-card-editor'); }
+  static getConfigElement() { return document.createElement('neon-slzb-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     this._c = Object.assign({accent: 'green', collapsible: true, show_core: true, show_radios: true, show_leds: true, confirm_actions: true}, config);
@@ -329,8 +329,8 @@ class HestiaSlzbCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('hestia-slzb-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">hestia-slzb-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neon-slzb-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-slzb-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -471,7 +471,7 @@ const uploadRow = (ed, label, onDone) => {
   });
   w.append(b, i, s); return w;
 };
-class HestiaSlzbCardEditor extends HTMLElement {
+class NeonSlzbCardEditor extends HTMLElement {
   setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
   set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
   _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
@@ -508,8 +508,8 @@ class HestiaSlzbCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('hestia-slzb-card', HestiaSlzbCard);
-customElements.define('hestia-slzb-card-editor', HestiaSlzbCardEditor);
+customElements.define('neon-slzb-card', NeonSlzbCard);
+customElements.define('neon-slzb-card-editor', NeonSlzbCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'hestia-slzb-card', name: 'Hestia SLZB Card', description: 'Passerelle SMLIGHT SLZB : réseau, puces Zigbee/Thread, températures, firmware, redémarrage, photo'});
+window.customCards.push({type: 'neon-slzb-card', name: 'Neon SLZB Card', description: 'Passerelle SMLIGHT SLZB : réseau, puces Zigbee/Thread, températures, firmware, redémarrage, photo'});
 })();

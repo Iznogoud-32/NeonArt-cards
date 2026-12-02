@@ -12,4 +12,4 @@ Les entités sont découvertes automatiquement ; choisis simplement une entité 
 - Repliable, photo du boîtier (envoi depuis l'éditeur), éditeur visuel
 
 ## Installation
-Dépôt personnalisé (HACS / Marketplace), type *Dashboard*, ressource `/hacsfiles/neon-slzb-card/hestia-slzb-card.js`.
+Dépôt personnalisé (HACS / Marketplace), type *Dashboard*, ressource `/hacsfiles/neon-slzb-card/neon-slzb-card.js`.
