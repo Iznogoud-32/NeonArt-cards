@@ -1,0 +1,10 @@
+# Changelog
+
+## 0.1.1
+- Nouvelle option `photo_bg` : fond de la photo `light` (par défaut, photo sur fond blanc) ou `dark` (PNG transparent), sélectionnable dans l'éditeur.
+
+## 0.1.0
+- Première version : carte routeur / Freebox (Delta) avec découverte automatique (intégrations Freebox + UPnP).
+- Badges cliquables (historique) : état WAN, débit ↓/↑, appareils connectés, température max, uptime.
+- Panneaux Internet (IP externe, IPv6, firmware, RAID), réseau local (liste des appareils), températures, ventilation, disques.
+- Redémarrage et Wi-Fi avec confirmation, carte repliable, photo du routeur (envoi depuis l'éditeur), éditeur visuel.

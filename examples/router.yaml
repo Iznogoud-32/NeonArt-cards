@@ -1,0 +1,10 @@
+type: custom:hestia-router-card
+name: Freebox
+subtitle: Freebox Delta · routeur
+product_image: media-source://media_source/local/freebox-delta.png
+collapsible: true
+rate_unit: mbit
+max_down: 1000
+max_up: 600
+grid_options:
+  columns: full
