@@ -260,6 +260,7 @@ const discover = (hass, nodeName) => {
 };
 
 const CSS2 = `
+.col.sic .body{display:flex}.col.sic .body>:not(.prod):not(.ph){display:none}
 .col .body{display:none}
 .pill[data-k]{cursor:pointer;transition:border-color .2s ease,transform .15s ease}
 .pill[data-k]:hover{border-color:color-mix(in srgb,var(--c,var(--acc)) 70%,transparent)}
@@ -383,7 +384,7 @@ class NeonHomelabCard extends HTMLElement {
     if (c.collapsible) {
       const key = 'hhc:' + (c.name || 'homelab'); let cl = c.default_state === 'collapsed';
       try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-      card.classList.toggle('col', cl);
+      card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
       R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
     }
     R.querySelector('[data-env]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._pill(p.dataset.k); } });
@@ -555,9 +556,9 @@ class NeonHomelabCard extends HTMLElement {
 /* ---------- éditeur visuel ---------- */
 const TXT = {text:{}};
 const SEL = arr => ({select:{mode:'dropdown', options:arr.map(a => ({value:a[0], label:a[1]}))}});
-const MAIN_KEYS = ['name','icon','subtitle','accent','product_image','product_height','photo_bg','collapsible','default_state','node','show_node_actions','show_backup','show_storages','temp_entity','net_rx','net_tx','show_guests','hide_stopped','sort','stop_mode','confirm_actions'];
+const MAIN_KEYS = ['name','icon','subtitle','accent','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','node','show_node_actions','show_backup','show_storages','temp_entity','net_rx','net_tx','show_guests','hide_stopped','sort','stop_mode','confirm_actions'];
 const LABELS = {
-  name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', product_image:'Photo du serveur (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo',
+  name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', product_image:'Photo du serveur (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', node:'Nom du nœud Proxmox (auto si vide)', show_node_actions:'Boutons redémarrer / arrêter l’hôte', show_backup:'Afficher les sauvegardes', show_storages:'Afficher les stockages',
   temp_entity:'Capteur de température CPU (optionnel)', net_rx:'Capteur débit entrant de l’hôte (optionnel)', net_tx:'Capteur débit sortant de l’hôte (optionnel)',
   show_guests:'Afficher les VM / conteneurs', hide_stopped:'Masquer les machines arrêtées', sort:'Tri des machines', stop_mode:'Type d’arrêt', confirm_actions:'Demander confirmation avant redémarrer / arrêter', hidden_guests:'Machines masquées', guests:'Noms personnalisés'
@@ -571,6 +572,7 @@ const MAIN = [
 const MAIN2 = [
   {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
   {name:'photo_bg', selector:SEL([['light','Clair (photo sur fond blanc)'],['dark','Sombre (PNG transparent)']])},
+  {name:'show_image_collapsed', selector:{boolean:{}}},
   {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])},
   {name:'node', selector:TXT},
   {type:'grid', name:'', schema:[{name:'show_node_actions', selector:{boolean:{}}}, {name:'show_backup', selector:{boolean:{}}}]},
@@ -584,7 +586,7 @@ const MAIN2 = [
   {name:'confirm_actions', selector:{boolean:{}}}
 ];
 const EDITOR_CSS = `.hx-up{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hx-up button{cursor:pointer;border:1px solid var(--primary-color);background:transparent;color:var(--primary-color);border-radius:8px;padding:8px 12px;font:inherit}.hx-up span{font-size:12px;color:var(--secondary-text-color)}.hx-ed{display:block}.hx-ed ha-form{display:block;margin-bottom:6px}`;
-const DFLT = {accent:'cyan', photo_bg:'light', product_height:140, default_state:'expanded', sort:'vmid', stop_mode:'shutdown'};
+const DFLT = {show_image_collapsed:false, accent:'cyan', photo_bg:'light', product_height:140, default_state:'expanded', sort:'vmid', stop_mode:'shutdown'};
 const TRUEDEF = ['collapsible','show_node_actions','show_backup','show_storages','show_guests','confirm_actions'];
 
 
