@@ -199,6 +199,7 @@ ha-icon{--mdc-icon-size:18px;display:inline-flex}
 
 
 const CSS2 = `
+.col.sic .body{display:flex}.col.sic .body>:not(.prod):not(.ph){display:none}
 .col .body{display:none}
 .pill[data-k]{cursor:pointer;transition:border-color .2s ease,transform .15s ease}
 .pill[data-k]:hover{border-color:color-mix(in srgb,var(--c,var(--acc)) 70%,transparent)}
@@ -355,7 +356,7 @@ class NeonSlzbCard extends HTMLElement {
     if (c.collapsible) {
       const key = 'hsz:' + (c.name || 'slzb'); let cl = c.default_state === 'collapsed';
       try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-      card.classList.toggle('col', cl);
+      card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
       R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
     }
     R.addEventListener('click', e => {
@@ -431,9 +432,9 @@ class NeonSlzbCard extends HTMLElement {
 
 const TXT = {text:{}};
 const SEL = arr => ({select:{mode:'dropdown', options:arr.map(a => ({value:a[0], label:a[1]}))}});
-const MAIN_KEYS = ['name','icon','subtitle','accent','entity','product_image','product_height','photo_bg','collapsible','default_state','show_core','show_radios','show_leds','confirm_actions'];
+const MAIN_KEYS = ['name','icon','subtitle','accent','entity','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','show_core','show_radios','show_leds','confirm_actions'];
 const LABELS = {
-  name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité du SLZB (auto si vide)', product_image:'Photo du SLZB (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo',
+  name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité du SLZB (auto si vide)', product_image:'Photo du SLZB (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', show_core:'Afficher la passerelle', show_radios:'Afficher les puces radio', show_leds:'Boutons LED', confirm_actions:'Demander confirmation avant redémarrage'
 };
 const MAIN = [
@@ -446,11 +447,12 @@ const MAIN = [
 const MAIN2 = [
   {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
   {name:'photo_bg', selector:SEL([['dark','Sombre (PNG transparent)'],['light','Clair (photo sur fond blanc)']])},
+  {name:'show_image_collapsed', selector:{boolean:{}}},
   {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])},
   {type:'grid', name:'', schema:[{name:'show_core', selector:{boolean:{}}}, {name:'show_radios', selector:{boolean:{}}}]},
   {name:'confirm_actions', selector:{boolean:{}}}
 ];
-const DFLT = {accent:'green', photo_bg:'dark', product_height:120, default_state:'expanded'};
+const DFLT = {show_image_collapsed:false, accent:'green', photo_bg:'dark', product_height:120, default_state:'expanded'};
 const TRUEDEF = ['collapsible','show_core','show_radios','show_leds','confirm_actions'];
 
 const EDITOR_CSS = `.hx-up{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hx-up button{cursor:pointer;border:1px solid var(--primary-color);background:transparent;color:var(--primary-color);border-radius:8px;padding:8px 12px;font:inherit}.hx-up span{font-size:12px;color:var(--secondary-text-color)}.hx-ed{display:block}.hx-ed ha-form{display:block;margin-bottom:6px}`;
