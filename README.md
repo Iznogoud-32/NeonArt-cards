@@ -1,5 +1,7 @@
 # Neon Switch Card
 
+<p align="center"><img src="images/preview.svg" alt="Neon Switch Card" width="720"></p>
+
 Carte Lovelace de monitoring d'un switch réseau (testée avec un Netgear XS716E et l'intégration `netgear_plus`),
 avec éditeur visuel complet.
 
