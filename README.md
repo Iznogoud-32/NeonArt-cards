@@ -1,5 +1,7 @@
 # Neon NAS Card
 
+<p align="center"><img src="images/preview.svg" alt="Neon NAS Card" width="720"></p>
+
 Carte Lovelace de monitoring d'un **NAS Netgear ReadyNAS** (charte néon, compacte, repliable, éditeur visuel).
 
 - Anneau d'occupation du volume, espace utilisé / libre / capacité et niveau RAID.
