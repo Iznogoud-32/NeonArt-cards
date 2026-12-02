@@ -1,5 +1,7 @@
 # Neon Router Card
 
+<p align="center"><img src="images/preview.svg" alt="Neon Router Card" width="720"></p>
+
 Carte Lovelace (néon, Shadow DOM) pour un routeur / box : **WAN, LAN, débits RX/TX, températures, ventilation, redémarrage**, avec photo du routeur.
 
 Conçue pour la **Freebox** (intégrations `freebox` + `upnp`) : les entités sont découvertes automatiquement, avec surcharge possible dans l'éditeur.
