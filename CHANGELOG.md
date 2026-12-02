@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1
+- Correctif : avec `show_image_collapsed` activé, la carte repliée affichait aussi tout son contenu ; seule l’image reste visible.
+
 ## 0.4.0
 - Nouvelle option `show_image_collapsed` : afficher ou non l'image quand la carte est repliée (désactivée par défaut).
 

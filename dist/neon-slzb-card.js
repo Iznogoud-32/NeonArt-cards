@@ -199,8 +199,10 @@ ha-icon{--mdc-icon-size:18px;display:inline-flex}
 
 
 const CSS2 = `
-.col.sic .body{display:flex}.col.sic .body>:not(.prod):not(.ph){display:none}
-.col .body{display:none}
+
+.col .more{display:none}
+.col:not(.sic) .ph{display:none}
+.more{display:flex;flex-direction:column;gap:10px}
 .pill[data-k]{cursor:pointer;transition:border-color .2s ease,transform .15s ease}
 .pill[data-k]:hover{border-color:color-mix(in srgb,var(--c,var(--acc)) 70%,transparent)}
 .pill[data-k]:active{transform:scale(.96)}
@@ -400,7 +402,7 @@ class NeonSlzbCard extends HTMLElement {
     if (core.v) tiles += this._tile('mdi:chip', 'Firmware cœur', esc(core.v), '', core.up ? P.amber : P.purple, `data-e="${esc(r.core_up)}"`, core.up);
     rads.forEach(x => { if (x.ver.v) tiles += this._tile('mdi:zigbee', 'Firmware ' + x.tl, esc(x.ver.v), '', x.ver.up ? P.amber : x.tc, `data-e="${esc(x.up)}"`, x.ver.up); });
     if (mode) tiles += this._tile('mdi:ethernet', 'Connexion', esc(mode), '', eth ? P.cyan : P.grey, `data-e="${esc(r.eth || r.mode)}"`);
-    set(R.querySelector('[data-main]'), (btns ? `<div class="btns">${btns}</div>` : '') + (tiles ? `<div class="tiles">${tiles}</div>` : ''));
+    set(R.querySelector('[data-main]'), '<div class="more">' + (btns ? `<div class="btns">${btns}</div>` : '') + (tiles ? `<div class="tiles">${tiles}</div>` : '') + '</div>');
   }
   _hist(k) {
     const r = this._r, S = this._hass.states, tabs = [];
