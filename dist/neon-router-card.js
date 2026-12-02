@@ -200,6 +200,7 @@ ha-icon{--mdc-icon-size:18px;display:inline-flex}
 
 
 const CSS2 = `
+.col.sic .body{display:flex}.col.sic .body>:not(.prod):not(.ph){display:none}
 .col .body{display:none}
 .pill[data-k]{cursor:pointer;transition:border-color .2s ease,transform .15s ease}
 .pill[data-k]:hover{border-color:color-mix(in srgb,var(--c,var(--acc)) 70%,transparent)}
@@ -378,7 +379,7 @@ class NeonRouterCard extends HTMLElement {
     if (c.collapsible) {
       const key = 'hrc:' + (c.name || 'router'); let cl = c.default_state === 'collapsed';
       try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-      card.classList.toggle('col', cl);
+      card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
       R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
     }
     R.querySelector('[data-env]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._pill(p.dataset.k); } });
@@ -515,10 +516,10 @@ class NeonRouterCard extends HTMLElement {
 /* ---------- éditeur visuel ---------- */
 const TXT = {text:{}};
 const SEL = arr => ({select:{mode:'dropdown', options:arr.map(a => ({value:a[0], label:a[1]}))}});
-const MAIN_KEYS = ['name','icon','subtitle','accent','entity','product_image','product_height','photo_bg','collapsible','default_state','rate_unit','max_down','max_up','show_lan','show_temps','show_fans','show_disks','confirm_actions'];
+const MAIN_KEYS = ['name','icon','subtitle','accent','entity','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','rate_unit','max_down','max_up','show_lan','show_temps','show_fans','show_disks','confirm_actions'];
 const ADV_KEYS = ['wan_entity','ip_entity','rx_entity','tx_entity','reboot_entity','wifi_entity'];
 const LABELS = {
-  name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité du routeur (auto si vide)', product_image:'Photo du routeur (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo',
+  name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité du routeur (auto si vide)', product_image:'Photo du routeur (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', rate_unit:'Unité des débits', max_down:'Débit descendant max (Mbit/s, pour la barre)', max_up:'Débit montant max (Mbit/s, pour la barre)',
   show_lan:'Afficher le réseau local', show_temps:'Afficher les températures', show_fans:'Afficher la ventilation', show_disks:'Afficher les disques', confirm_actions:'Demander confirmation avant redémarrer / Wi-Fi',
   wan_entity:'État WAN (binary_sensor)', ip_entity:'IP externe (sensor)', rx_entity:'Débit descendant (sensor)', tx_entity:'Débit montant (sensor)', reboot_entity:'Bouton de redémarrage', wifi_entity:'Interrupteur Wi-Fi', adv:'Entités personnalisées'
@@ -533,6 +534,7 @@ const MAIN = [
 const MAIN2 = [
   {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
   {name:'photo_bg', selector:SEL([['light','Clair (photo sur fond blanc)'],['dark','Sombre (PNG transparent)']])},
+  {name:'show_image_collapsed', selector:{boolean:{}}},
   {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])},
   {name:'rate_unit', selector:SEL([['mbit','bit/s (kbit, Mbit, Gbit)'],['mbyte','octets/s (Ko, Mo, Go)']])},
   {type:'grid', name:'', schema:[{name:'max_down', selector:{number:{min:1, max:100000, step:1, mode:'box'}}}, {name:'max_up', selector:{number:{min:1, max:100000, step:1, mode:'box'}}}]},
@@ -544,7 +546,7 @@ const MAIN2 = [
     {name:'rx_entity', selector:{entity:{domain:'sensor'}}}, {name:'tx_entity', selector:{entity:{domain:'sensor'}}},
     {name:'reboot_entity', selector:{entity:{domain:'button'}}}, {name:'wifi_entity', selector:{entity:{domain:'switch'}}}]}
 ];
-const DFLT = {accent:'cyan', photo_bg:'light', product_height:140, default_state:'expanded', rate_unit:'mbit'};
+const DFLT = {show_image_collapsed:false, accent:'cyan', photo_bg:'light', product_height:140, default_state:'expanded', rate_unit:'mbit'};
 const TRUEDEF = ['collapsible','show_lan','show_temps','show_fans','show_disks','confirm_actions'];
 
 const EDITOR_CSS = `.hx-up{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hx-up button{cursor:pointer;border:1px solid var(--primary-color);background:transparent;color:var(--primary-color);border-radius:8px;padding:8px 12px;font:inherit}.hx-up span{font-size:12px;color:var(--secondary-text-color)}.hx-ed{display:block}.hx-ed ha-form{display:block;margin-bottom:6px}`;

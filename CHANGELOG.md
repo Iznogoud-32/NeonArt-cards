@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.0
+- Nouvelle option `show_image_collapsed` : afficher ou non l'image quand la carte est repliée (désactivée par défaut).
+
 ## 0.2.0
 - **Renommage** : le type de carte devient `custom:neon-router-card` (ancien `custom:hestia-…`), le fichier `dist/neon-router-card.js` ; mettre à jour la ressource et les dashboards.
 
