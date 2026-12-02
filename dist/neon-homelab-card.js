@@ -262,6 +262,13 @@ const discover = (hass, nodeName) => {
 const CSS2 = `
 .col.sic .body{display:flex}.col.sic .body>:not(.prod):not(.ph){display:none}
 .col .body{display:none}
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+.sn{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 6px 10px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);cursor:pointer;min-width:0;transition:border-color .2s}
+.sn:hover{border-color:color-mix(in srgb,var(--c) 55%,transparent)}
+.sn small{display:flex;align-items:center;gap:4px;max-width:100%;font-size:10px;color:#93a9c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sn small ha-icon{--mdc-icon-size:12px;color:var(--c)}
+.sn b{font-size:16px;font-weight:700;color:var(--c);text-shadow:0 0 10px color-mix(in srgb,var(--c) 40%,transparent);white-space:nowrap}
+.sn b em{font-style:normal;font-size:10px;font-weight:600;color:#7b8ba0;margin-left:2px}
 .pill[data-k]{cursor:pointer;transition:border-color .2s ease,transform .15s ease}
 .pill[data-k]:hover{border-color:color-mix(in srgb,var(--c,var(--acc)) 70%,transparent)}
 .pill[data-k]:active{transform:scale(.96)}
@@ -359,8 +366,31 @@ class NeonHomelabCard extends HTMLElement {
     add(d.node); d.guests.forEach(add); d.storages.forEach(add);
     const addx = o => { if (o && o.x) Object.keys(o.x).forEach(k => a.push(o.x[k])); };
     addx(d.node); d.guests.forEach(addx);
-    [c.net_rx, c.net_tx, c.temp_entity].forEach(x => { if (x) a.push(x); });
+    [c.net_rx, c.net_tx, c.temp_entity].concat(Array.isArray(c.sensors) ? c.sensors : []).forEach(x => { if (x) a.push(x); });
     return a;
+  }
+  _snInfo(id) {
+    const s = this._hass.states[id]; if (!s) return null;
+    const a = s.attributes || {}, dc = a.device_class || '', v = parseFloat(s.state), ok = !isNaN(v), u = a.unit_of_measurement || '';
+    let icon = a.icon || 'mdi:gauge', color = P.cyan;
+    if (dc === 'temperature') { icon = 'mdi:thermometer'; color = !ok ? P.grey : v > 75 ? P.red : v > 60 ? P.amber : P.green; }
+    else if (dc === 'power' || dc === 'apparent_power') { icon = 'mdi:flash'; color = P.amber; }
+    else if (dc === 'energy') { icon = 'mdi:meter-electric-outline'; color = P.purple; }
+    else if (dc === 'voltage') { icon = 'mdi:sine-wave'; color = P.blue; }
+    else if (dc === 'current') { icon = 'mdi:current-ac'; color = P.magenta; }
+    else if (dc === 'humidity') { icon = 'mdi:water-percent'; color = P.blue; }
+    const dig = !ok ? 0 : Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2;
+    return {id, name: String(a.friendly_name || id), icon, color, ok, v, u, dig, txt: ok ? fr(v, dig) : esc(s.state)};
+  }
+  _sensorsHtml(S) {
+    const l = Array.isArray(this._c.sensors) ? this._c.sensors : [];
+    const t = l.map(id => this._snInfo(id)).filter(Boolean).map(i => `<div class="sn" style="--c:${i.color}" data-sn="${esc(i.id)}" title="${esc(i.name)}"><small><ha-icon icon="${esc(i.icon)}"></ha-icon>${esc(i.name)}</small><b>${i.txt}${i.u ? `<em>${esc(i.u)}</em>` : ''}</b></div>`).join('');
+    return t ? `<div class="sg">${t}</div>` : '';
+  }
+  _snHist(id) {
+    const l = (Array.isArray(this._c.sensors) ? this._c.sensors : []).map(x => this._snInfo(x)).filter(Boolean);
+    const tabs = l.map(i => ({label: i.name, color: i.color, fmt: v => fr(v, Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2) + (i.u ? ' ' + i.u : ''), spec: {entities: [i.id], agg: 'avg', conv: x => { const y = parseFloat(x); return isNaN(y) ? NaN : y; }}}));
+    if (tabs.length) histDialog(this, this._c.name || 'Homelab', tabs, Math.max(0, l.findIndex(i => i.id === id)));
   }
   _gname(g) { const o = (this._c.guests || {})[g.vmid]; return (o && o.name) || g.name; }
   _visible() {
@@ -389,6 +419,7 @@ class NeonHomelabCard extends HTMLElement {
     }
     R.querySelector('[data-env]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._pill(p.dataset.k); } });
     R.addEventListener('click', e => {
+      const sn = e.target.closest && e.target.closest('[data-sn]'); if (sn) { this._snHist(sn.dataset.sn); return; }
       const m = e.target.closest && e.target.closest('[data-h]');
       if (m && !e.target.closest('[data-act]')) { const [w, k] = m.dataset.h.split('|'); this._hist(w, k); return; }
       const b = e.target.closest && e.target.closest('[data-act]'); if (!b || b.disabled) return;
@@ -477,7 +508,7 @@ class NeonHomelabCard extends HTMLElement {
       const cpuSub = r.cores ? r.cores + ' cœurs' : '';
       nodeHtml = `<div class="nbar"><div class="gt"><i class="led ${online ? 'on' : ''}" style="--lc:${online ? P.green : P.red}"></i><div class="nm"><span>${esc(this._gname(n))}</span></div><i class="bdg" style="--c:${P.cyan}">PVE</i></div>
         ${c.show_node_actions !== false ? `<div class="acts">${this._btn(n, 'node', 'restart')}${this._btn(n, 'node', 'shutdown')}</div>` : ''}</div>
-        <div class="g3">${this._meter('CPU', r.cpu, cpuSub, 'node', 'cpu')}${this._meter('RAM', r.mp, isNaN(r.mem) ? '' : fmtB(r.mem) + ' / ' + fmtB(r.mmax), 'node', 'ram')}${this._meter('Disque', r.dp, isNaN(r.dsk) ? (isNaN(r.dmax) ? '' : fmtB(r.dmax)) : fmtB(r.dsk) + ' / ' + fmtB(r.dmax))}</div>${stoHtml}
+        <div class="g3">${this._meter('CPU', r.cpu, cpuSub, 'node', 'cpu')}${this._meter('RAM', r.mp, isNaN(r.mem) ? '' : fmtB(r.mem) + ' / ' + fmtB(r.mmax), 'node', 'ram')}${this._meter('Disque', r.dp, isNaN(r.dsk) ? (isNaN(r.dmax) ? '' : fmtB(r.dmax)) : fmtB(r.dsk) + ' / ' + fmtB(r.dmax))}</div>${stoHtml}${this._sensorsHtml(S)}
         <div class="kv"><span style="--c:${P.cyan}"><ha-icon icon="mdi:arrow-down" style="color:${P.cyan}"></ha-icon><b>${fx(nrx).v}</b> ${fx(nrx).u}</span><span style="--c:${P.magenta}"><ha-icon icon="mdi:arrow-up" style="color:${P.magenta}"></ha-icon><b>${fx(ntx).v}</b> ${fx(ntx).u}</span>
         ${upt ? `<span><ha-icon icon="mdi:timer-outline" style="color:${P.blue}"></ha-icon>Uptime <b>${esc(upt)}</b></span>` : ''}
         ${okN(xl) ? `<span><ha-icon icon="mdi:gauge" style="color:${P.purple}"></ha-icon>Charge <b>${fr(parseFloat(xl.state), 2)}</b></span>` : ''}
@@ -556,11 +587,11 @@ class NeonHomelabCard extends HTMLElement {
 /* ---------- éditeur visuel ---------- */
 const TXT = {text:{}};
 const SEL = arr => ({select:{mode:'dropdown', options:arr.map(a => ({value:a[0], label:a[1]}))}});
-const MAIN_KEYS = ['name','icon','subtitle','accent','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','node','show_node_actions','show_backup','show_storages','temp_entity','net_rx','net_tx','show_guests','hide_stopped','sort','stop_mode','confirm_actions'];
+const MAIN_KEYS = ['name','icon','subtitle','accent','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','node','show_node_actions','show_backup','show_storages','temp_entity','sensors','net_rx','net_tx','show_guests','hide_stopped','sort','stop_mode','confirm_actions'];
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', product_image:'Photo du serveur (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', node:'Nom du nœud Proxmox (auto si vide)', show_node_actions:'Boutons redémarrer / arrêter l’hôte', show_backup:'Afficher les sauvegardes', show_storages:'Afficher les stockages',
-  temp_entity:'Capteur de température CPU (optionnel)', net_rx:'Capteur débit entrant de l’hôte (optionnel)', net_tx:'Capteur débit sortant de l’hôte (optionnel)',
+  temp_entity:'Capteur de température CPU (optionnel)', sensors:'Capteurs supplémentaires : température, énergie, puissance… (clic = historique)', net_rx:'Capteur débit entrant de l’hôte (optionnel)', net_tx:'Capteur débit sortant de l’hôte (optionnel)',
   show_guests:'Afficher les VM / conteneurs', hide_stopped:'Masquer les machines arrêtées', sort:'Tri des machines', stop_mode:'Type d’arrêt', confirm_actions:'Demander confirmation avant redémarrer / arrêter', hidden_guests:'Machines masquées', guests:'Noms personnalisés'
 };
 const MAIN = [
@@ -578,6 +609,7 @@ const MAIN2 = [
   {type:'grid', name:'', schema:[{name:'show_node_actions', selector:{boolean:{}}}, {name:'show_backup', selector:{boolean:{}}}]},
   {name:'show_storages', selector:{boolean:{}}},
   {name:'temp_entity', selector:{entity:{domain:'sensor'}}},
+  {name:'sensors', selector:{entity:{domain:'sensor', multiple:true}}},
   {name:'net_rx', selector:{entity:{domain:'sensor'}}},
   {name:'net_tx', selector:{entity:{domain:'sensor'}}},
   {type:'grid', name:'', schema:[{name:'show_guests', selector:{boolean:{}}}, {name:'hide_stopped', selector:{boolean:{}}}]},
@@ -624,7 +656,7 @@ class NeonHomelabCardEditor extends HTMLElement {
     const c = Object.assign({}, this._config);
     MAIN_KEYS.forEach(k => {
       const x = v[k];
-      if (x === undefined || x === null || x === '' || (k === 'hide_stopped' && !x) || (TRUEDEF.indexOf(k) >= 0 && x) || (k in DFLT && x === DFLT[k])) delete c[k]; else c[k] = x;
+      if (x === undefined || x === null || x === '' || (Array.isArray(x) && !x.length) || (k === 'hide_stopped' && !x) || (TRUEDEF.indexOf(k) >= 0 && x) || (k in DFLT && x === DFLT[k])) delete c[k]; else c[k] = x;
     });
     if (v.hidden_guests && v.hidden_guests.length) c.hidden_guests = v.hidden_guests; else delete c.hidden_guests;
     const g = {}; Object.keys(v.guests || {}).forEach(k => { const t = String(v.guests[k] || '').trim(); if (t) g[k.replace(/^g/, '')] = {name: t}; });

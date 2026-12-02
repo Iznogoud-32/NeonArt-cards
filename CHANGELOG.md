@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.0
+- Nouvelle option `sensors` : liste de capteurs supplémentaires (température, énergie, puissance, tension…) affichés en tuiles dans le bloc hôte ; icône et couleur selon la classe d'appareil, clic = historique.
+
 ## 0.4.0
 - Nouvelle option `show_image_collapsed` : afficher ou non l'image quand la carte est repliée (désactivée par défaut).
 
