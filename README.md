@@ -1,5 +1,7 @@
 # Neon Room Card
 
+<p align="center"><img src="images/preview.svg" alt="Neon Room Card" width="720"></p>
+
 Carte « pièce » pour Home Assistant, au style néon : une photo de la pièce, la température,
 l'humidité et la qualité de l'air en surimpression, puis l'éclairage, les volets, les ouvrants
 et l'alarme. Entièrement configurable avec l'éditeur visuel, sans YAML.
