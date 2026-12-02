@@ -184,6 +184,7 @@ ha-icon{--mdc-icon-size:18px;display:inline-flex}
 .chev{color:#cfe3f5;transition:transform .25s ease;flex:0 0 auto}
 .col .chev{transform:rotate(-90deg)}
 .col .list{display:none}
+.col:not(.sic) .prod{display:none}
 .prod{height:var(--ph,140px);border-radius:12px;background:linear-gradient(180deg,#f6f9fc,#dde5ee);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 4px 14px rgba(0,0,0,.35);display:grid;place-items:center;overflow:hidden}
 .prod img{max-width:94%;max-height:92%;object-fit:contain;mix-blend-mode:multiply}
 .prod.dk{background:radial-gradient(90% 120% at 50% 0%,color-mix(in srgb,var(--acc) 10%,transparent),transparent 70%),linear-gradient(180deg,#141b2a,#0b1019);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 -8px 18px rgba(0,0,0,.3)}.prod.dk img{mix-blend-mode:normal}
@@ -331,7 +332,7 @@ class NeonSwitchCard extends HTMLElement {
     if (c.collapsible) {
       const key = 'hsc:' + c.prefix; let col = c.default_state === 'collapsed';
       try { const v = localStorage.getItem(key); if (v !== null) col = v === '1'; } catch (e) {}
-      card.classList.toggle('col', col);
+      card.classList.toggle('col', col); card.classList.toggle('sic', !!c.show_image_collapsed);
       R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
     }
     R.querySelector('[data-env]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._pill(p.dataset.k); } });
@@ -492,11 +493,11 @@ class NeonSwitchCard extends HTMLElement {
 /* ---------- éditeur visuel ---------- */
 const TXT = {text:{}};
 const SEL = (arr) => ({select:{mode:'dropdown', options:arr.map(a => ({value:a[0], label:a[1]}))}});
-const MAIN_KEYS = ['name','icon','subtitle','accent','entity','ports','layout','product_image','product_height','photo_bg','collapsible','default_state','blink','rate_unit','swap_updown','show_list','hide_down','show_firmware','firmware_entity','uptime_entity'];
+const MAIN_KEYS = ['name','icon','subtitle','accent','entity','ports','layout','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','blink','rate_unit','swap_updown','show_list','hide_down','show_firmware','firmware_entity','uptime_entity'];
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', image:'Photo du switch (chemin /local/…, URL ou média)', image_height:'Hauteur de la photo', accent:'Couleur d’accent',
   entity:'Un capteur d’un port du switch (détecte le préfixe)', ports:'Nombre de ports (vide = auto)', layout:'Disposition de la façade',
-  product_image:'Image du switch (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', collapsible:'Carte repliable (masque la liste des ports)', default_state:'État initial', blink:'Clignotement des LED', rate_unit:'Unité des débits',
+  product_image:'Image du switch (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée', collapsible:'Carte repliable (masque la liste des ports)', default_state:'État initial', blink:'Clignotement des LED', rate_unit:'Unité des débits',
   swap_updown:'Inverser ↓ / ↑', show_list:'Afficher la liste des ports', hide_down:'Masquer les ports non connectés', show_firmware:'Afficher le firmware', firmware_entity:'Capteur de firmware (auto si vide)', uptime_entity:'Capteur d’uptime (date de démarrage ou durée)', labels:'Noms des ports'
 };
 const MAIN = [
@@ -513,6 +514,7 @@ const MAIN = [
     {name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}},
     {name:'collapsible', selector:{boolean:{}}}]},
   {name:'photo_bg', selector:SEL([['light','Clair (photo sur fond blanc)'],['dark','Sombre (PNG transparent)']])},
+  {name:'show_image_collapsed', selector:{boolean:{}}},
   {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])},
   {type:'grid', name:'', schema:[
     {name:'blink', selector:SEL([['always','Toujours (vitesse selon le trafic)'],['activity','Seulement en cas d’activité'],['off','Fixe']])}]},
@@ -572,7 +574,7 @@ class NeonSwitchCardEditor extends HTMLElement {
     MAIN_KEYS.forEach(k => {
       const x = v[k];
       const dflt = {layout:'dual', blink:'always', rate_unit:'mbit', product_height:140, photo_bg:'light', default_state:'expanded', accent:'cyan'};
-      if (x === undefined || x === null || x === '' || ((k === 'swap_updown' || k === 'hide_down' || k === 'collapsible') && !x) || ((k === 'show_list' || k === 'show_firmware') && x) || (k in dflt && x === dflt[k])) delete c[k]; else c[k] = x;
+      if (x === undefined || x === null || x === '' || ((k === 'swap_updown' || k === 'hide_down' || k === 'collapsible' || k === 'show_image_collapsed') && !x) || ((k === 'show_list' || k === 'show_firmware') && x) || (k in dflt && x === dflt[k])) delete c[k]; else c[k] = x;
     });
     const lab = {}; Object.keys(v.labels || {}).forEach(k => { if (String(v.labels[k] || '').trim()) lab[k] = String(v.labels[k]).trim(); });
     if (Object.keys(lab).length) c.labels = lab; else delete c.labels;

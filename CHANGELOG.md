@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.0
+- Nouvelle option `show_image_collapsed` : afficher ou non l'image quand la carte est repliée (désactivée par défaut).
+
 ## 0.4.0
 - **Renommage** : le type de carte devient `custom:neon-switch-card` (ancien `custom:hestia-…`), le fichier `dist/neon-switch-card.js` ; mettre à jour la ressource et les dashboards.
 
