@@ -1,5 +1,7 @@
 # Neon Wi-Fi Mesh Card
 
+<p align="center"><img src="images/preview.svg" alt="Neon Wi-Fi Mesh Card" width="720"></p>
+
 Carte Lovelace de monitoring d'un **Wi-Fi mesh TP-Link Deco** (charte néon, compacte, repliable, éditeur visuel).
 
 - Clients connectés, débits descendant/montant, Decos en ligne — un clic ouvre l'historique.
