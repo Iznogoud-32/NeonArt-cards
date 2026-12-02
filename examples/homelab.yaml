@@ -1,0 +1,9 @@
+type: custom:hestia-homelab-card
+name: Homelab
+subtitle: Proxmox · rack informatique
+product_image: media-source://media_source/local/nuc.jpg
+product_height: 160
+collapsible: true
+hidden_guests: ["105"]
+guests:
+  "100": { name: Home Assistant }
