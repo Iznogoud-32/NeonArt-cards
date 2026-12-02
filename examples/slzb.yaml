@@ -1,0 +1,7 @@
+type: custom:hestia-slzb-card
+name: SLZB
+subtitle: SMLIGHT SLZB-MR4U · Zigbee / Thread
+product_image: media-source://media_source/local/slzb-mr4u.png
+collapsible: true
+grid_options:
+  columns: full
