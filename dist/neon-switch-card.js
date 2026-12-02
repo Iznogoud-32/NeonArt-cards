@@ -1,6 +1,6 @@
-/* Hestia Switch Card — monitoring d'un switch réseau (ports, vitesse, débits) — MIT */
+/* Neon Switch Card — monitoring d'un switch réseau (ports, vitesse, débits) — MIT */
 (() => {
-if (customElements.get('hestia-switch-card')) return;
+if (customElements.get('neon-switch-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -265,14 +265,14 @@ const detectPorts = (states, p) => {
   return max;
 };
 
-class HestiaSwitchCard extends HTMLElement {
+class NeonSwitchCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig(hass) {
     let e = '';
     Object.keys((hass && hass.states) || {}).some(k => /^binary_sensor\..+_port_1_status$/.test(k) && (e = k));
     return {name: 'Switch réseau', entity: e};
   }
-  static getConfigElement() { return document.createElement('hestia-switch-card-editor'); }
+  static getConfigElement() { return document.createElement('neon-switch-card-editor'); }
 
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
@@ -297,8 +297,8 @@ class HestiaSwitchCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('hestia-switch-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">hestia-switch-card : ' + String(err && err.message || err).replace(/</g, '&lt;') + '</ha-card>';
+      console.error('neon-switch-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-switch-card : ' + String(err && err.message || err).replace(/</g, '&lt;') + '</ha-card>';
       this._built = false; this._tried = true; this._dn = this._c.ports || 0;
     }
   }
@@ -543,7 +543,7 @@ const uploadRow = (ed, label, onDone) => {
   });
   w.append(b, i, s); return w;
 };
-class HestiaSwitchCardEditor extends HTMLElement {
+class NeonSwitchCardEditor extends HTMLElement {
   setConfig(c) {
     const same = JSON.stringify(c) === this._last;
     this._config = c;
@@ -600,8 +600,8 @@ class HestiaSwitchCardEditor extends HTMLElement {
   }
 }
 
-customElements.define('hestia-switch-card', HestiaSwitchCard);
-customElements.define('hestia-switch-card-editor', HestiaSwitchCardEditor);
+customElements.define('neon-switch-card', NeonSwitchCard);
+customElements.define('neon-switch-card-editor', NeonSwitchCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'hestia-switch-card', name: 'Hestia Switch Card', description: 'Monitoring d’un switch réseau : photo, LED de ports (vitesse), débits ↓/↑, historique'});
+window.customCards.push({type: 'neon-switch-card', name: 'Neon Switch Card', description: 'Monitoring d’un switch réseau : photo, LED de ports (vitesse), débits ↓/↑, historique'});
 })();

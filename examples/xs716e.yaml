@@ -1,4 +1,4 @@
-type: custom:hestia-switch-card
+type: custom:neon-switch-card
 name: Switch XS716E
 subtitle: Netgear · rack informatique
 image: /local/xs716e.jpg

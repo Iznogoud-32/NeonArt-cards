@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.0
+- **Renommage** : le type de carte devient `custom:neon-switch-card` (ancien `custom:hestia-…`), le fichier `dist/neon-switch-card.js` ; mettre à jour la ressource et les dashboards.
+
 ## 0.3.2
 - Nouvelle option `photo_bg` : fond de la photo `light` (par défaut, photo sur fond blanc) ou `dark` (PNG transparent), sélectionnable dans l'éditeur.
 

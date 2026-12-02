@@ -11,8 +11,8 @@ avec éditeur visuel complet.
 
 ## Installation
 
-HACS / Marketplace : dépôt personnalisé, catégorie *Dashboard* (plugin). Manuelle : copier `dist/hestia-switch-card.js`
-dans `/config/www/` et l'ajouter en ressource `module` (`/local/hestia-switch-card.js`).
+HACS / Marketplace : dépôt personnalisé, catégorie *Dashboard* (plugin). Manuelle : copier `dist/neon-switch-card.js`
+dans `/config/www/` et l'ajouter en ressource `module` (`/local/neon-switch-card.js`).
 
 ## Configuration
 
