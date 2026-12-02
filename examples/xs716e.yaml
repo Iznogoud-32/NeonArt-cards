@@ -1,0 +1,15 @@
+type: custom:hestia-switch-card
+name: Switch XS716E
+subtitle: Netgear · rack informatique
+image: /local/xs716e.jpg
+entity: binary_sensor.xs716e_192_168_0_2_port_1_status   # détecte le préfixe et le nombre de ports
+product_image: /local/xs716e_produit.png
+collapsible: true
+default_state: expanded   # expanded | collapsed
+blink: always             # always | activity | off
+rate_unit: mbit           # mbit | mbyte
+labels:
+  1: NAS
+  2: Proxmox
+show_firmware: true
+# uptime_entity: sensor.mon_capteur_uptime   # optionnel (non fourni par netgear_plus)
