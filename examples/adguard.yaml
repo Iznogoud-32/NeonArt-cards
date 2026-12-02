@@ -1,0 +1,12 @@
+type: custom:neon-adguard-card
+name: AdGuard Home
+subtitle: Filtrage DNS · réseau
+# entity: sensor.adguard_home_requetes_dns   # optionnel : choisit l'instance si plusieurs AdGuard
+# product_image: media-source://media_source/local/adguard_120px.png
+# photo_bg: dark          # dark | light
+# accent: green
+# collapsible: true
+# default_state: expanded # expanded | collapsed
+# show_toggles: true
+# show_extra: true
+# confirm_actions: true   # confirmation avant de désactiver la protection
