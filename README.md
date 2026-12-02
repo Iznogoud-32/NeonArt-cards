@@ -1,5 +1,7 @@
 # Neon SLZB Card
 
+<p align="center"><img src="images/preview.svg" alt="Neon SLZB Card" width="720"></p>
+
 Carte Lovelace (néon, Shadow DOM) pour les passerelles **SMLIGHT SLZB** (SLZB-06/07, MR1, MR4U…) avec l'intégration `smlight` : **1 ou 2 puces radio** (Zigbee, Thread, Matter), température, firmware, redémarrage.
 
 Les entités sont découvertes automatiquement ; choisis simplement une entité du SLZB dans l'éditeur si tu en as plusieurs.
