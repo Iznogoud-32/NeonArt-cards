@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.1
+- L’état « En ligne / Hors ligne » passe en haut à droite de l’en-tête (comme les autres cartes Neon) ; les pastilles CPU, RAM et uptime restent sous le titre.
+
 ## 0.5.0
 - Nouvelle option `sensors` : liste de capteurs supplémentaires (température, énergie, puissance, tension…) affichés en tuiles dans le bloc hôte ; icône et couleur selon la classe d'appareil, clic = historique.
 

@@ -148,6 +148,8 @@ ha-icon{--mdc-icon-size:18px;display:inline-flex}
 .pill ha-icon{--mdc-icon-size:15px;color:var(--c,var(--acc))}
 .pill b{font-weight:700;color:var(--c,#fff);text-shadow:0 0 12px color-mix(in srgb,var(--c,transparent) 55%,transparent)}
 .pill small{font-size:10px;opacity:.8}
+.st2{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;font-size:11px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,rgba(8,12,22,.58));border:1px solid color-mix(in srgb,var(--c) 45%,transparent);white-space:nowrap;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.st2[data-k]{cursor:pointer}
 .body{padding:12px 12px 14px;display:flex;flex-direction:column;gap:12px}
 .hero.clk{cursor:pointer}
 .chev{color:#cfe3f5;transition:transform .25s ease;flex:0 0 auto}
@@ -404,7 +406,7 @@ class NeonHomelabCard extends HTMLElement {
     R.innerHTML = `<style>${CSS}${CSS2}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.hero_height) || 130}px">
       <div class="hero${c.collapsible ? ' clk' : ''}" data-hero><div class="bg np"></div><div class="shade"></div>
         <div class="top"><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:server')}"></ha-icon></div>
-          <div class="tx"><div class="ttl">${esc(c.name || 'Homelab')}</div><div class="sub">${esc(c.subtitle || '')}</div></div>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
+          <div class="tx"><div class="ttl">${esc(c.name || 'Homelab')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
         <div class="env" data-env></div></div>
       <div class="body">${c.product_image ? `<div class="prod${c.photo_bg === 'dark' ? ' dk' : ''}" style="--ph:${Number(c.product_height) || 140}px"><img data-prod alt=""></div>` : ''}
         <div class="sect">Hôte</div><div class="nodep" data-node></div>
@@ -418,6 +420,7 @@ class NeonHomelabCard extends HTMLElement {
       R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
     }
     R.querySelector('[data-env]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._pill(p.dataset.k); } });
+    R.querySelector('[data-st]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._pill(p.dataset.k); } });
     R.addEventListener('click', e => {
       const sn = e.target.closest && e.target.closest('[data-sn]'); if (sn) { this._snHist(sn.dataset.sn); return; }
       const m = e.target.closest && e.target.closest('[data-h]');
@@ -490,7 +493,7 @@ class NeonHomelabCard extends HTMLElement {
     let totRx = 0, totTx = 0, any = false;
     this._dsc.guests.forEach(g => { const [a, b] = this._net(g); if (!isNaN(a)) { totRx += a; any = true; } if (!isNaN(b)) totTx += b; });
     /* hôte */
-    let nodeHtml = '', pills = '';
+    let nodeHtml = '', pills = '', stHtml = '';
     if (n) {
       const r = this._res(n), online = S[n.e.status] ? S[n.e.status].state === 'on' : true;
       const upt = fmtUptime(S[n.e.uptime]), temp = c.temp_entity ? S[c.temp_entity] : null;
@@ -516,13 +519,14 @@ class NeonHomelabCard extends HTMLElement {
         ${nu > 0 ? `<span><ha-icon icon="mdi:package-up" style="color:${P.amber}"></ha-icon><b>${nu}</b> mise${nu > 1 ? 's' : ''} à jour</span>` : ''}
         ${temp && !isNaN(parseFloat(temp.state)) ? `<span><ha-icon icon="mdi:thermometer" style="color:${parseFloat(temp.state) > 75 ? P.red : P.amber}"></ha-icon><b>${fr(parseFloat(temp.state), 0)}</b> °C</span>` : ''}
         ${c.show_backup !== false && (bs || lb) ? `<span style="--c:${bcol}"><ha-icon icon="mdi:backup-restore" style="color:${bcol}"></ha-icon>${bRun ? '<b>Sauvegarde en cours…</b>' : 'Sauvegarde ' + (lbAgo ? 'il y a <b>' + lbAgo + '</b>' : '<b>—</b>') + (bdur ? ' · ' + bdur : '')}</span>` : ''}</div>`;
-      pills += `<span class="pill" data-k="status" style="--c:${online ? P.green : P.red}"><ha-icon icon="mdi:server"></ha-icon><b>${online ? 'En ligne' : 'Hors ligne'}</b></span>
-        <span class="pill" data-k="cpu" style="--c:${load(r.cpu)}"><ha-icon icon="mdi:cpu-64-bit"></ha-icon><small>CPU</small><b>${isNaN(r.cpu) ? '—' : fr(r.cpu, 0) + ' %'}</b></span>
+      stHtml = `<span class="st2" data-k="status" style="--c:${online ? P.green : P.red}">${online ? 'En ligne' : 'Hors ligne'}</span>`;
+      pills += `<span class="pill" data-k="cpu" style="--c:${load(r.cpu)}"><ha-icon icon="mdi:cpu-64-bit"></ha-icon><small>CPU</small><b>${isNaN(r.cpu) ? '—' : fr(r.cpu, 0) + ' %'}</b></span>
         <span class="pill" data-k="ram" style="--c:${load(r.mp)}"><ha-icon icon="mdi:memory"></ha-icon><small>RAM</small><b>${isNaN(r.mp) ? '—' : fr(r.mp, 0) + ' %'}</b></span>`;
       if (upt) pills += `<span class="pill" data-k="upt" style="--c:${P.blue}"><ha-icon icon="mdi:timer-outline"></ha-icon><small>Uptime</small><b>${esc(upt)}</b></span>`;
     } else nodeHtml = '<div class="empty">Aucun nœud Proxmox trouvé (intégration Proxmox VE).</div>';
     pills += `<span class="pill" style="--c:${P.purple}"><ha-icon icon="mdi:server-network"></ha-icon><b>${run}</b><small>/ ${vis.length} actifs</small></span>`;
     set(R.querySelector('[data-env]'), pills);
+    set(R.querySelector('[data-st]'), stHtml);
     set(R.querySelector('[data-node]'), nodeHtml);
     /* invités */
     const gEl = R.querySelector('[data-guests]');
