@@ -1,4 +1,4 @@
-type: custom:hestia-homelab-card
+type: custom:neon-homelab-card
 name: Homelab
 subtitle: Proxmox · rack informatique
 product_image: media-source://media_source/local/nuc.jpg
