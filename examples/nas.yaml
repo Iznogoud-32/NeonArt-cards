@@ -1,0 +1,6 @@
+type: custom:neon-nas-card
+name: Mnemosyne
+subtitle: Netgear ReadyNAS RN202 · stockage
+grid_options:
+  columns: full
+# snmp_prefix: sensor.mnemosyne_   # auto-détecté (capteurs SNMP « …_charge_1_min »)
