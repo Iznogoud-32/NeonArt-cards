@@ -1,0 +1,6 @@
+type: custom:neon-wifi-mesh-card
+name: Wi-Fi Mesh
+subtitle: TP-Link Deco · réseau maillé
+grid_options:
+  columns: full
+clients_count: 5
