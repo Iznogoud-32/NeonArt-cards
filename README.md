@@ -20,12 +20,12 @@ et l'alarme. Entièrement configurable avec l'éditeur visuel, sans YAML.
 2. Dépôt : l'URL GitHub de ce projet, catégorie **Dashboard** (plugin).
 3. Installer **Neon Room Card**, puis recharger le navigateur (Ctrl+Maj+R).
 
-La ressource `/local/community/neon-room-card/hestia-room-card.js` est enregistrée automatiquement.
+La ressource `/local/community/neon-room-card/neon-room-card.js` est enregistrée automatiquement.
 
 ### Installation manuelle
 
-Copier `dist/hestia-room-card.js` dans `/config/www/`, puis ajouter la ressource
-`/local/hestia-room-card.js` (type **Module JavaScript**) dans *Réglages → Tableaux de bord → Ressources*.
+Copier `dist/neon-room-card.js` dans `/config/www/`, puis ajouter la ressource
+`/local/neon-room-card.js` (type **Module JavaScript**) dans *Réglages → Tableaux de bord → Ressources*.
 
 ## Utilisation
 

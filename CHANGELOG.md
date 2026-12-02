@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.0
+- **Renommage** : le type de carte devient `custom:neon-room-card` (ancien `custom:hestia-…`), le fichier `dist/neon-room-card.js` ; mettre à jour la ressource et les dashboards.
+
 ## 0.3.3
 
 - Correctif : image envoyée depuis l’éditeur (chemin media-source avec « // ») affichée en zone blanche ; chemin normalisé, résolution avec cache et nouvelles tentatives.

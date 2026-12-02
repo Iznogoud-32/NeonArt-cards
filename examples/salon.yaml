@@ -1,4 +1,4 @@
-type: custom:hestia-room-card
+type: custom:neon-room-card
 name: Salon
 icon: mdi:sofa
 image: /local/rooms/salon.jpg

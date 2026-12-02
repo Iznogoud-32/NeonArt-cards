@@ -1,5 +1,5 @@
 (() => {
-if (customElements.get('hestia-room-card')) return;
+if (customElements.get('neon-room-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 /* image : chemin /local/…, URL, ou média Home Assistant (media-source://…, URL signée renouvelée) */
@@ -204,11 +204,11 @@ const DLG_CSS = `
 .st span{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#6a86a3}
 `;
 
-class HestiaRoomCard extends HTMLElement {
+class NeonRoomCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); this._built = false; }
 
   static getStubConfig() { return {name: 'Pièce', icon: 'mdi:sofa', lights: [], covers: [], openings: [], alarm_sensors: []}; }
-  static getConfigElement() { return document.createElement('hestia-room-card-editor'); }
+  static getConfigElement() { return document.createElement('neon-room-card-editor'); }
 
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
@@ -671,7 +671,7 @@ const uploadRow = (ed, label, onDone) => {
   });
   w.append(b, i, s); return w;
 };
-class HestiaRoomCardEditor extends HTMLElement {
+class NeonRoomCardEditor extends HTMLElement {
   setConfig(c) {
     const same = JSON.stringify(c) === this._last;
     this._config = c;
@@ -765,8 +765,8 @@ class HestiaRoomCardEditor extends HTMLElement {
   }
 }
 
-customElements.define('hestia-room-card', HestiaRoomCard);
-customElements.define('hestia-room-card-editor', HestiaRoomCardEditor);
+customElements.define('neon-room-card', NeonRoomCard);
+customElements.define('neon-room-card-editor', NeonRoomCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'hestia-room-card', name: 'Hestia Room Card', description: 'Carte pièce néon : photo, éclairage, volets, ouvrants, alarme, température, humidité, qualité de l’air'});
+window.customCards.push({type: 'neon-room-card', name: 'Neon Room Card', description: 'Carte pièce néon : photo, éclairage, volets, ouvrants, alarme, température, humidité, qualité de l’air'});
 })();
