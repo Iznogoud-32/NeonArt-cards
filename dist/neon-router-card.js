@@ -1,6 +1,6 @@
-/* Hestia Router Card — monitoring routeur / Freebox (WAN, LAN, débits, températures) — MIT */
+/* Neon Router Card — monitoring routeur / Freebox (WAN, LAN, débits, températures) — MIT */
 (() => {
-if (customElements.get('hestia-router-card')) return;
+if (customElements.get('neon-router-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -327,10 +327,10 @@ const ACT = {
   wifi:   {icon:'mdi:wifi',     c:P.cyan,  label:'Wi-Fi'}
 };
 
-class HestiaRouterCard extends HTMLElement {
+class NeonRouterCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); this._pk = {}; }
   static getStubConfig(hass) { const r = hass && discoverRouter(hass, {}); return {name: 'Routeur', entity: r ? r.tracker : ''}; }
-  static getConfigElement() { return document.createElement('hestia-router-card-editor'); }
+  static getConfigElement() { return document.createElement('neon-router-card-editor'); }
 
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
@@ -350,8 +350,8 @@ class HestiaRouterCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('hestia-router-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">hestia-router-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neon-router-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-router-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -565,7 +565,7 @@ const uploadRow = (ed, label, onDone) => {
   });
   w.append(b, i, s); return w;
 };
-class HestiaRouterCardEditor extends HTMLElement {
+class NeonRouterCardEditor extends HTMLElement {
   setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
   set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
   _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
@@ -604,8 +604,8 @@ class HestiaRouterCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('hestia-router-card', HestiaRouterCard);
-customElements.define('hestia-router-card-editor', HestiaRouterCardEditor);
+customElements.define('neon-router-card', NeonRouterCard);
+customElements.define('neon-router-card-editor', NeonRouterCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'hestia-router-card', name: 'Hestia Router Card', description: 'Routeur / Freebox : WAN, débits, appareils, températures, ventilation, redémarrage, photo'});
+window.customCards.push({type: 'neon-router-card', name: 'Neon Router Card', description: 'Routeur / Freebox : WAN, débits, appareils, températures, ventilation, redémarrage, photo'});
 })();

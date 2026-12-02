@@ -11,7 +11,7 @@ Conçue pour la **Freebox** (intégrations `freebox` + `upnp`) : les entités so
 - Repliable, éditeur visuel, envoi de la photo depuis l'éditeur
 
 ## Installation (HACS / Marketplace)
-Dépôt personnalisé, type *Dashboard*, puis ressource `/hacsfiles/neon-router-card/hestia-router-card.js`.
+Dépôt personnalisé, type *Dashboard*, puis ressource `/hacsfiles/neon-router-card/neon-router-card.js`.
 
 ## Exemple
 Voir `examples/router.yaml`.

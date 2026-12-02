@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.0
+- **Renommage** : le type de carte devient `custom:neon-router-card` (ancien `custom:hestia-…`), le fichier `dist/neon-router-card.js` ; mettre à jour la ressource et les dashboards.
+
 ## 0.1.1
 - Nouvelle option `photo_bg` : fond de la photo `light` (par défaut, photo sur fond blanc) ou `dark` (PNG transparent), sélectionnable dans l'éditeur.
 

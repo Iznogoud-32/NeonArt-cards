@@ -1,4 +1,4 @@
-type: custom:hestia-router-card
+type: custom:neon-router-card
 name: Freebox
 subtitle: Freebox Delta · routeur
 product_image: media-source://media_source/local/freebox-delta.png
