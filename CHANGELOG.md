@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1
+- L’état « En ligne / Hors ligne » passe en haut à droite de l’en-tête (comme les autres cartes Neon) ; le type de liaison (FTTH) devient une pastille à part.
+
 ## 0.3.0
 - Nouvelle option `show_image_collapsed` : afficher ou non l'image quand la carte est repliée (désactivée par défaut).
 

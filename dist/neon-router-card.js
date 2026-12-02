@@ -148,6 +148,8 @@ ha-icon{--mdc-icon-size:18px;display:inline-flex}
 .pill ha-icon{--mdc-icon-size:15px;color:var(--c,var(--acc))}
 .pill b{font-weight:700;color:var(--c,#fff);text-shadow:0 0 12px color-mix(in srgb,var(--c,transparent) 55%,transparent)}
 .pill small{font-size:10px;opacity:.8}
+.st2{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;font-size:11px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,rgba(8,12,22,.58));border:1px solid color-mix(in srgb,var(--c) 45%,transparent);white-space:nowrap;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.st2[data-k]{cursor:pointer}
 .body{padding:12px 12px 14px;display:flex;flex-direction:column;gap:12px}
 .hero.clk{cursor:pointer}
 .chev{color:#cfe3f5;transition:transform .25s ease;flex:0 0 auto}
@@ -370,7 +372,7 @@ class NeonRouterCard extends HTMLElement {
     R.innerHTML = `<style>${CSS}${CSS2}${ROUTER_CSS}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.hero_height) || 130}px">
       <div class="hero${c.collapsible ? ' clk' : ''}" data-hero><div class="bg np"></div><div class="shade"></div>
         <div class="top"><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:router-wireless')}"></ha-icon></div>
-          <div class="tx"><div class="ttl">${esc(c.name || (this._r && this._r.name) || 'Routeur')}</div><div class="sub">${esc(c.subtitle || '')}</div></div>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
+          <div class="tx"><div class="ttl">${esc(c.name || (this._r && this._r.name) || 'Routeur')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
         <div class="env" data-env></div></div>
       <div class="body">${c.product_image ? `<div class="prod${c.photo_bg === 'dark' ? ' dk' : ''}" style="--ph:${Number(c.product_height) || 140}px"><img data-prod alt=""></div>` : ''}
         <div data-main></div></div></ha-card>`;
@@ -383,6 +385,7 @@ class NeonRouterCard extends HTMLElement {
       R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
     }
     R.querySelector('[data-env]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._pill(p.dataset.k); } });
+    R.querySelector('[data-st]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._pill(p.dataset.k); } });
     R.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('[data-act]');
       if (b) { if (!b.disabled) { e.stopPropagation(); this._act(b.dataset.act); } return; }
@@ -416,13 +419,15 @@ class NeonRouterCard extends HTMLElement {
     const home = r.clients.filter(i => S[i] && S[i].state === 'home').length;
     const tl = r.temps.map(i => ({id: i, v: numOf(S[i])})).filter(x => !isNaN(x.v)), tmax = tl.length ? Math.max.apply(null, tl.map(x => x.v)) : NaN;
     /* badges */
-    const pills = `<span class="pill" data-k="wan" style="--c:${online ? P.green : P.red}"><ha-icon icon="mdi:web"></ha-icon><b>${online ? 'En ligne' : 'Hors ligne'}</b>${conn ? `<small>${esc(conn)}</small>` : ''}</span>
+    const st = `<span class="st2" data-k="wan" style="--c:${online ? P.green : P.red}">${online ? 'En ligne' : 'Hors ligne'}</span>`;
+    const pills = `${conn ? `<span class="pill" style="--c:${P.cyan}"><ha-icon icon="mdi:web"></ha-icon><b>${esc(conn)}</b></span>` : ''}
       <span class="pill" data-k="down" style="--c:${P.cyan}"><ha-icon icon="mdi:arrow-down"></ha-icon><b>${fd.v}</b><small>${fd.u}</small></span>
       <span class="pill" data-k="up" style="--c:${P.magenta}"><ha-icon icon="mdi:arrow-up"></ha-icon><b>${fu.v}</b><small>${fu.u}</small></span>
       ${c.show_lan !== false && r.clients.length ? `<span class="pill" data-k="lan" style="--c:${P.purple}"><ha-icon icon="mdi:lan"></ha-icon><b>${home}</b><small>/ ${r.clients.length} appareils</small></span>` : ''}
       ${!isNaN(tmax) ? `<span class="pill" data-k="temp" style="--c:${tcol(tmax)}"><ha-icon icon="mdi:thermometer"></ha-icon><small>Temp</small><b>${fr(tmax, 0)} °C</b></span>` : ''}
       ${upt ? `<span class="pill" data-k="upt" style="--c:${P.blue}"><ha-icon icon="mdi:timer-outline"></ha-icon><small>Uptime</small><b>${esc(upt)}</b></span>` : ''}`;
     set(R.querySelector('[data-env]'), pills);
+    set(R.querySelector('[data-st]'), st);
     /* WAN */
     const rb = S[r.reboot], wf = S[r.wifi], wfOn = wf && wf.state === 'on';
     const acts = (r.reboot ? this._ab('reboot', false, !rb || rb.state === 'unavailable') : '') + (r.wifi ? this._ab('wifi', wfOn, !wf || wf.state === 'unavailable', 'Wi-Fi ' + (wfOn ? '(activé)' : '(désactivé)'), wfOn ? 'mdi:wifi' : 'mdi:wifi-off') : '');
