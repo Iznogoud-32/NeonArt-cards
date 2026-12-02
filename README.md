@@ -1,5 +1,7 @@
 # Neon AdGuard Card
 
+<p align="center"><img src="images/preview.svg" alt="Neon AdGuard Card" width="720"></p>
+
 Carte Lovelace de monitoring **AdGuard Home** (charte néon, compacte, repliable, éditeur visuel).
 
 - Anneau du taux de blocage + requêtes DNS, bloquées, temps moyen — un clic ouvre l'historique.
