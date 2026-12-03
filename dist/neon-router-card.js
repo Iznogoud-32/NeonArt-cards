@@ -133,7 +133,7 @@ ha-card{position:relative;overflow:hidden;color:#dce9f6;border:1px solid rgba(12
  font-family:var(--primary-font-family,system-ui,sans-serif);-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 ha-icon{--mdc-icon-size:18px;display:inline-flex}
-.hero{position:relative;height:var(--hh,150px);padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.hero{position:relative;padding:12px 14px 18px;display:flex;flex-direction:column;overflow:hidden}
 .bg{position:absolute;inset:0;background-size:cover;background-position:var(--ip,50% 50%);transform:scale(1.03);filter:saturate(1.1) brightness(.92)}
 .bg.np{background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,var(--acc) 30%,transparent),transparent 62%),linear-gradient(160deg,#141c2e,#0a0f1a)}
 .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,9,16,.6) 0%,rgba(6,9,16,.08) 40%,rgba(6,9,16,.82) 100%)}
@@ -150,7 +150,7 @@ ha-icon{--mdc-icon-size:18px;display:inline-flex}
 .pill small{font-size:10px;opacity:.8}
 .st2{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;font-size:11px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,rgba(8,12,22,.58));border:1px solid color-mix(in srgb,var(--c) 45%,transparent);white-space:nowrap;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .st2[data-k]{cursor:pointer}
-.body{padding:12px 12px 14px;display:flex;flex-direction:column;gap:12px}
+.body{padding:0 12px 14px;display:flex;flex-direction:column;gap:12px}
 .hero.clk{cursor:pointer}
 .chev{color:#cfe3f5;transition:transform .25s ease;flex:0 0 auto}
 .col .chev{transform:rotate(-90deg)}
@@ -202,8 +202,7 @@ ha-icon{--mdc-icon-size:18px;display:inline-flex}
 
 
 const CSS2 = `
-.col.sic .body{display:flex}.col.sic .body>:not(.prod):not(.ph){display:none}
-.col .body{display:none}
+.col .body{display:flex}.col .body>:not(.prod):not(.env){display:none}.col:not(.sic) .prod{display:none}
 .pill[data-k]{cursor:pointer;transition:border-color .2s ease,transform .15s ease}
 .pill[data-k]:hover{border-color:color-mix(in srgb,var(--c,var(--acc)) 70%,transparent)}
 .pill[data-k]:active{transform:scale(.96)}
@@ -373,9 +372,9 @@ class NeonRouterCard extends HTMLElement {
       <div class="hero${c.collapsible ? ' clk' : ''}" data-hero><div class="bg np"></div><div class="shade"></div>
         <div class="top"><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:router-wireless')}"></ha-icon></div>
           <div class="tx"><div class="ttl">${esc(c.name || (this._r && this._r.name) || 'Routeur')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
-        <div class="env" data-env></div></div>
+      </div>
       <div class="body">${c.product_image ? `<div class="prod${c.photo_bg === 'dark' ? ' dk' : ''}" style="--ph:${Number(c.product_height) || 140}px"><img data-prod alt=""></div>` : ''}
-        <div data-main></div></div></ha-card>`;
+        <div class="env" data-env></div><div data-main></div></div></ha-card>`;
     if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
     const card = R.querySelector('ha-card');
     if (c.collapsible) {

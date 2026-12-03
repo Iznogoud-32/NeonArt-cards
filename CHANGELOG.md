@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- Infos (badges) sous l'image produit, espacement harmonisé sous le titre.
+
 ## 0.3.1
 - L’état « En ligne / Hors ligne » passe en haut à droite de l’en-tête (comme les autres cartes Neon) ; le type de liaison (FTTH) devient une pastille à part.
 
