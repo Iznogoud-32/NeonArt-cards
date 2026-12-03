@@ -6,6 +6,8 @@ const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const fr = (v, d) => (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toLocaleString('fr-FR', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* tailles de police augmentées d'un cran (+1 px) */
+const FS = s => String(s).replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, (m, v) => 'font-size:' + (+v + 1) + 'px');
 
 /* image : chemin /local/…, URL, ou média Home Assistant (media-source://…, URL signée renouvelée) */
 const loadImg = (card, v, cb) => {
@@ -69,7 +71,7 @@ const histDialog = (card, title, tabs, idx) => {
   const accent = col(card._c && card._c.accent), st = {idx: idx || 0, hours: 24, req: 0};
   const host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;z-index:9999';
   const root = host.attachShadow({mode: 'open'});
-  root.innerHTML = `<style>${HIST_CSS}</style><div class="ov"><div class="dlg" style="--acc:${accent}">
+  root.innerHTML = `<style>${FS(HIST_CSS)}</style><div class="ov"><div class="dlg" style="--acc:${accent}">
     <div class="dh"><div class="dt">${esc(title)}</div><button class="x" aria-label="Fermer">✕</button></div>
     <div class="tabs">${tabs.map((t, i) => `<button data-i="${i}">${esc(t.label)}</button>`).join('')}</div>
     <div class="rng">${[[1, '1 h'], [6, '6 h'], [24, '24 h'], [168, '7 j']].map(r => `<button data-h="${r[0]}">${r[1]}</button>`).join('')}</div>
@@ -351,7 +353,7 @@ class NeonAdguardCard extends HTMLElement {
   _ids() { const r = this._r; return r ? Object.keys(r).filter(k => k !== 'did' && k !== 'name' && k !== 'sw').map(k => r[k]).filter(Boolean) : []; }
   _build() {
     const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${CSS}${CSS2}${SLZB_CSS}${ADG_CSS}</style><ha-card style="--acc:${col(c.accent)}">
+    R.innerHTML = `<style>${FS(CSS + CSS2 + SLZB_CSS + ADG_CSS)}</style><ha-card style="--acc:${col(c.accent)}">
       <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:shield-check')}"></ha-icon></div>
         <div class="tx"><div class="ttl">${esc(c.name || (this._r && this._r.name) || 'AdGuard Home')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
       <div class="body cp">${c.product_image ? `<div class="ph${c.photo_bg === 'light' ? ' lt' : ''}" style="--ph:${Number(c.product_height) || 120}px"><img data-prod alt=""></div>` : ''}
@@ -376,7 +378,7 @@ class NeonAdguardCard extends HTMLElement {
   }
   _update() {
     const h = this._hass, c = this._c, R = this.shadowRoot, S = h.states, r = this._r;
-    const set = (el, html) => { if (el && el.innerHTML !== html) el.innerHTML = html; };
+    const set = (el, html) => { if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; };
     if (!r) { set(R.querySelector('[data-main]'), '<div class="empty">AdGuard Home introuvable : choisis une entité AdGuard dans l’éditeur.</div>'); set(R.querySelector('[data-st]'), ''); return; }
     const on = id => id && S[id] && S[id].state === 'on', un = id => !S[id] || S[id].state === 'unavailable';
     const q = numOf(S[r.queries]), bl = numOf(S[r.blocked]), ratio = numOf(S[r.ratio]), sp = numOf(S[r.speed]);
@@ -420,7 +422,7 @@ class NeonAdguardCard extends HTMLElement {
     if (k !== 'protection' || !o || this._c.confirm_actions === false) return go();
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;z-index:9999';
     const root = host.attachShadow({mode: 'open'});
-    root.innerHTML = `<style>${CNF_CSS}</style><div class="ov"><div class="dlg" style="--c:${P.red}"><div class="dt">Désactiver la protection</div><div class="dm"><b>Attention :</b> les requêtes DNS ne seront plus filtrées par <b>${esc(r.name)}</b> (publicités, traqueurs, domaines malveillants) jusqu'à la réactivation. Confirmer ?</div><div class="bt"><button data-n>Annuler</button><button class="ok" data-y>Désactiver</button></div></div></div>`;
+    root.innerHTML = `<style>${FS(CNF_CSS)}</style><div class="ov"><div class="dlg" style="--c:${P.red}"><div class="dt">Désactiver la protection</div><div class="dm"><b>Attention :</b> les requêtes DNS ne seront plus filtrées par <b>${esc(r.name)}</b> (publicités, traqueurs, domaines malveillants) jusqu'à la réactivation. Confirmer ?</div><div class="bt"><button data-n>Annuler</button><button class="ok" data-y>Désactiver</button></div></div></div>`;
     const onKey = e => { if (e.key === 'Escape') close(); }, close = () => { document.removeEventListener('keydown', onKey); host.remove(); };
     document.addEventListener('keydown', onKey);
     root.querySelector('[data-n]').addEventListener('click', close);
