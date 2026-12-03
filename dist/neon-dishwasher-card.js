@@ -143,7 +143,7 @@ const APP_CSS = `
 `;
 const sok = s => !!s && s.state !== 'unavailable' && s.state !== 'unknown';
 const num = s => sok(s) ? parseFloat(s.state) : NaN;
-const dur = m => isNaN(m) ? '—' : m >= 60 ? Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0') : Math.round(m) + ' min';
+const dur = m => { if (isNaN(m)) return '—'; const t = Math.round(m); return t >= 60 ? Math.floor(t / 60) + ' h ' + String(t % 60).padStart(2, '0') : t + ' min'; };
 const hhmm = t => new Date(t).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'});
 /* entités d'un appareil, indexées par clé de traduction */
 const devEnts = (hass, did, plat) => {
@@ -199,7 +199,7 @@ class NeonAppBase extends HTMLElement {
       card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
       R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
     }
-    R.addEventListener('click', e => {
+    if (!this._lis) this._lis = true, R.addEventListener('click', e => {
       const a = e.target.closest && e.target.closest('[data-a]');
       if (a) { if (!a.disabled) { const q = a.dataset.q; if (!q || confirm(q)) this._act(a.dataset.a); } return; }
       const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
