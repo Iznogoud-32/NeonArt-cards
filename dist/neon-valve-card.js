@@ -371,12 +371,21 @@ class NeonAppEditor extends HTMLElement {
     this._rendered = true; this.innerHTML = '';
     const root = document.createElement('div'); root.className = 'hx-ed';
     const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const f = document.createElement('ha-form');
-    f.hass = this._hass; f.data = this._data(); f.schema = S.schema;
-    f.computeLabel = s => S.labels[s.name] || BASE_LABELS[s.name] || s.name;
-    f.addEventListener('value-changed', e => { e.stopPropagation(); this._changed(Object.assign(this._data(), e.detail.value)); });
-    root.appendChild(f);
-    root.appendChild(uploadRow(this, 'Envoyer l’image…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
+    const mk = sc => {
+      const f = document.createElement('ha-form');
+      f.hass = this._hass; f.data = this._data(); f.schema = sc;
+      f.computeLabel = s => S.labels[s.name] || BASE_LABELS[s.name] || s.name;
+      const ks = keysOf(sc);
+      f.addEventListener('value-changed', e => { e.stopPropagation(); const v = this._data(); ks.forEach(k => { v[k] = e.detail.value[k]; }); this._changed(v); });
+      return f;
+    };
+    /* le bouton d'envoi se place juste sous le champ « image » */
+    const i = S.schema.findIndex(x => x.name === 'product_image');
+    root.appendChild(mk(i >= 0 ? S.schema.slice(0, i + 1) : S.schema));
+    if (i >= 0) {
+      root.appendChild(uploadRow(this, 'Envoyer l’image…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
+      if (i + 1 < S.schema.length) root.appendChild(mk(S.schema.slice(i + 1)));
+    }
     this.appendChild(root);
   }
 }
