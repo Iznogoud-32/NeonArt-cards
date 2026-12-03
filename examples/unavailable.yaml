@@ -1,0 +1,5 @@
+type: custom:neon-unavailable-card
+name: Capteurs indisponibles
+# platforms: [matter, mqtt, zha, shelly]   # défaut : matter, mqtt, sonoff, shelly, meross_lan, tuya_local, nest_protect, smlight
+# exclude: ['^sensor\.robinet', 'Poêle']
+# include_diagnostic: false
