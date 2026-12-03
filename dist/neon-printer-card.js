@@ -325,7 +325,7 @@ class NeonPrinterCard extends HTMLElement {
   static getConfigElement() { return document.createElement('neon-printer-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
-    this._c = Object.assign({accent: 'cyan', collapsible: true, show_info: true, low_threshold: 15}, config);
+    this._c = Object.assign({accent: 'cyan', collapsible: true, low_threshold: 15}, config);
     this._built = false; this._objs = null; this._dk = ''; this.shadowRoot.innerHTML = '';
   }
   set hass(h) {
@@ -409,6 +409,7 @@ class NeonPrinterCard extends HTMLElement {
       const t = Date.parse(us.state), d = isNaN(t) ? NaN : (Date.now() - t) / 864e5;
       if (!isNaN(d) && d >= 0) env += this._pill('mdi:timer-outline', 'Allumée', d >= 1 ? fr(d, 0) + ' j' : fr(d * 24, 0) + ' h', P.blue, `data-e="${esc(r.up)}"`);
     }
+    if (r.sw) env += this._pill('mdi:chip', 'FW', esc(r.sw), P.purple, '');
     let html = `<div class="env">${env}</div>`;
     /* encres */
     if (inks.length) {
@@ -416,17 +417,6 @@ class NeonPrinterCard extends HTMLElement {
         const p = isNaN(k.p) ? NaN : clamp(k.p, 0, 100), lo = !isNaN(p) && p < low;
         return `<div class="mt${lo ? ' lo' : ''}${isNaN(p) ? ' un' : ''}" data-h="ink:${i}" style="--c:${k.color}"><div class="h"><span><i class="sw" style="--sw:${k.color}"></i>${esc(k.label)}</span><b>${isNaN(p) ? '—' : fr(p, 0) + ' %'}</b></div><s><i style="width:${isNaN(p) ? 0 : p}%;${k.tri ? 'background:' + TRI + ';' : ''}"></i></s></div>`;
       }).join('') + `</div></div>`;
-    }
-    /* infos */
-    if (c.show_info !== false) {
-      const a = (ms && ms.attributes) || {}, kv = [];
-      if (r.model) kv.push(['mdi:printer-3d-nozzle-outline', r.model]);
-      const uri = [].concat(a.printer_uri_supported || a.uri_supported || []).map(String).join(' '), ip = (uri.match(/\/\/([^/:\s]+)/) || [])[1];
-      if (ip) kv.push(['mdi:ip-network', ip]);
-      if (a.location) kv.push(['mdi:map-marker-outline', a.location]);
-      if (r.sw) kv.push(['mdi:chip', 'FW ' + r.sw]);
-      if (a.serial) kv.push(['mdi:barcode', 'S/N ' + a.serial]);
-      if (kv.length) html += `<div class="more"><div class="kv">${kv.map(x => `<span><ha-icon icon="${x[0]}" style="color:${P.purple}"></ha-icon><b>${esc(x[1])}</b></span>`).join('')}</div></div>`;
     }
     set(R.querySelector('[data-main]'), html);
   }
@@ -437,10 +427,10 @@ class NeonPrinterCard extends HTMLElement {
 }
 const TXT = {text:{}};
 const SEL = arr => ({select:{mode:'dropdown', options:arr.map(a => ({value:a[0], label:a[1]}))}});
-const MAIN_KEYS = ['name','icon','subtitle','accent','entity','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','low_threshold','show_info'];
+const MAIN_KEYS = ['name','icon','subtitle','accent','entity','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','low_threshold'];
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité de l’imprimante (intégration IPP, auto si vide)', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée',
-  collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', low_threshold:'Seuil d’encre faible (%)', show_info:'Afficher les informations (modèle, IP, emplacement…)'
+  collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', low_threshold:'Seuil d’encre faible (%)'
 };
 const MAIN = [
   {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
@@ -454,10 +444,10 @@ const MAIN2 = [
   {name:'photo_bg', selector:SEL([['dark','Sombre (PNG transparent)'],['light','Clair (photo sur fond blanc)']])},
   {name:'show_image_collapsed', selector:{boolean:{}}},
   {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])},
-  {type:'grid', name:'', schema:[{name:'low_threshold', selector:{number:{min:1, max:50, step:1, mode:'box', unit_of_measurement:'%'}}}, {name:'show_info', selector:{boolean:{}}}]}
+  {name:'low_threshold', selector:{number:{min:1, max:50, step:1, mode:'box', unit_of_measurement:'%'}}}
 ];
 const DFLT = {show_image_collapsed:false, accent:'cyan', photo_bg:'dark', product_height:120, default_state:'expanded', low_threshold:15};
-const TRUEDEF = ['collapsible','show_info'];
+const TRUEDEF = ['collapsible'];
 
 class NeonPrinterCardEditor extends HTMLElement {
   setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
