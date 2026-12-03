@@ -1,0 +1,21 @@
+# Neon Washer Card
+
+<p align="center"><img src="images/preview.svg" alt="Neon Washer Card" width="720"></p>
+
+Carte Lovelace « Lave-linge » (charte néon, repliable, éditeur visuel, image du produit).
+
+- État dans l’en-tête, badges, bloc « en cours » avec temps restant et progression.
+- Alertes (erreurs, consommables, réservoirs) et commandes.
+- Statistiques de consommation, masquées quand la carte est repliée.
+- Détection automatique : aucune entité à saisir.
+
+## Prérequis
+- intégration **hOn** (Haier, Candy).
+
+## Installation (HACS)
+Dépôt personnalisé → type *Dashboard*.
+
+## Configuration
+Voir [`examples/washer.yaml`](examples/washer.yaml) ; tout se règle dans l’éditeur visuel.
+
+MIT
