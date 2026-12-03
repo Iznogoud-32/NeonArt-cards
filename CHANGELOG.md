@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Infos système (charge, température, ventilateur, réseau, uptime) en badges sous l'image.
+
 ## 0.1.0
 - Bouton « Arrêter le NAS » avec confirmation (option `show_shutdown`).
 - Les informations système sont affichées avant les disques et restent visibles quand la carte est repliée ; disques et boutons se masquent.

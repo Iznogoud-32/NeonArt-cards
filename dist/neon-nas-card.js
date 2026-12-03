@@ -150,7 +150,7 @@ const CSS2 = `
 .col:not(.sic) .ph{display:none}
 `;
 const SLZB_CSS = `
-.hd{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.hd{display:flex;align-items:center;gap:10px;padding:12px 14px 18px}
 .hd.clk{cursor:pointer}
 .hd .tx{flex:1;min-width:0}
 .st2{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;font-size:11px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);white-space:nowrap}
@@ -235,6 +235,12 @@ const NAS_CSS = `
 .sect{display:flex;align-items:center;gap:8px;margin:2px 2px 0;font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#7b8ba0}
 .sect:after{content:"";flex:1;height:1px;background:rgba(255,255,255,.07)}
 .tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+.env{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:20px;font-size:12px;font-weight:600;background:rgba(8,12,22,.58);border:1px solid rgba(255,255,255,.13);cursor:pointer;transition:border-color .2s ease,transform .15s ease}
+.pill:hover{border-color:color-mix(in srgb,var(--c) 70%,transparent)}.pill:active{transform:scale(.96)}
+.pill ha-icon{--mdc-icon-size:15px;color:var(--c)}
+.pill b{font-weight:700;color:var(--c);text-shadow:0 0 12px color-mix(in srgb,var(--c) 55%,transparent)}
+.pill small{font-size:10px;opacity:.8}
 .dcs{display:flex;flex-direction:column;border-radius:12px;background:linear-gradient(180deg,#1a2233,#0d121c);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 0 -8px 18px rgba(0,0,0,.35);padding:2px 6px}
 .dc{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:8px 4px;cursor:pointer}
 .dc+.dc{border-top:1px solid rgba(255,255,255,.06)}
@@ -331,6 +337,9 @@ class NeonNasCard extends HTMLElement {
       const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
     });
   }
+  _pill(icon, label, val, unit, color, attr) {
+    return `<span class="pill" style="--c:${color}" ${attr}><ha-icon icon="${icon}"></ha-icon>${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b>${unit ? `<small>${unit}</small>` : ''}</span>`;
+  }
   _tile(icon, label, val, unit, color, attr) {
     return `<div class="tl" style="--c:${color}" ${attr || ''}><small><ha-icon icon="${icon}"></ha-icon>${esc(label)}</small><b>${val}${unit ? `<em>${unit}</em>` : ''}</b></div>`;
   }
@@ -396,6 +405,7 @@ class NeonNasCard extends HTMLElement {
       html += `<div class="sect">Volumes</div><div class="nodep"><div class="g3">` + r.vols.slice(1).map(v => { const pc = numOf(S[v.pct]); return `<div class="mt" data-h="vol:${esc(v.name)}" style="--c:${lv(pc)}"><div class="h"><span>${esc(v.name)}</span><b>${isNaN(pc) ? '—' : fr(pc, 1) + ' %'}</b></div><s><i style="width:${isNaN(pc) ? 0 : clamp(pc, 0, 100)}%"></i></s><small>${fSizeT(toGB(S[v.used]))} / ${fSizeT(toGB(S[v.cap]))}</small></div>`; }).join('') + `</div></div>`;
     }
     const dv = html; html = '';
+    let envH = '';
     /* système */
     if (c.show_system !== false) {
       const sn = r.snmp, idle = numOf(S[sn.idle]), cpu = isNaN(idle) ? NaN : 100 - idle;
@@ -410,13 +420,13 @@ class NeonNasCard extends HTMLElement {
       if (m) html += `<div class="nodep"><div class="g3">${m}</div></div>`;
       const rx = this._rate('rx', S[sn.rx]), tx = this._rate('tx', S[sn.tx]), fr1 = fmtR(rx), fr2 = fmtR(tx), t1 = numOf(S[sn.l1]), ct = numOf(S[r.cput]), fan = numOf(S[r.fan]);
       let t = '';
-      if (sn.l1) t += this._tile('mdi:gauge', 'Charge 1 min', fr(t1, 2), '', P.cyan, 'data-h="load"');
-      if (r.cput) t += this._tile('mdi:thermometer', 'Temp. CPU', fint(ct), '°C', ct >= 75 ? P.red : ct >= 65 ? P.amber : P.green, 'data-h="cput"');
-      if (r.fan) t += this._tile('mdi:fan', 'Ventilateur', fint(fan), 'tr/min', P.blue, 'data-h="fan"');
-      if (sn.rx) t += this._tile('mdi:arrow-down', 'Réseau ↓', fr1.v, fr1.u, P.cyan, 'data-h="net"');
-      if (sn.tx) t += this._tile('mdi:arrow-up', 'Réseau ↑', fr2.v, fr2.u, P.magenta, 'data-h="net"');
-      if (r.uptime) t += this._tile('mdi:clock-outline', 'Disponibilité', esc(upt(S[r.uptime] && S[r.uptime].state)), '', P.purple, `data-e="${esc(r.uptime)}"`);
-      if (t) html += `<div class="tg">${t}</div>`;
+      if (sn.l1) t += this._pill('mdi:gauge', 'Charge', fr(t1, 2), '', P.cyan, 'data-h="load"');
+      if (r.cput) t += this._pill('mdi:thermometer', 'Temp CPU', fint(ct), '°C', ct >= 75 ? P.red : ct >= 65 ? P.amber : P.green, 'data-h="cput"');
+      if (r.fan) t += this._pill('mdi:fan', 'Ventilateur', fint(fan), 'tr/min', P.blue, 'data-h="fan"');
+      if (sn.rx) t += this._pill('mdi:arrow-down', '', fr1.v, fr1.u, P.cyan, 'data-h="net"');
+      if (sn.tx) t += this._pill('mdi:arrow-up', '', fr2.v, fr2.u, P.magenta, 'data-h="net"');
+      if (r.uptime) t += this._pill('mdi:clock-outline', 'Uptime', esc(upt(S[r.uptime] && S[r.uptime].state)), '', P.purple, `data-e="${esc(r.uptime)}"`);
+      if (t) envH = `<div class="env">${t}</div>`;
       const kv = [r.model && S[r.model] && S[r.model].state, r.os && S[r.os] && S[r.os].state + (r.fw && S[r.fw] ? ' ' + S[r.fw].state : ''), r.ram && S[r.ram] && !isNaN(numOf(S[r.ram])) ? fr(toGB(S[r.ram]), 0) + ' Go RAM' : ''].filter(Boolean);
       if (kv.length) html += `<div class="kv">${kv.map(x => `<span><b>${esc(x)}</b></span>`).join('')}</div>`;
     }
@@ -429,7 +439,7 @@ class NeonNasCard extends HTMLElement {
       if (hasOff) html += `<button class="bt2" style="--c:${P.red}" data-act="shutdown"${S[r.shutdown].state === 'unavailable' ? ' disabled' : ''}><ha-icon icon="mdi:power"></ha-icon><span>Arrêter le NAS</span></button>`;
       html += '</div>';
     }
-    html = base + sys + '<div class="more">' + dv + html + '</div>';
+    html = envH + base + sys + '<div class="more">' + dv + html + '</div>';
     set(R.querySelector('[data-main]'), html);
   }
   _hist(k) {
