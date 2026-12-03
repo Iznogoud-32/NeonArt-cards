@@ -4,10 +4,9 @@
 
 Carte Lovelace pour une **imprimante IPP** (charte néon, compacte, repliable, éditeur visuel).
 
-- État de l'imprimante : prête, impression, arrêtée, hors ligne.
+- État de l'imprimante dans l'en-tête : prête, impression, arrêtée, encre faible, hors ligne.
 - Niveaux d'encre par cartouche, avec alerte « Encre faible » sous un seuil réglable.
 - Historique du niveau d'encre au clic.
-- Badge firmware (FW) avec les autres badges.
 - Repliée : état et niveaux d'encre restent visibles.
 - Détection automatique : aucune entité à saisir.
 

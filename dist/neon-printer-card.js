@@ -402,15 +402,14 @@ class NeonPrinterCard extends HTMLElement {
     if (!gone && anyLow && stt === 'idle') { stTxt = 'Encre faible'; stCol = P.red; }
     set(R.querySelector('[data-st]'), `<span class="st2" data-e="${esc(r.main)}" style="--c:${stCol};cursor:pointer">${esc(stTxt)}</span>`);
     /* badges */
-    let env = this._pill('mdi:printer', 'État', esc(gone ? 'Hors ligne' : sv[0]), gone ? P.grey : P[sv[1]], `data-e="${esc(r.main)}"`);
+    let env = '';
     if (anyLow) env += this._pill('mdi:water-alert', '', 'Encre faible', P.red, '');
     const us = r.up && S[r.up];
     if (us && us.state !== 'unavailable' && us.state !== 'unknown') {
       const t = Date.parse(us.state), d = isNaN(t) ? NaN : (Date.now() - t) / 864e5;
       if (!isNaN(d) && d >= 0) env += this._pill('mdi:timer-outline', 'Allumée', d >= 1 ? fr(d, 0) + ' j' : fr(d * 24, 0) + ' h', P.blue, `data-e="${esc(r.up)}"`);
     }
-    if (r.sw) env += this._pill('mdi:chip', 'FW', esc(r.sw), P.purple, '');
-    let html = `<div class="env">${env}</div>`;
+    let html = env ? `<div class="env">${env}</div>` : '';
     /* encres */
     if (inks.length) {
       html += `<div class="sect">Encres</div><div class="nodep"><div class="inks">` + inks.map((k, i) => {
