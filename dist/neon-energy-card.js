@@ -474,7 +474,10 @@ class NeonEnergyCard extends NeonPoolBase {
     const S = this._st4 || [], kwh = v => isNaN(v) || v == null ? '—' : fr(v, v < 10 ? 2 : 1);
     const cost = v => price && !isNaN(v) ? ' · ' + fr(v * price, 2) + ' €' : '';
     let html = '';
-    if (T.power_entity) html += `<div class="rt1" style="--c:${on ? P.amber : P.grey}"><div class="bigv" data-h="power">${isNaN(p) ? '—' : fr(p, 0)}<small>W</small></div><div class="lbl" style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:10.5px;color:#93a9c0"><span>puissance instantanée</span>${T.energy_entity ? `<b style="color:#e6f2ff;font-size:12.5px">${kwh(num(this._s('energy_entity')))} kWh au compteur</b>` : ''}</div></div>`;
+    let env = '';
+    if (T.power_entity) env += this._pill('mdi:flash', 'Puissance', isNaN(p) ? '—' : fr(p, 0) + ' W', on ? P.amber : P.grey).replace('<span class="pill"', '<span class="pill" data-h="power" style="cursor:pointer"');
+    if (T.energy_entity) env += this._pill('mdi:counter', 'Compteur', kwh(num(this._s('energy_entity'))) + ' kWh', P.blue, T.energy_entity);
+    if (env) html += `<div class="env">${env}</div>`;
     if (T.energy_entity) {
       html += `<div class="tiles">${this._tile('mdi:calendar-today', 'Aujourd’hui', kwh(S[0]), 'kWh', P.amber)}${this._tile('mdi:calendar-week', 'Semaine', kwh(S[1]), 'kWh', P.cyan)}${this._tile('mdi:calendar-month', 'Mois', kwh(S[2]), 'kWh', P.purple)}${this._tile('mdi:calendar', 'Année', kwh(S[3]), 'kWh', P.green)}</div>`;
       if (price) html += `<div class="env">${this._pill('mdi:currency-eur', 'Aujourd’hui', fr((S[0] || 0) * price, 2) + ' €', P.amber)}${this._pill('mdi:currency-eur', 'Mois', fr((S[2] || 0) * price, 2) + ' €', P.purple)}${this._pill('mdi:currency-eur', 'Année', fr((S[3] || 0) * price, 2) + ' €', P.green)}</div>`;
