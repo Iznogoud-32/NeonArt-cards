@@ -283,6 +283,97 @@ const APP_DFLT = {photo_bg:'dark', product_height:120, default_state:'expanded',
 /* aspirateur robot (Dreame, et entité vacuum générique) */
 const VC_CONS = [['main_brush_left','main_brush_time_left','Brosse principale','mdi:brush'],['side_brush_left','side_brush_time_left','Brosse latérale','mdi:pinwheel-outline'],['filter_left','filter_time_left','Filtre','mdi:air-filter'],['sensor_dirty_left','sensor_dirty_time_left','Capteurs','mdi:eye-outline']];
 const VC_TANKS = [['clean_water_tank_status','Réservoir d’eau propre'],['dirty_water_tank_status','Réservoir d’eau sale'],['dust_bag_status','Sac à poussière'],['detergent_status','Détergent'],['mop_pad','Serpillières']];
+/* fenêtre d'options avant le démarrage (pièces, type, aspiration, serpillière, parcours, passages) */
+const VC_DLG_CSS = `
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,12,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);font-family:var(--primary-font-family,system-ui,sans-serif)}
+.dlg{width:min(560px,100%);max-height:92vh;overflow:auto;padding:16px 18px 18px;border-radius:18px;color:#dce9f6;background:linear-gradient(158deg,rgba(15,21,36,.98),rgba(7,10,18,.99));border:1px solid rgba(120,190,255,.2);box-shadow:0 20px 60px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:14px}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dt{font-size:14px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#f1f9ff}
+.x{cursor:pointer;width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#cfe3f5;font-size:14px;flex:0 0 auto}
+.gp{display:flex;flex-direction:column;gap:8px}
+.gl{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#7b8ba0}
+.gl button{cursor:pointer;font:inherit;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--acc);background:none;border:0;padding:0}
+.ch{display:flex;flex-wrap:wrap;gap:6px}
+.ch button{display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:7px 12px;border-radius:18px;font:inherit;font-size:12px;font-weight:600;color:#93a9c0;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);transition:background .15s,border-color .15s,color .15s}
+.ch button ha-icon{--mdc-icon-size:15px}
+.ch button.on{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 60%,transparent);background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:0 0 10px color-mix(in srgb,var(--acc) 25%,transparent)}
+.hint{font-size:11px;color:#7b8ba0}
+.hint.w{color:${P.amber}}
+.ft{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.ft button{cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 18px;border-radius:12px;font:inherit;font-size:12px;font-weight:700}
+.ft button ha-icon{--mdc-icon-size:17px}
+.ft .cn{color:#cfe3f5;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.ft .go{color:#06110b;background:${P.green};border:0;box-shadow:0 0 16px color-mix(in srgb,${P.green} 45%,transparent)}
+.ft .go[disabled]{opacity:.45;cursor:default}
+.er{font-size:12px;color:${P.red}}
+`;
+const VC_GROUPS = [['cleaning_mode', 'Type de nettoyage'], ['suction_level', 'Puissance d’aspiration'], ['mop_pad_humidity', 'Humidité de la serpillière'], ['cleaning_route', 'Parcours']];
+const vcStartDialog = card => {
+  const h = card._hass, T = card._r.T, vac = T.vacuum, va = (h.states[vac] || {}).attributes || {};
+  const canSeg = !!(h.services && h.services.dreame_vacuum && h.services.dreame_vacuum.vacuum_clean_segment);
+  const rmap = va.rooms || {}, raw = (rmap[va.selected_map] || Object.keys(rmap).map(k => rmap[k])[0] || []).slice();
+  const cnt = {}, seen = {};
+  raw.forEach(r => { cnt[r.name] = (cnt[r.name] || 0) + 1; });
+  const rooms = canSeg ? raw.map(r => { seen[r.name] = (seen[r.name] || 0) + 1; return {id: r.id, icon: r.icon || 'mdi:floor-plan', name: cnt[r.name] > 1 ? r.name + ' ' + seen[r.name] : r.name}; }) : [];
+  const groups = VC_GROUPS.map(g => { const s = card._s(g[0]); return sok(s) && Array.isArray(s.attributes.options) ? {k: g[0], label: g[1], id: T[g[0]], s, opts: s.attributes.options} : null; }).filter(Boolean);
+  const key = 'nvc-last:' + vac; let last = {};
+  try { last = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) {}
+  const st = {rooms: new Set((last.rooms || []).filter(id => rooms.some(r => r.id === id))), rep: last.rep || 1, v: {}, busy: false, err: ''};
+  groups.forEach(g => { st.v[g.k] = g.s.state; });
+  const lab = (g, o) => { try { return h.formatEntityState ? h.formatEntityState(g.s, o) : o; } catch (e) { return o; } };
+  const cust = card._s('customized_cleaning'), custOn = !!cust && cust.state === 'on';
+  const host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;z-index:9999';
+  const root = host.attachShadow({mode: 'open'});
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  const close = () => { document.removeEventListener('keydown', onKey); host.remove(); };
+  const chip = (attr, on, txt, icon) => `<button ${attr} class="${on ? 'on' : ''}">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ''}${esc(txt)}</button>`;
+  const render = () => {
+    const mode = st.v.cleaning_mode || '', mop = /mop/.test(mode), vacOnly = /^mopping$/.test(mode), n = st.rooms.size;
+    let b = '';
+    if (rooms.length) {
+      b += `<div class="gp"><div class="gl"><span>Pièces</span><button data-all>${n === rooms.length ? 'Aucune' : 'Toutes'}</button></div><div class="ch">${rooms.map(r => chip(`data-r="${r.id}"`, st.rooms.has(r.id), r.name, r.icon)).join('')}</div>
+        <div class="hint">${n ? n + ' pièce' + (n > 1 ? 's' : '') + ' sélectionnée' + (n > 1 ? 's' : '') : 'Aucune pièce sélectionnée : toute la maison.'}</div></div>`;
+      if (n) b += `<div class="gp"><div class="gl"><span>Passages</span></div><div class="ch">${[1, 2, 3].map(x => chip(`data-rep="${x}"`, st.rep === x, x + '×')).join('')}</div></div>`;
+    }
+    groups.forEach(g => {
+      if (g.k === 'mop_pad_humidity' && !mop) return;
+      if (g.k === 'suction_level' && vacOnly) return;
+      b += `<div class="gp"><div class="gl"><span>${esc(g.label)}</span></div><div class="ch">${g.opts.map(o => chip(`data-g="${g.k}" data-o="${esc(o)}"`, st.v[g.k] === o, lab(g, o))).join('')}</div></div>`;
+    });
+    if (custOn) b += `<div class="hint w">Le nettoyage personnalisé par pièce est actif : les réglages propres à chaque pièce peuvent remplacer ceux-ci.</div>`;
+    if (st.err) b += `<div class="er">${esc(st.err)}</div>`;
+    root.innerHTML = `<style>${VC_DLG_CSS}</style><div class="ov"><div class="dlg" style="--acc:${col(card._c.accent)}">
+      <div class="dh"><div class="dt">${esc(card._c.name || card._r.name)} · Nettoyage</div><button class="x" data-close aria-label="Fermer">✕</button></div>${b}
+      <div class="ft"><button class="cn" data-close>Annuler</button><button class="go" data-go${st.busy ? ' disabled' : ''}><ha-icon icon="mdi:play"></ha-icon>${st.busy ? 'Lancement…' : n ? 'Lancer · ' + n + ' pièce' + (n > 1 ? 's' : '') : 'Lancer · toute la maison'}</button></div></div></div>`;
+  };
+  const go = async () => {
+    st.busy = true; st.err = ''; render();
+    try {
+      const mop = /mop/.test(st.v.cleaning_mode || '');
+      for (const g of groups) {
+        if (st.v[g.k] === g.s.state || (g.k === 'mop_pad_humidity' && !mop)) continue;
+        await h.callService('select', 'select_option', {entity_id: g.id, option: st.v[g.k]});
+      }
+      if (st.rooms.size) await h.callService('dreame_vacuum', 'vacuum_clean_segment', {entity_id: vac, segments: rooms.filter(r => st.rooms.has(r.id)).map(r => r.id), repeats: st.rep});
+      else await h.callService('vacuum', 'start', {entity_id: vac});
+      try { localStorage.setItem(key, JSON.stringify({rooms: Array.from(st.rooms), rep: st.rep})); } catch (e) {}
+      close();
+    } catch (e) { st.busy = false; st.err = 'Échec du lancement : ' + (e && e.message || e); render(); }
+  };
+  root.addEventListener('click', e => {
+    const t = e.target.closest ? e.target.closest('button') : null;
+    if (!t) { if (e.target.classList && e.target.classList.contains('ov')) close(); return; }
+    if (t.hasAttribute('data-close')) { close(); return; }
+    if (t.hasAttribute('data-go')) { if (!st.busy) go(); return; }
+    if (t.hasAttribute('data-all')) { if (st.rooms.size === rooms.length) st.rooms.clear(); else rooms.forEach(r => st.rooms.add(r.id)); }
+    else if (t.dataset.r) { const id = +t.dataset.r; if (st.rooms.has(id)) st.rooms.delete(id); else st.rooms.add(id); }
+    else if (t.dataset.rep) st.rep = +t.dataset.rep;
+    else if (t.dataset.g) st.v[t.dataset.g] = t.dataset.o;
+    render();
+  });
+  document.addEventListener('keydown', onKey);
+  render(); document.body.appendChild(host);
+};
 class NeonVacuumCard extends NeonAppBase {
   static getStubConfig() { return {name: 'Aspirateur'}; }
   static getConfigElement() { return document.createElement('neon-vacuum-card-editor'); }
@@ -359,18 +450,19 @@ class NeonVacuumCard extends NeonAppBase {
   }
   _act(a) {
     const vac = this._r.T.vacuum, sv = (s) => this._hass.callService('vacuum', s, {entity_id: vac});
-    if (a === 'start') sv('start'); else if (a === 'pause') sv('pause'); else if (a === 'stop') sv('stop'); else if (a === 'dock') sv('return_to_base');
+    if (a === 'start') { const v = this._s('vacuum'); if (this._c.start_dialog !== false && !(v && v.state === 'paused')) vcStartDialog(this); else sv('start'); } else if (a === 'pause') sv('pause'); else if (a === 'stop') sv('stop'); else if (a === 'dock') sv('return_to_base');
     else if (a === 'empty') this._press('start_auto_empty'); else if (a === 'wash') this._press('wash');
   }
 }
-NeonVacuumCard.DEF = {accent: 'green', show_map: true, consumable_threshold: 10};
+NeonVacuumCard.DEF = {accent: 'green', show_map: true, start_dialog: true, consumable_threshold: 10};
 NeonVacuumCard.ICON = 'mdi:robot-vacuum'; NeonVacuumCard.TITLE = 'Aspirateur'; NeonVacuumCard.KEY = 'nvc';
 NeonVacuumCard.EMPTY = 'Aspirateur introuvable : choisis l’entité vacuum dans l’éditeur.';
 class NeonVacuumCardEditor extends NeonAppEditor {}
 NeonVacuumCardEditor.S = {schema: baseSchema({domain: 'vacuum'}, [
   {type:'grid', name:'', schema:[{name:'show_map', selector:{boolean:{}}}, {name:'consumable_threshold', selector:{number:{min:1, max:50, step:1, mode:'box', unit_of_measurement:'%'}}}]},
-  {name:'map_entity', selector:{entity:{domain:'camera'}}}
-]), labels: {entity:'Aspirateur (entité vacuum, auto si vide)', show_map:'Afficher la carte', consumable_threshold:'Seuil consommables (%)', map_entity:'Caméra de la carte (auto si vide)'}, dflt: Object.assign({accent: 'green', consumable_threshold: 10}, APP_DFLT), truedef: ['collapsible','show_map']};
+  {name:'map_entity', selector:{entity:{domain:'camera'}}},
+  {name:'start_dialog', selector:{boolean:{}}}
+]), labels: {start_dialog:'Demander les options (pièces, mode…) avant de démarrer', entity:'Aspirateur (entité vacuum, auto si vide)', show_map:'Afficher la carte', consumable_threshold:'Seuil consommables (%)', map_entity:'Caméra de la carte (auto si vide)'}, dflt: Object.assign({accent: 'green', consumable_threshold: 10}, APP_DFLT), truedef: ['collapsible','show_map','start_dialog']};
 customElements.define('neon-vacuum-card', NeonVacuumCard);
 customElements.define('neon-vacuum-card-editor', NeonVacuumCardEditor);
 window.customCards = window.customCards || [];
