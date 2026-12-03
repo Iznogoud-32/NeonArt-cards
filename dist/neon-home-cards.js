@@ -614,15 +614,11 @@ class NeonHomeSummaryCard extends NeonHmBase {
     const p = num(this._s('power_entity')), mx = Number(c.power_max) || 9000;
     if (this._r.T.power_entity) tile('pw', 'mdi:flash', 'Puissance', fr(p, 0) + ' VA', fr(p / mx * 100, 0) + ' % de ' + fr(mx / 1000, 0) + ' kVA', p / mx < .5 ? P.green : p / mx < .8 ? P.amber : P.red, path('power', '/hestia-3/energie'), p / mx * 100);
     const lon = this._r.li.filter(id => S[id].state === 'on');
-    tile('li', lon.length ? 'mdi:lightbulb-on' : 'mdi:lightbulb-outline', 'Lumières', lon.length ? lon.length + ' allumée' + (lon.length > 1 ? 's' : '') : 'Éteintes', lon.length ? esc(lon.map(id => S[id].attributes.friendly_name || id).join(', ')) : 'toucher pour la liste', lon.length ? P.amber : P.grey, '', null);
     const ins = this._r.tp.map(id => num(S[id])).filter(v => !isNaN(v)), ti = ins.length ? ins.reduce((a, b) => a + b, 0) / ins.length : NaN, to = num(this._s('outdoor_entity'));
     tile('tp', 'mdi:home-thermometer', 'Températures', fr(ti, 1) + '°', 'dehors ' + fr(to, 1) + '°', isNaN(ti) ? P.grey : ti < 19 ? P.cyan : ti <= 24 ? P.green : P.amber, path('climate', '/hestia-3/climat'));
     const cop = this._r.cv.filter(id => /open|opening/.test(S[id].state));
-    if (this._r.cv.length) tile('cv', cop.length ? 'mdi:window-shutter-open' : 'mdi:window-shutter', 'Volets', cop.length + ' / ' + this._r.cv.length + ' ouverts', 'toucher pour piloter', P.purple, '', null);
     let html = `<div class="sg2">${tiles.join('')}</div>`;
     const ch = [];
-    if (lon.length) ch.push(`<button class="ch" data-a="lights_off" data-q="Éteindre les ${lon.length} lumière(s) allumée(s) ?" style="--c:${P.amber}"><ha-icon icon="mdi:lightbulb-off-outline"></ha-icon>Tout éteindre</button>`);
-    if (this._r.cv.length) ch.push(`<button class="ch" data-a="cv_close" data-q="Fermer tous les volets ?" style="--c:${P.purple}"><ha-icon icon="mdi:window-shutter"></ha-icon>Fermer les volets</button>`, `<button class="ch" data-a="cv_open" data-q="Ouvrir tous les volets ?" style="--c:${P.purple}"><ha-icon icon="mdi:window-shutter-open"></ha-icon>Ouvrir les volets</button>`);
     this._r.sc.forEach((x, i) => { const s = S[x.entity], on = s.state === 'on'; ch.push(`<button class="ch${on ? ' on' : ''}" data-a="sc:${i}" style="--c:${col(x.color || 'green')}"><ha-icon icon="${esc(x.icon || s.attributes.icon || 'mdi:power')}"></ha-icon>${esc(x.name || s.attributes.friendly_name || x.entity)}</button>`); });
     if (ch.length) html += `<div class="chs">${ch.join('')}</div>`;
     this._st(open.length ? 'À vérifier' : 'Tout va bien', open.length ? P.amber : P.green);
