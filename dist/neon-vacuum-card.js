@@ -6,6 +6,8 @@ const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const fr = (v, d) => (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toLocaleString('fr-FR', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* tailles de police augmentées d'un cran (+1 px) */
+const FS = s => String(s).replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, (m, v) => 'font-size:' + (+v + 1) + 'px');
 
 /* image : chemin /local/…, URL, ou média Home Assistant (media-source://…, URL signée renouvelée) */
 const loadImg = (card, v, cb) => {
@@ -186,7 +188,7 @@ class NeonAppBase extends HTMLElement {
   _empty() { const m = this.shadowRoot.querySelector('[data-main]'); if (m) m.innerHTML = `<div class="empty">${esc(this.constructor.EMPTY || 'Appareil introuvable : choisis une entité dans l’éditeur.')}</div>`; }
   _build() {
     const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${CSS}${CSS2}${SLZB_CSS}${APP_CSS}</style><ha-card style="--acc:${col(c.accent)}">
+    R.innerHTML = `<style>${FS(CSS + CSS2 + SLZB_CSS + APP_CSS)}</style><ha-card style="--acc:${col(c.accent)}">
       <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || this.constructor.ICON)}"></ha-icon></div>
         <div class="tx"><div class="ttl">${esc(c.name || (this._r && this._r.name) || this.constructor.TITLE)}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
       <div class="body cp">${c.product_image ? `<div class="ph${c.photo_bg === 'light' ? ' lt' : ''}" style="--ph:${Number(c.product_height) || 120}px"><img data-prod alt=""></div>` : ''}
@@ -218,7 +220,7 @@ class NeonAppBase extends HTMLElement {
   }
   _al(icon, txt, color, e) { return `<div class="al" style="--c:${color}"${e ? ` data-e="${esc(e)}"` : ''}><ha-icon icon="${icon}"></ha-icon>${esc(txt)}</div>`; }
   _st(txt, color) { const el = this.shadowRoot.querySelector('[data-st]'), h = `<span class="st2" style="--c:${color}">${esc(txt)}</span>`; if (el && el.innerHTML !== h) el.innerHTML = h; }
-  _main(html) { const el = this.shadowRoot.querySelector('[data-main]'); if (el && el.innerHTML !== html) el.innerHTML = html; }
+  _main(html) { const el = this.shadowRoot.querySelector('[data-main]'); if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; }
   /* bloc « en cours » : grande valeur + libellé + barre de progression (p : 0..1, NaN = indéterminée) */
   _runBlock(big, unit, lblTop, lblBot, p, color) {
     return `<div class="nodep run" style="--c:${color}"><div class="rt1"><div class="big">${big}${unit ? `<small>${esc(unit)}</small>` : ''}</div><div class="lbl">${lblTop ? `<span>${esc(lblTop)}</span>` : ''}<b>${esc(lblBot || '')}</b></div></div><span class="pb${isNaN(p) ? ' ind' : ''}"><i style="width:${isNaN(p) ? 0 : clamp(p * 100, 0, 100).toFixed(1)}%"></i></span></div>`;
@@ -351,7 +353,7 @@ const vcStartDialog = card => {
     });
     if (custOn) b += `<div class="hint w">Le nettoyage personnalisé par pièce est actif : les réglages propres à chaque pièce peuvent remplacer ceux-ci.</div>`;
     if (st.err) b += `<div class="er">${esc(st.err)}</div>`;
-    root.innerHTML = `<style>${VC_DLG_CSS}</style><div class="ov"><div class="dlg" style="--acc:${col(card._c.accent)}">
+    root.innerHTML = `<style>${FS(VC_DLG_CSS)}</style><div class="ov"><div class="dlg" style="--acc:${col(card._c.accent)}">
       <div class="dh"><div class="dt">${esc(card._c.name || card._r.name)} · Nettoyage</div><button class="x" data-close aria-label="Fermer">✕</button></div>${b}
       <div class="ft"><button class="cn" data-close>Annuler</button><button class="go" data-go${st.busy ? ' disabled' : ''}><ha-icon icon="mdi:play"></ha-icon>${st.busy ? 'Lancement…' : n ? 'Lancer · ' + n + ' pièce' + (n > 1 ? 's' : '') : 'Lancer · toute la maison'}</button></div></div></div>`;
   };
