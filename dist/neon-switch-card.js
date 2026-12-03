@@ -6,8 +6,8 @@ const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const fr = (v, d) => (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toLocaleString('fr-FR', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-/* tailles de police augmentées d'un cran (+1 px) */
-const FS = s => String(s).replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, (m, v) => 'font-size:' + (+v + 1) + 'px');
+/* tailles de police augmentées de deux crans (+2 px) */
+const FS = s => String(s).replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, (m, v) => 'font-size:' + (+v + 2) + 'px');
 
 /* ---------- unités ---------- */
 const UNIT_BPS = {'B/s':1, 'kB/s':1e3, 'KB/s':1e3, 'MB/s':1e6, 'GB/s':1e9, 'bit/s':1 / 8, 'kbit/s':125, 'Mbit/s':125e3, 'Gbit/s':125e6};
