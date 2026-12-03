@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- Uptime/charge/I/O retirés du bloc hôte ; capteurs (puissance/énergie/tension) en badges.
+
 ## 0.6.0
 
 - Badges sous l'image ; CPU/RAM retirés ; ajout réseau ↑/↓, mises à jour et sauvegarde en badges (retirés du bloc hôte).

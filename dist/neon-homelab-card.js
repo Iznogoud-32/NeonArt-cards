@@ -385,8 +385,7 @@ class NeonHomelabCard extends HTMLElement {
   }
   _sensorsHtml(S) {
     const l = Array.isArray(this._c.sensors) ? this._c.sensors : [];
-    const t = l.map(id => this._snInfo(id)).filter(Boolean).map(i => `<div class="sn" style="--c:${i.color}" data-sn="${esc(i.id)}" title="${esc(i.name)}"><small><ha-icon icon="${esc(i.icon)}"></ha-icon>${esc(i.name)}</small><b>${i.txt}${i.u ? `<em>${esc(i.u)}</em>` : ''}</b></div>`).join('');
-    return t ? `<div class="sg">${t}</div>` : '';
+    return l.map(id => this._snInfo(id)).filter(Boolean).map(i => `<span class="pill" style="--c:${i.color};cursor:pointer" data-sn="${esc(i.id)}" title="${esc(i.name)}"><ha-icon icon="${esc(i.icon)}"></ha-icon><small>${esc(i.name)}</small><b>${i.txt}</b>${i.u ? `<small>${esc(i.u)}</small>` : ''}</span>`).join('');
   }
   _snHist(id) {
     const l = (Array.isArray(this._c.sensors) ? this._c.sensors : []).map(x => this._snInfo(x)).filter(Boolean);
@@ -510,11 +509,8 @@ class NeonHomelabCard extends HTMLElement {
       const cpuSub = r.cores ? r.cores + ' cœurs' : '';
       nodeHtml = `<div class="nbar"><div class="gt"><i class="led ${online ? 'on' : ''}" style="--lc:${online ? P.green : P.red}"></i><div class="nm"><span>${esc(this._gname(n))}</span></div><i class="bdg" style="--c:${P.cyan}">PVE</i></div>
         ${c.show_node_actions !== false ? `<div class="acts">${this._btn(n, 'node', 'restart')}${this._btn(n, 'node', 'shutdown')}</div>` : ''}</div>
-        <div class="g3">${this._meter('CPU', r.cpu, cpuSub, 'node', 'cpu')}${this._meter('RAM', r.mp, isNaN(r.mem) ? '' : fmtB(r.mem) + ' / ' + fmtB(r.mmax), 'node', 'ram')}${this._meter('Disque', r.dp, isNaN(r.dsk) ? (isNaN(r.dmax) ? '' : fmtB(r.dmax)) : fmtB(r.dsk) + ' / ' + fmtB(r.dmax))}</div>${stoHtml}${this._sensorsHtml(S)}
-        <div class="kv">${upt ? `<span><ha-icon icon="mdi:timer-outline" style="color:${P.blue}"></ha-icon>Uptime <b>${esc(upt)}</b></span>` : ''}
-        ${okN(xl) ? `<span><ha-icon icon="mdi:gauge" style="color:${P.purple}"></ha-icon>Charge <b>${fr(parseFloat(xl.state), 2)}</b></span>` : ''}
-        ${okN(xi) ? `<span><ha-icon icon="mdi:harddisk" style="color:${P.blue}"></ha-icon>I/O <b>${fr(parseFloat(xi.state), 1)}</b> %</span>` : ''}
-        ${temp && !isNaN(parseFloat(temp.state)) ? `<span><ha-icon icon="mdi:thermometer" style="color:${parseFloat(temp.state) > 75 ? P.red : P.amber}"></ha-icon><b>${fr(parseFloat(temp.state), 0)}</b> °C</span>` : ''}</div>`;
+        <div class="g3">${this._meter('CPU', r.cpu, cpuSub, 'node', 'cpu')}${this._meter('RAM', r.mp, isNaN(r.mem) ? '' : fmtB(r.mem) + ' / ' + fmtB(r.mmax), 'node', 'ram')}${this._meter('Disque', r.dp, isNaN(r.dsk) ? (isNaN(r.dmax) ? '' : fmtB(r.dmax)) : fmtB(r.dsk) + ' / ' + fmtB(r.dmax))}</div>${stoHtml}
+        <div class="kv">        ${temp && !isNaN(parseFloat(temp.state)) ? `<span><ha-icon icon="mdi:thermometer" style="color:${parseFloat(temp.state) > 75 ? P.red : P.amber}"></ha-icon><b>${fr(parseFloat(temp.state), 0)}</b> °C</span>` : ''}</div>`;
       stHtml = `<span class="st2" data-k="status" style="--c:${online ? P.green : P.red}">${online ? 'En ligne' : 'Hors ligne'}</span>`;
       pe = {upd: (n.x || {}).updates, bak: S[n.e.backup_status] ? n.e.backup_status : (S[n.e.backup_last_backup] ? n.e.backup_last_backup : n.e.node_backup_last_backup), nrx: c.net_rx || (n.x || {}).network_rx, ntx: c.net_tx || (n.x || {}).network_tx};
       if (!isNaN(nrx)) pills += `<span class="pill" data-k="nrx" style="--c:${P.cyan}"><ha-icon icon="mdi:arrow-down"></ha-icon><b>${fx(nrx).v}</b><small>${fx(nrx).u}</small></span>`;
@@ -523,6 +519,7 @@ class NeonHomelabCard extends HTMLElement {
       if (nu > 0) pills += `<span class="pill" data-k="upd" style="--c:${P.amber}"><ha-icon icon="mdi:package-up"></ha-icon><b>${nu}</b><small>mise${nu > 1 ? 's' : ''} à jour</small></span>`;
       else if (okN(xu)) pills += `<span class="pill" data-k="upd" style="--c:${P.green}"><ha-icon icon="mdi:package-check"></ha-icon><small>À jour</small></span>`;
       if (c.show_backup !== false && (bs || lb)) pills += `<span class="pill" data-k="bak" style="--c:${bcol}"><ha-icon icon="mdi:backup-restore"></ha-icon>${bRun ? '<b>Sauvegarde en cours…</b>' : '<small>Sauvegarde</small><b>' + (lbAgo ? lbAgo : '—') + '</b>' + (bdur ? '<small>' + bdur + '</small>' : '')}</span>`;
+      pills += this._sensorsHtml(S);
     } else nodeHtml = '<div class="empty">Aucun nœud Proxmox trouvé (intégration Proxmox VE).</div>';
     pills += `<span class="pill" style="--c:${P.purple}"><ha-icon icon="mdi:server-network"></ha-icon><b>${run}</b><small>/ ${vis.length} actifs</small></span>`;
     this._pe = pe;
