@@ -1,8 +1,8 @@
 (() => {
 if (customElements.get('neon-room-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
-/* tailles de police augmentées d'un cran (+1 px) */
-const FS = s => String(s).replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, (m, v) => 'font-size:' + (+v + 1) + 'px');
+/* tailles de police augmentées de deux crans (+2 px) */
+const FS = s => String(s).replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, (m, v) => 'font-size:' + (+v + 2) + 'px');
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 /* image : chemin /local/…, URL, ou média Home Assistant (media-source://…, URL signée renouvelée) */
 const loadImg = (card, v, cb) => {
