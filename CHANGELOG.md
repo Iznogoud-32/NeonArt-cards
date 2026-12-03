@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- Infos (badges) sous l'image produit, espacement harmonisé sous le titre.
+
 ## 0.5.0
 - Nouvelle option `show_image_collapsed` : afficher ou non l'image quand la carte est repliée (désactivée par défaut).
 
