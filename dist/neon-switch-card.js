@@ -6,6 +6,8 @@ const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const fr = (v, d) => (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toLocaleString('fr-FR', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* tailles de police augmentées d'un cran (+1 px) */
+const FS = s => String(s).replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, (m, v) => 'font-size:' + (+v + 1) + 'px');
 
 /* ---------- unités ---------- */
 const UNIT_BPS = {'B/s':1, 'kB/s':1e3, 'KB/s':1e3, 'MB/s':1e6, 'GB/s':1e9, 'bit/s':1 / 8, 'kbit/s':125, 'Mbit/s':125e3, 'Gbit/s':125e6};
@@ -100,7 +102,7 @@ const histDialog = (card, title, tabs, idx) => {
   const accent = col(card._c && card._c.accent), st = {idx: idx || 0, hours: 24, req: 0};
   const host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;z-index:9999';
   const root = host.attachShadow({mode: 'open'});
-  root.innerHTML = `<style>${HIST_CSS}</style><div class="ov"><div class="dlg" style="--acc:${accent}">
+  root.innerHTML = `<style>${FS(HIST_CSS)}</style><div class="ov"><div class="dlg" style="--acc:${accent}">
     <div class="dh"><div class="dt">${esc(title)}</div><button class="x" aria-label="Fermer">✕</button></div>
     <div class="tabs">${tabs.map((t, i) => `<button data-i="${i}">${esc(t.label)}</button>`).join('')}</div>
     <div class="rng">${[[1, '1 h'], [6, '6 h'], [24, '24 h'], [168, '7 j']].map(r => `<button data-h="${r[0]}">${r[1]}</button>`).join('')}</div>
@@ -320,7 +322,7 @@ class NeonSwitchCard extends HTMLElement {
         <div class="rt d"><div><ha-icon icon="mdi:arrow-down"></ha-icon><span class="v">—</span><small></small></div><s><i></i></s></div>
         <div class="rt u"><div><ha-icon icon="mdi:arrow-up"></ha-icon><span class="v">—</span><small></small></div><s><i></i></s></div></div>`;
     }
-    R.innerHTML = `<style>${CSS}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.image_height) || 150}px;--ip:${esc(c.image_position || '50% 50%')}">
+    R.innerHTML = `<style>${FS(CSS)}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.image_height) || 150}px;--ip:${esc(c.image_position || '50% 50%')}">
       <div class="hero${c.collapsible ? ' clk' : ''}" data-hero><div class="bg np" data-bg></div><div class="shade"></div>
         <div class="top"><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:switch')}"></ha-icon></div>
           <div class="tx"><div class="ttl">${esc(c.name || 'Switch')}</div><div class="sub">${esc(c.subtitle || '')}</div></div>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
@@ -431,7 +433,7 @@ class NeonSwitchCard extends HTMLElement {
     const st = {hours: 1, req: 0};
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;z-index:9999';
     const root = host.attachShadow({mode: 'open'}), nm = this._label(n);
-    root.innerHTML = `<style>${DLG_CSS}</style><div class="ov"><div class="dlg" style="--acc:${col(c.accent)}">
+    root.innerHTML = `<style>${FS(DLG_CSS)}</style><div class="ov"><div class="dlg" style="--acc:${col(c.accent)}">
       <div class="dh"><div class="dt">${esc(c.name || 'Switch')} · Port ${n}${nm ? ' · ' + esc(nm) : ''}</div><button class="x" aria-label="Fermer">✕</button></div>
       <div class="rng"><div class="lg"><span><i style="background:${P.cyan}"></i>Descendant</span><span><i style="background:${P.magenta}"></i>Montant</span></div>${[[1, '1 h'], [6, '6 h'], [24, '24 h']].map(r => `<button data-h="${r[0]}">${r[1]}</button>`).join('')}</div>
       <div class="cur"></div><div class="chart"></div><div class="stats"></div></div></div>`;
