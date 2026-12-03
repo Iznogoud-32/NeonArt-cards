@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2
+
+- Noms des capteurs raccourcis (préfixe commun retiré) ; carte repliée : le bloc hôte reste visible, seules les machines virtuelles/conteneurs se masquent.
+
 ## 0.6.1
 
 - Uptime/charge/I/O retirés du bloc hôte ; capteurs (puissance/énergie/tension) en badges.

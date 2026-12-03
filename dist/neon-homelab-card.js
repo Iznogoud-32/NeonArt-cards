@@ -262,7 +262,7 @@ const discover = (hass, nodeName) => {
 };
 
 const CSS2 = `
-.col .body{display:flex}.col .body>:not(.prod):not(.env){display:none}.col:not(.sic) .prod{display:none}
+.col:not(.sic) .prod{display:none}
 .sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
 .sn{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 6px 10px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);cursor:pointer;min-width:0;transition:border-color .2s}
 .sn:hover{border-color:color-mix(in srgb,var(--c) 55%,transparent)}
@@ -385,7 +385,10 @@ class NeonHomelabCard extends HTMLElement {
   }
   _sensorsHtml(S) {
     const l = Array.isArray(this._c.sensors) ? this._c.sensors : [];
-    return l.map(id => this._snInfo(id)).filter(Boolean).map(i => `<span class="pill" style="--c:${i.color};cursor:pointer" data-sn="${esc(i.id)}" title="${esc(i.name)}"><ha-icon icon="${esc(i.icon)}"></ha-icon><small>${esc(i.name)}</small><b>${i.txt}</b>${i.u ? `<small>${esc(i.u)}</small>` : ''}</span>`).join('');
+    const inf = l.map(id => this._snInfo(id)).filter(Boolean), nm = inf.map(i => String(i.name).replace(/\s*\([^)]*\)/g, '').trim()), W = nm.map(x => x.split(/\s+/));
+    let k = 0; while (W.length > 1 && W.every(w => w.length > k + 1 && w[k] === W[0][k])) k++;
+    inf.forEach((i, j) => { i.short = W[j].slice(k).join(' ') || nm[j]; });
+    return inf.map(i => `<span class="pill" style="--c:${i.color};cursor:pointer" data-sn="${esc(i.id)}" title="${esc(i.name)}"><ha-icon icon="${esc(i.icon)}"></ha-icon><small>${esc(i.short)}</small><b>${i.txt}</b>${i.u ? `<small>${esc(i.u)}</small>` : ''}</span>`).join('');
   }
   _snHist(id) {
     const l = (Array.isArray(this._c.sensors) ? this._c.sensors : []).map(x => this._snInfo(x)).filter(Boolean);
