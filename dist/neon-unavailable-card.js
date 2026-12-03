@@ -6,6 +6,8 @@ const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const fr = (v, d) => (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toLocaleString('fr-FR', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* tailles de police augmentées d'un cran (+1 px) */
+const FS = s => String(s).replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, (m, v) => 'font-size:' + (+v + 1) + 'px');
 
 const moreInfo = (el, entityId) => { if (entityId) el.dispatchEvent(new CustomEvent('hass-more-info', {bubbles: true, composed: true, detail: {entityId}})); };
 
@@ -145,7 +147,7 @@ class NeonUnavailableCard extends HTMLElement {
   getGridOptions() { return {columns: 12, rows: 'auto'}; }
   _build() {
     const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${CSS}${CSS2}${SLZB_CSS}${UNA_CSS}</style><ha-card style="--acc:${col(c.accent)}">
+    R.innerHTML = `<style>${FS(CSS + CSS2 + SLZB_CSS + UNA_CSS)}</style><ha-card style="--acc:${col(c.accent)}">
       <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:lan-disconnect')}"></ha-icon></div>
         <div class="tx"><div class="ttl">${esc(c.name || 'Capteurs indisponibles')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
       <div class="body cp"><div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
@@ -166,7 +168,7 @@ class NeonUnavailableCard extends HTMLElement {
     return `<span class="pill" style="--c:${color}"><ha-icon icon="${icon}"></ha-icon>${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b></span>`;
   }
   _update() {
-    const R = this.shadowRoot, r = this._r, set = (el, html) => { if (el && el.innerHTML !== html) el.innerHTML = html; };
+    const R = this.shadowRoot, r = this._r, set = (el, html) => { if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; };
     const off = r.bad.filter(x => x.ids.length === x.n).length, part = r.bad.length - off, nEnt = r.bad.reduce((a, x) => a + x.ids.length, 0);
     set(R.querySelector('[data-st]'), `<span class="st2" style="--c:${r.bad.length ? (off ? P.red : P.amber) : P.green}">${r.bad.length ? r.bad.length + ' appareil' + (r.bad.length > 1 ? 's' : '') : 'Tout en ligne'}</span>`);
     let env = this._pill('mdi:devices', 'Surveillés', r.total, P.blue);
