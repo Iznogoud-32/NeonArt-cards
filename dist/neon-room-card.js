@@ -1,6 +1,8 @@
 (() => {
 if (customElements.get('neon-room-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
+/* tailles de police augmentées d'un cran (+1 px) */
+const FS = s => String(s).replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, (m, v) => 'font-size:' + (+v + 1) + 'px');
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 /* image : chemin /local/…, URL, ou média Home Assistant (media-source://…, URL signée renouvelée) */
 const loadImg = (card, v, cb) => {
@@ -285,7 +287,7 @@ class NeonRoomCard extends HTMLElement {
     const st = {idx, hours: 24, req: 0};
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;z-index:9999';
     const root = host.attachShadow({mode: 'open'});
-    root.innerHTML = `<style>${DLG_CSS}</style><div class="ov"><div class="dlg" style="--acc:${col(this._c.accent)}">
+    root.innerHTML = `<style>${FS(DLG_CSS)}</style><div class="ov"><div class="dlg" style="--acc:${col(this._c.accent)}">
       <div class="dh"><div class="dt">${esc(this._c.name || '')}</div><button class="x" aria-label="Fermer">✕</button></div>
       <div class="tabs"></div><div class="rng">${[[6, '6 h'], [24, '24 h'], [168, '7 j']].map(r => `<button data-h="${r[0]}">${r[1]}</button>`).join('')}</div>
       <div class="cur"></div><div class="chart"></div><div class="stats"></div></div></div>`;
@@ -423,7 +425,7 @@ class NeonRoomCard extends HTMLElement {
     const qb = (k, i, ic) => `<button class="qb" data-q${k}="${i}"><ha-icon icon="${ic}"></ha-icon><span></span></button>`;
     const quick = c.collapsible && ((c.quick_lights && c.lights.length) || (c.quick_covers && c.covers.length))
       ? `<div class="quick${c.quick_style === 'bar' ? ' bar' : ''}">${c.quick_lights ? c.lights.map((o, i) => qb('l', i, 'mdi:lightbulb-outline')).join('') : ''}${c.quick_covers ? c.covers.map((o, i) => qb('c', i, 'mdi:window-shutter')).join('') : ''}</div>` : '';
-    R.innerHTML = `<style>${CSS}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.image_height) || 150}px;--ip:${esc(c.image_position || '50% 50%')}">
+    R.innerHTML = `<style>${FS(CSS)}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.image_height) || 150}px;--ip:${esc(c.image_position || '50% 50%')}">
       <div class="hero${c.collapsible ? ' clk' : ''}" data-hero><div class="bg ${c.image ? 'on' : 'np'}" data-bg></div><div class="shade"></div>
         <div class="top"><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:home-outline')}"></ha-icon></div>
           <div class="tx"><div class="ttl">${esc(c.name || '')}</div><div class="sub" data-sub></div></div>
