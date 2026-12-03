@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4
+
+- IPv6 retirée de la section Internet.
+
 ## 0.3.3
 
 - Badges débit retirés ; badges IP WAN et FW ajoutés (retirés de la section Internet) ; la section Internet reste visible carte repliée.
