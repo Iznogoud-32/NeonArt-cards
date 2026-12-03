@@ -6,6 +6,8 @@ const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const fr = (v, d) => (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toLocaleString('fr-FR', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* tailles de police augmentées d'un cran (+1 px) */
+const FS = s => String(s).replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, (m, v) => 'font-size:' + (+v + 1) + 'px');
 
 /* image : chemin /local/…, URL, ou média Home Assistant (media-source://…, URL signée renouvelée) */
 const loadImg = (card, v, cb) => {
@@ -69,7 +71,7 @@ const histDialog = (card, title, tabs, idx) => {
   const accent = col(card._c && card._c.accent), st = {idx: idx || 0, hours: 24, req: 0};
   const host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;z-index:9999';
   const root = host.attachShadow({mode: 'open'});
-  root.innerHTML = `<style>${HIST_CSS}</style><div class="ov"><div class="dlg" style="--acc:${accent}">
+  root.innerHTML = `<style>${FS(HIST_CSS)}</style><div class="ov"><div class="dlg" style="--acc:${accent}">
     <div class="dh"><div class="dt">${esc(title)}</div><button class="x" aria-label="Fermer">✕</button></div>
     <div class="tabs">${tabs.map((t, i) => `<button data-i="${i}">${esc(t.label)}</button>`).join('')}</div>
     <div class="rng">${[[1, '1 h'], [6, '6 h'], [24, '24 h'], [168, '7 j']].map(r => `<button data-h="${r[0]}">${r[1]}</button>`).join('')}</div>
@@ -368,7 +370,7 @@ class NeonRouterCard extends HTMLElement {
 
   _build() {
     const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${CSS}${CSS2}${ROUTER_CSS}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.hero_height) || 130}px">
+    R.innerHTML = `<style>${FS(CSS + CSS2 + ROUTER_CSS)}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.hero_height) || 130}px">
       <div class="hero${c.collapsible ? ' clk' : ''}" data-hero><div class="bg np"></div><div class="shade"></div>
         <div class="top"><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:router-wireless')}"></ha-icon></div>
           <div class="tx"><div class="ttl">${esc(c.name || (this._r && this._r.name) || 'Routeur')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
@@ -409,7 +411,7 @@ class NeonRouterCard extends HTMLElement {
 
   _update() {
     const h = this._hass, c = this._c, R = this.shadowRoot, S = h.states, r = this._r, mode = c.rate_unit === 'mbyte' ? 'mbyte' : 'mbit';
-    const set = (el, html) => { if (el && el.innerHTML !== html) el.innerHTML = html; };
+    const set = (el, html) => { if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; };
     if (!r) { set(R.querySelector('[data-main]'), '<div class="empty">Routeur introuvable : choisis une entité du routeur dans l’éditeur (intégration Freebox).</div>'); set(R.querySelector('[data-env]'), ''); return; }
     const tr = S[r.tracker], at = (tr && tr.attributes) || {}, wan = S[r.wan], online = wan ? wan.state === 'on' : (tr ? tr.state === 'home' : true);
     const rx = rateOf(S[r.rate_down]), tx = rateOf(S[r.rate_up]), fd = fmtRate(rx, mode), fu = fmtRate(tx, mode);
@@ -482,7 +484,7 @@ class NeonRouterCard extends HTMLElement {
     const rows = r.clients.map(i => ({id: i, n: (S[i] && S[i].attributes.friendly_name) || i, on: S[i] && S[i].state === 'home'})).sort((a, b) => (b.on - a.on) || a.n.localeCompare(b.n));
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;z-index:9999';
     const root = host.attachShadow({mode: 'open'});
-    root.innerHTML = `<style>${HIST_CSS}${ROUTER_CSS}</style><div class="ov"><div class="dlg" style="--acc:${col(this._c.accent)}"><div class="dh"><div class="dt">Appareils · ${rows.filter(x => x.on).length} / ${rows.length}</div><button class="x" aria-label="Fermer">✕</button></div>
+    root.innerHTML = `<style>${FS(HIST_CSS + ROUTER_CSS)}</style><div class="ov"><div class="dlg" style="--acc:${col(this._c.accent)}"><div class="dh"><div class="dt">Appareils · ${rows.filter(x => x.on).length} / ${rows.length}</div><button class="x" aria-label="Fermer">✕</button></div>
       ${rows.map(x => `<div class="lr${x.on ? ' on' : ''}" data-e="${esc(x.id)}"><i class="led ${x.on ? 'on' : ''}" style="--lc:${P.green}"></i><span>${esc(x.n)}</span><em>${x.on ? 'EN LIGNE' : 'HORS LIGNE'}</em></div>`).join('')}</div></div>`;
     root.querySelector('style').textContent += '.led{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2a3446;flex:0 0 auto}.led.on{background:var(--lc);box-shadow:0 0 7px var(--lc)}';
     const onKey = e => { if (e.key === 'Escape') close(); }, close = () => { document.removeEventListener('keydown', onKey); host.remove(); };
@@ -504,7 +506,7 @@ class NeonRouterCard extends HTMLElement {
     const color = k === 'reboot' ? P.amber : P.cyan;
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;z-index:9999';
     const root = host.attachShadow({mode: 'open'});
-    root.innerHTML = `<style>${CNF_CSS}</style><div class="ov"><div class="dlg" style="--c:${color}"><div class="dt">${title}</div><div class="dm">${msg}</div><div class="bt"><button data-n>Annuler</button><button class="ok" data-y>Confirmer</button></div></div></div>`;
+    root.innerHTML = `<style>${FS(CNF_CSS)}</style><div class="ov"><div class="dlg" style="--c:${color}"><div class="dt">${title}</div><div class="dm">${msg}</div><div class="bt"><button data-n>Annuler</button><button class="ok" data-y>Confirmer</button></div></div></div>`;
     const onKey = e => { if (e.key === 'Escape') close(); }, close = () => { document.removeEventListener('keydown', onKey); host.remove(); };
     document.addEventListener('keydown', onKey);
     root.querySelector('[data-n]').addEventListener('click', close);
