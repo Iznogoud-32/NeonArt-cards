@@ -740,8 +740,11 @@ class NeonRoomCardEditor extends HTMLElement {
       const s = document.createElement('span'); s.textContent = 'Clés OneLine détectées (controls / window_sensors) : les migrer vers les listes ci-dessous ?'; m.appendChild(s);
       m.appendChild(this._btn('Migrer', 'mdi:swap-horizontal', () => this._migrate())); root.appendChild(m);
     }
-    root.appendChild(this._form(MAIN, this._mainData(), v => this._mainChanged(v)));
+    const iImg = MAIN.findIndex(x => x.name === 'image');
+    const part = sc => { const ks = []; sc.forEach(x => x.type === 'grid' ? x.schema.forEach(y => ks.push(y.name)) : ks.push(x.name)); return v => { const d = Object.assign({}, this._mainData()); ks.forEach(k => { d[k] = v[k]; }); this._mainChanged(d); }; };
+    root.appendChild(this._form(MAIN.slice(0, iImg + 1), this._mainData(), part(MAIN.slice(0, iImg + 1))));
     root.appendChild(uploadRow(this, 'Envoyer la photo de la pièce…', id => { this._mainChanged(Object.assign({}, this._mainData(), {image: id})); this._render(); }));
+    root.appendChild(this._form(MAIN.slice(iImg + 1), this._mainData(), part(MAIN.slice(iImg + 1))));
     LISTS.forEach(L => {
       const items = this._items(L.key), sec = document.createElement('div'); sec.className = 'hx-sec';
       const hd = document.createElement('div'); hd.className = 'hx-hd';
