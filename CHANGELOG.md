@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- Badges sous l'image ; CPU/RAM retirés ; ajout réseau ↑/↓, mises à jour et sauvegarde en badges (retirés du bloc hôte).
+
 ## 0.5.1
 - L’état « En ligne / Hors ligne » passe en haut à droite de l’en-tête (comme les autres cartes Neon) ; les pastilles CPU, RAM et uptime restent sous le titre.
 

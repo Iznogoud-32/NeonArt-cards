@@ -133,7 +133,7 @@ ha-card{position:relative;overflow:hidden;color:#dce9f6;border:1px solid rgba(12
  font-family:var(--primary-font-family,system-ui,sans-serif);-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 ha-icon{--mdc-icon-size:18px;display:inline-flex}
-.hero{position:relative;height:var(--hh,150px);padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.hero{position:relative;padding:12px 14px 18px;display:flex;flex-direction:column;overflow:hidden}
 .bg{position:absolute;inset:0;background-size:cover;background-position:var(--ip,50% 50%);transform:scale(1.03);filter:saturate(1.1) brightness(.92)}
 .bg.np{background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,var(--acc) 30%,transparent),transparent 62%),linear-gradient(160deg,#141c2e,#0a0f1a)}
 .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,9,16,.6) 0%,rgba(6,9,16,.08) 40%,rgba(6,9,16,.82) 100%)}
@@ -150,7 +150,7 @@ ha-icon{--mdc-icon-size:18px;display:inline-flex}
 .pill small{font-size:10px;opacity:.8}
 .st2{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;font-size:11px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,rgba(8,12,22,.58));border:1px solid color-mix(in srgb,var(--c) 45%,transparent);white-space:nowrap;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .st2[data-k]{cursor:pointer}
-.body{padding:12px 12px 14px;display:flex;flex-direction:column;gap:12px}
+.body{padding:0 12px 14px;display:flex;flex-direction:column;gap:12px}
 .hero.clk{cursor:pointer}
 .chev{color:#cfe3f5;transition:transform .25s ease;flex:0 0 auto}
 .col .chev{transform:rotate(-90deg)}
@@ -262,8 +262,7 @@ const discover = (hass, nodeName) => {
 };
 
 const CSS2 = `
-.col.sic .body{display:flex}.col.sic .body>:not(.prod):not(.ph){display:none}
-.col .body{display:none}
+.col .body{display:flex}.col .body>:not(.prod):not(.env){display:none}.col:not(.sic) .prod{display:none}
 .sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
 .sn{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 6px 10px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);cursor:pointer;min-width:0;transition:border-color .2s}
 .sn:hover{border-color:color-mix(in srgb,var(--c) 55%,transparent)}
@@ -407,9 +406,9 @@ class NeonHomelabCard extends HTMLElement {
       <div class="hero${c.collapsible ? ' clk' : ''}" data-hero><div class="bg np"></div><div class="shade"></div>
         <div class="top"><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:server')}"></ha-icon></div>
           <div class="tx"><div class="ttl">${esc(c.name || 'Homelab')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
-        <div class="env" data-env></div></div>
+      </div>
       <div class="body">${c.product_image ? `<div class="prod${c.photo_bg === 'dark' ? ' dk' : ''}" style="--ph:${Number(c.product_height) || 140}px"><img data-prod alt=""></div>` : ''}
-        <div class="sect">Hôte</div><div class="nodep" data-node></div>
+        <div class="env" data-env></div><div class="sect">Hôte</div><div class="nodep" data-node></div>
         ${c.show_guests !== false ? `<div class="sect list">Machines virtuelles &amp; conteneurs</div><div class="gl list" data-guests></div>` : ''}</div></ha-card>`;
     if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
     const card = R.querySelector('ha-card');
@@ -493,7 +492,7 @@ class NeonHomelabCard extends HTMLElement {
     let totRx = 0, totTx = 0, any = false;
     this._dsc.guests.forEach(g => { const [a, b] = this._net(g); if (!isNaN(a)) { totRx += a; any = true; } if (!isNaN(b)) totTx += b; });
     /* hôte */
-    let nodeHtml = '', pills = '', stHtml = '';
+    let nodeHtml = '', pills = '', stHtml = '', pe = {};
     if (n) {
       const r = this._res(n), online = S[n.e.status] ? S[n.e.status].state === 'on' : true;
       const upt = fmtUptime(S[n.e.uptime]), temp = c.temp_entity ? S[c.temp_entity] : null;
@@ -512,19 +511,21 @@ class NeonHomelabCard extends HTMLElement {
       nodeHtml = `<div class="nbar"><div class="gt"><i class="led ${online ? 'on' : ''}" style="--lc:${online ? P.green : P.red}"></i><div class="nm"><span>${esc(this._gname(n))}</span></div><i class="bdg" style="--c:${P.cyan}">PVE</i></div>
         ${c.show_node_actions !== false ? `<div class="acts">${this._btn(n, 'node', 'restart')}${this._btn(n, 'node', 'shutdown')}</div>` : ''}</div>
         <div class="g3">${this._meter('CPU', r.cpu, cpuSub, 'node', 'cpu')}${this._meter('RAM', r.mp, isNaN(r.mem) ? '' : fmtB(r.mem) + ' / ' + fmtB(r.mmax), 'node', 'ram')}${this._meter('Disque', r.dp, isNaN(r.dsk) ? (isNaN(r.dmax) ? '' : fmtB(r.dmax)) : fmtB(r.dsk) + ' / ' + fmtB(r.dmax))}</div>${stoHtml}${this._sensorsHtml(S)}
-        <div class="kv"><span style="--c:${P.cyan}"><ha-icon icon="mdi:arrow-down" style="color:${P.cyan}"></ha-icon><b>${fx(nrx).v}</b> ${fx(nrx).u}</span><span style="--c:${P.magenta}"><ha-icon icon="mdi:arrow-up" style="color:${P.magenta}"></ha-icon><b>${fx(ntx).v}</b> ${fx(ntx).u}</span>
-        ${upt ? `<span><ha-icon icon="mdi:timer-outline" style="color:${P.blue}"></ha-icon>Uptime <b>${esc(upt)}</b></span>` : ''}
+        <div class="kv">${upt ? `<span><ha-icon icon="mdi:timer-outline" style="color:${P.blue}"></ha-icon>Uptime <b>${esc(upt)}</b></span>` : ''}
         ${okN(xl) ? `<span><ha-icon icon="mdi:gauge" style="color:${P.purple}"></ha-icon>Charge <b>${fr(parseFloat(xl.state), 2)}</b></span>` : ''}
         ${okN(xi) ? `<span><ha-icon icon="mdi:harddisk" style="color:${P.blue}"></ha-icon>I/O <b>${fr(parseFloat(xi.state), 1)}</b> %</span>` : ''}
-        ${nu > 0 ? `<span><ha-icon icon="mdi:package-up" style="color:${P.amber}"></ha-icon><b>${nu}</b> mise${nu > 1 ? 's' : ''} à jour</span>` : ''}
-        ${temp && !isNaN(parseFloat(temp.state)) ? `<span><ha-icon icon="mdi:thermometer" style="color:${parseFloat(temp.state) > 75 ? P.red : P.amber}"></ha-icon><b>${fr(parseFloat(temp.state), 0)}</b> °C</span>` : ''}
-        ${c.show_backup !== false && (bs || lb) ? `<span style="--c:${bcol}"><ha-icon icon="mdi:backup-restore" style="color:${bcol}"></ha-icon>${bRun ? '<b>Sauvegarde en cours…</b>' : 'Sauvegarde ' + (lbAgo ? 'il y a <b>' + lbAgo + '</b>' : '<b>—</b>') + (bdur ? ' · ' + bdur : '')}</span>` : ''}</div>`;
+        ${temp && !isNaN(parseFloat(temp.state)) ? `<span><ha-icon icon="mdi:thermometer" style="color:${parseFloat(temp.state) > 75 ? P.red : P.amber}"></ha-icon><b>${fr(parseFloat(temp.state), 0)}</b> °C</span>` : ''}</div>`;
       stHtml = `<span class="st2" data-k="status" style="--c:${online ? P.green : P.red}">${online ? 'En ligne' : 'Hors ligne'}</span>`;
-      pills += `<span class="pill" data-k="cpu" style="--c:${load(r.cpu)}"><ha-icon icon="mdi:cpu-64-bit"></ha-icon><small>CPU</small><b>${isNaN(r.cpu) ? '—' : fr(r.cpu, 0) + ' %'}</b></span>
-        <span class="pill" data-k="ram" style="--c:${load(r.mp)}"><ha-icon icon="mdi:memory"></ha-icon><small>RAM</small><b>${isNaN(r.mp) ? '—' : fr(r.mp, 0) + ' %'}</b></span>`;
+      pe = {upd: (n.x || {}).updates, bak: S[n.e.backup_status] ? n.e.backup_status : (S[n.e.backup_last_backup] ? n.e.backup_last_backup : n.e.node_backup_last_backup), nrx: c.net_rx || (n.x || {}).network_rx, ntx: c.net_tx || (n.x || {}).network_tx};
+      if (!isNaN(nrx)) pills += `<span class="pill" data-k="nrx" style="--c:${P.cyan}"><ha-icon icon="mdi:arrow-down"></ha-icon><b>${fx(nrx).v}</b><small>${fx(nrx).u}</small></span>`;
+      if (!isNaN(ntx)) pills += `<span class="pill" data-k="ntx" style="--c:${P.magenta}"><ha-icon icon="mdi:arrow-up"></ha-icon><b>${fx(ntx).v}</b><small>${fx(ntx).u}</small></span>`;
       if (upt) pills += `<span class="pill" data-k="upt" style="--c:${P.blue}"><ha-icon icon="mdi:timer-outline"></ha-icon><small>Uptime</small><b>${esc(upt)}</b></span>`;
+      if (nu > 0) pills += `<span class="pill" data-k="upd" style="--c:${P.amber}"><ha-icon icon="mdi:package-up"></ha-icon><b>${nu}</b><small>mise${nu > 1 ? 's' : ''} à jour</small></span>`;
+      else if (okN(xu)) pills += `<span class="pill" data-k="upd" style="--c:${P.green}"><ha-icon icon="mdi:package-check"></ha-icon><small>À jour</small></span>`;
+      if (c.show_backup !== false && (bs || lb)) pills += `<span class="pill" data-k="bak" style="--c:${bcol}"><ha-icon icon="mdi:backup-restore"></ha-icon>${bRun ? '<b>Sauvegarde en cours…</b>' : '<small>Sauvegarde</small><b>' + (lbAgo ? lbAgo : '—') + '</b>' + (bdur ? '<small>' + bdur + '</small>' : '')}</span>`;
     } else nodeHtml = '<div class="empty">Aucun nœud Proxmox trouvé (intégration Proxmox VE).</div>';
     pills += `<span class="pill" style="--c:${P.purple}"><ha-icon icon="mdi:server-network"></ha-icon><b>${run}</b><small>/ ${vis.length} actifs</small></span>`;
+    this._pe = pe;
     set(R.querySelector('[data-env]'), pills);
     set(R.querySelector('[data-st]'), stHtml);
     set(R.querySelector('[data-node]'), nodeHtml);
@@ -553,6 +554,7 @@ class NeonHomelabCard extends HTMLElement {
     const n = this._dsc.node; if (!n) return;
     if (k === 'status') return moreInfo(this, n.e.status);
     if (k === 'upt') return moreInfo(this, n.e.uptime);
+    if (k === 'upd' || k === 'bak' || k === 'nrx' || k === 'ntx') { const id = (this._pe || {})[k]; return id ? moreInfo(this, id) : undefined; }
     this._hist('node', k);
   }
   _hist(who, k) {
