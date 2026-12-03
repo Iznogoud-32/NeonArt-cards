@@ -575,7 +575,7 @@ class NeonFamilyCard extends NeonHmBase {
     const R = this._r.L.map(x => { const s = h.states[x.entity], st = s.state, home = st === 'home'; return {x, s, home, loc: home ? 'Maison' : st === 'not_home' ? 'Absent' : st === 'unknown' || st === 'unavailable' ? '—' : this._f(s), t: Date.parse(s.last_changed)}; });
     const n = R.filter(r => r.home).length;
     this._st(n === R.length ? 'Tout le monde' : n ? n + ' à la maison' : 'Personne', n === R.length ? P.green : n ? P.cyan : P.grey);
-    this._main(`<div class="fam">${R.map(r => { const col2 = r.home ? P.green : r.loc === 'Absent' ? P.grey : P.amber, pic = r.s.attributes.entity_picture; return `<div class="pp${r.home ? '' : ' away'}" style="--c:${col2}" data-nav="${esc(c.navigate || '/hestia-3/famille')}"><div class="av"${pic ? ` style="background-image:url('${esc(pic)}')"` : ''}>${pic ? '' : '<ha-icon icon="mdi:account"></ha-icon>'}<i></i></div><b>${esc(r.x.name || (r.s.attributes.friendly_name || '').split(' ')[0])}</b><small>${esc(r.loc)}</small><em>${isNaN(r.t) ? '' : 'depuis ' + ago2(r.t)}</em></div>`; }).join('')}</div>`);
+    this._main(`<div class="fam">${R.map(r => { const col2 = r.home ? P.green : r.loc === 'Absent' ? P.grey : P.amber, pic = r.s.attributes.entity_picture; return `<div class="pp${r.home ? '' : ' away'}" style="--c:${col2}" data-nav="${esc(c.navigate || '/hestia-3/famille')}"><div class="av"${pic ? ` style="background-image:url('${esc(pic)}')"` : ''}>${pic ? '' : '<ha-icon icon="mdi:account"></ha-icon>'}<i></i></div><b>${esc(r.x.name || (r.s.attributes.friendly_name || '').split(' ')[0])}</b><small>${esc(r.loc)}</small></div>`; }).join('')}</div>`);
   }
 }
 NeonFamilyCard.DEF = {accent: 'cyan'};
