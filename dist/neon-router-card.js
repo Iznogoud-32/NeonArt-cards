@@ -202,7 +202,7 @@ ha-icon{--mdc-icon-size:18px;display:inline-flex}
 
 
 const CSS2 = `
-.col .body{display:flex}.col .body>:not(.prod):not(.env){display:none}.col:not(.sic) .prod{display:none}
+.col .body{display:flex}.col .body>:not(.prod):not(.env):not([data-main]){display:none}.col:not(.sic) .prod{display:none}.col [data-main]>.sect.list,.col [data-main]>.sect.list~*{display:none}
 .pill[data-k]{cursor:pointer;transition:border-color .2s ease,transform .15s ease}
 .pill[data-k]:hover{border-color:color-mix(in srgb,var(--c,var(--acc)) 70%,transparent)}
 .pill[data-k]:active{transform:scale(.96)}
@@ -420,8 +420,8 @@ class NeonRouterCard extends HTMLElement {
     /* badges */
     const st = `<span class="st2" data-k="wan" style="--c:${online ? P.green : P.red}">${online ? 'En ligne' : 'Hors ligne'}</span>`;
     const pills = `${conn ? `<span class="pill" style="--c:${P.cyan}"><ha-icon icon="mdi:web"></ha-icon><b>${esc(conn)}</b></span>` : ''}
-      <span class="pill" data-k="down" style="--c:${P.cyan}"><ha-icon icon="mdi:arrow-down"></ha-icon><b>${fd.v}</b><small>${fd.u}</small></span>
-      <span class="pill" data-k="up" style="--c:${P.magenta}"><ha-icon icon="mdi:arrow-up"></ha-icon><b>${fu.v}</b><small>${fu.u}</small></span>
+      ${ip ? `<span class="pill" style="--c:${P.cyan}"><ha-icon icon="mdi:ip-network"></ha-icon><small>WAN</small><b>${esc(ip)}</b></span>` : ''}
+      ${at.firmware_version ? `<span class="pill" style="--c:${P.purple}"><ha-icon icon="mdi:chip"></ha-icon><small>FW</small><b>${esc(at.firmware_version)}</b></span>` : ''}
       ${c.show_lan !== false && r.clients.length ? `<span class="pill" data-k="lan" style="--c:${P.purple}"><ha-icon icon="mdi:lan"></ha-icon><b>${home}</b><small>/ ${r.clients.length} appareils</small></span>` : ''}
       ${!isNaN(tmax) ? `<span class="pill" data-k="temp" style="--c:${tcol(tmax)}"><ha-icon icon="mdi:thermometer"></ha-icon><small>Temp</small><b>${fr(tmax, 0)} °C</b></span>` : ''}
       ${upt ? `<span class="pill" data-k="upt" style="--c:${P.blue}"><ha-icon icon="mdi:timer-outline"></ha-icon><small>Uptime</small><b>${esc(upt)}</b></span>` : ''}`;
@@ -434,9 +434,7 @@ class NeonRouterCard extends HTMLElement {
     let html = `<div class="sect">Internet</div><div class="nodep">
       <div class="nbar"><div class="gt"><i class="led ${online ? 'on' : ''}" style="--lc:${online ? P.green : P.red}"></i><div class="nm"><span>${esc(r.name)}</span></div>${conn ? `<i class="bdg" style="--c:${P.cyan}">${esc(conn)}</i>` : ''}</div>${acts ? `<div class="acts">${acts}</div>` : ''}</div>
       <div class="g3">${this._m('Descendant', `${isNaN(rx) ? '—' : fd.v} <small style="font-size:10px">${isNaN(rx) ? '' : fd.u}</small>`, rx / this._peak('d', rx, c.max_down) * 100, P.cyan, '', 'rate|0')}${this._m('Montant', `${isNaN(tx) ? '—' : fu.v} <small style="font-size:10px">${isNaN(tx) ? '' : fu.u}</small>`, tx / this._peak('u', tx, c.max_up) * 100, P.magenta, '', 'rate|1')}</div>
-      <div class="kv">${ip ? `<span><ha-icon icon="mdi:ip-network" style="color:${P.cyan}"></ha-icon><span class="ip">${esc(ip)}</span></span>` : ''}
-        ${at.IPv6 ? `<span><ha-icon icon="mdi:numeric-6-box-outline" style="color:${P.blue}"></ha-icon><span class="ip" style="font-size:10.5px">${esc(at.IPv6)}</span></span>` : ''}
-        ${at.firmware_version ? `<span><ha-icon icon="mdi:chip" style="color:${P.purple}"></ha-icon>FW <b>${esc(at.firmware_version)}</b></span>` : ''}
+      <div class="kv">${at.IPv6 ? `<span><ha-icon icon="mdi:numeric-6-box-outline" style="color:${P.blue}"></ha-icon><span class="ip" style="font-size:10.5px">${esc(at.IPv6)}</span></span>` : ''}
         ${r.raid && S[r.raid] && S[r.raid].state === 'on' ? `<span><ha-icon icon="mdi:alert" style="color:${P.red}"></ha-icon><b style="color:${P.red}">RAID dégradé</b></span>` : ''}</div></div>`;
     /* LAN */
     if (c.show_lan !== false && r.clients.length) {

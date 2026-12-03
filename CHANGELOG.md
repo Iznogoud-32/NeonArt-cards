@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+- Badges débit retirés ; badges IP WAN et FW ajoutés (retirés de la section Internet) ; la section Internet reste visible carte repliée.
+
 ## 0.3.2
 
 - Infos (badges) sous l'image produit, espacement harmonisé sous le titre.
