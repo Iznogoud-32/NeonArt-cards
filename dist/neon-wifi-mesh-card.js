@@ -337,7 +337,7 @@ class NeonWifiMeshCard extends HTMLElement {
     const nClients = isNaN(ncl) ? online.length : ncl;
     const tdown = rateOf(S[m.tdown]), tup = rateOf(S[m.tup]);
     const rd = isNaN(tdown) ? fmtR(online.reduce((s, x) => s + x.dn, 0)) : fmtR(tdown), ru = isNaN(tup) ? fmtR(online.reduce((s, x) => s + x.upl, 0)) : fmtR(tup);
-    let html = `<div class="env">${this._pill('mdi:devices', 'Clients', fint(nClients), '', P.cyan, 'data-h="clients"')}${this._pill('mdi:arrow-down', '', rd.v, rd.u, P.cyan, 'data-h="down"')}${this._pill('mdi:arrow-up', '', ru.v, ru.u, P.magenta, 'data-h="up"')}${this._pill('mdi:router-wireless', 'Decos', up + '/' + total, '', up < total ? P.amber : P.green, '')}</div>`;
+    let html = `<div class="env">${this._pill('mdi:devices', 'Clients', fint(nClients), '', P.cyan, 'data-h="clients"')}${this._pill('mdi:router-wireless', 'Decos', up + '/' + total, '', up < total ? P.amber : P.green, '')}</div>`;
     if (c.show_decos !== false) {
       html += `<div class="sect">Decos</div><div class="dcs">` + r.decos.map(d => {
         const ok = d.online ? on(d.online) : (S[d.trk] && S[d.trk].state === 'home'), ds = rateOf(S[d.down]), us = rateOf(S[d.up]);

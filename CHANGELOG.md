@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Badges débit retirés (déjà indiqués par déco).
+
 ## 0.1.1
 
 - Infos principales en badges sous l'image, espacement harmonisé sous le titre.
