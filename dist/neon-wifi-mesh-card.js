@@ -148,7 +148,7 @@ const CSS2 = `
 .col:not(.sic) .ph{display:none}
 `;
 const SLZB_CSS = `
-.hd{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.hd{display:flex;align-items:center;gap:10px;padding:12px 14px 18px}
 .hd.clk{cursor:pointer}
 .hd .tx{flex:1;min-width:0}
 .st2{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;font-size:11px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);white-space:nowrap}
@@ -207,6 +207,12 @@ const MESH_CSS = `
 .sect{display:flex;align-items:center;gap:8px;margin:2px 2px 0;font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#7b8ba0}
 .sect:after{content:"";flex:1;height:1px;background:rgba(255,255,255,.07)}
 .tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+.env{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:20px;font-size:12px;font-weight:600;background:rgba(8,12,22,.58);border:1px solid rgba(255,255,255,.13);cursor:pointer;transition:border-color .2s ease,transform .15s ease}
+.pill:hover{border-color:color-mix(in srgb,var(--c) 70%,transparent)}.pill:active{transform:scale(.96)}
+.pill ha-icon{--mdc-icon-size:15px;color:var(--c)}
+.pill b{font-weight:700;color:var(--c);text-shadow:0 0 12px color-mix(in srgb,var(--c) 55%,transparent)}
+.pill small{font-size:10px;opacity:.8}
 .dcs{display:flex;flex-direction:column;border-radius:12px;background:linear-gradient(180deg,#1a2233,#0d121c);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 0 -8px 18px rgba(0,0,0,.35);padding:2px 6px}
 .dc{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:8px 4px;cursor:pointer}
 .dc+.dc{border-top:1px solid rgba(255,255,255,.06)}
@@ -309,6 +315,9 @@ class NeonWifiMeshCard extends HTMLElement {
       const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
     });
   }
+  _pill(icon, label, val, unit, color, attr) {
+    return `<span class="pill" style="--c:${color}" ${attr}><ha-icon icon="${icon}"></ha-icon>${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b>${unit ? `<small>${unit}</small>` : ''}</span>`;
+  }
   _tile(icon, label, val, unit, color, attr) {
     return `<div class="tl" style="--c:${color}" ${attr}><small><ha-icon icon="${icon}"></ha-icon>${esc(label)}</small><b>${val}${unit ? `<em>${unit}</em>` : ''}</b></div>`;
   }
@@ -328,7 +337,7 @@ class NeonWifiMeshCard extends HTMLElement {
     const nClients = isNaN(ncl) ? online.length : ncl;
     const tdown = rateOf(S[m.tdown]), tup = rateOf(S[m.tup]);
     const rd = isNaN(tdown) ? fmtR(online.reduce((s, x) => s + x.dn, 0)) : fmtR(tdown), ru = isNaN(tup) ? fmtR(online.reduce((s, x) => s + x.upl, 0)) : fmtR(tup);
-    let html = `<div class="tg">${this._tile('mdi:devices', 'Clients', fint(nClients), '', P.cyan, 'data-h="clients"')}${this._tile('mdi:arrow-down', 'Descendant', rd.v, rd.u, P.cyan, 'data-h="down"')}${this._tile('mdi:arrow-up', 'Montant', ru.v, ru.u, P.magenta, 'data-h="up"')}${this._tile('mdi:router-wireless', 'Decos', up + '/' + total, '', up < total ? P.amber : P.green, '')}</div>`;
+    let html = `<div class="env">${this._pill('mdi:devices', 'Clients', fint(nClients), '', P.cyan, 'data-h="clients"')}${this._pill('mdi:arrow-down', '', rd.v, rd.u, P.cyan, 'data-h="down"')}${this._pill('mdi:arrow-up', '', ru.v, ru.u, P.magenta, 'data-h="up"')}${this._pill('mdi:router-wireless', 'Decos', up + '/' + total, '', up < total ? P.amber : P.green, '')}</div>`;
     if (c.show_decos !== false) {
       html += `<div class="sect">Decos</div><div class="dcs">` + r.decos.map(d => {
         const ok = d.online ? on(d.online) : (S[d.trk] && S[d.trk].state === 'home'), ds = rateOf(S[d.down]), us = rateOf(S[d.up]);

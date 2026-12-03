@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Infos principales en badges sous l'image, espacement harmonisé sous le titre.
+
 ## 0.1.0
 - Liaison entre satellites (backhaul) : trajet, type filaire/sans fil, débit / max, signal, historique au clic.
 - Repliée : chiffres clés + liste des Decos restent visibles ; répartition, clients, réseaux et boutons se masquent.
