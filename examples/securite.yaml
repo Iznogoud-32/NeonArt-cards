@@ -1,0 +1,12 @@
+- type: custom:neon-alarm-card
+  entity: alarm_control_panel.somfy_home_alarm_maison
+- type: custom:neon-openings-card
+- type: custom:neon-camera-card
+  name: Sonnette
+  entity: camera.porte_d_entree_live_view
+  image_entity: camera.porte_d_entree_snapshot
+  motion_entity: binary_sensor.porte_d_entree_motion
+  ding_entity: event.porte_d_entree_ding
+- type: custom:neon-hazard-card
+- type: custom:neon-security-log-card
+  hours: 24
