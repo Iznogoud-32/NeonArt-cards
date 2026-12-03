@@ -516,6 +516,7 @@ const CL_CSS = `
 .dl .r .bar i{position:absolute;top:0;bottom:0;border-radius:3px;box-shadow:0 0 6px rgba(255,255,255,.15)}
 .nr{display:flex;gap:2px;height:8px}
 .nr i{flex:1;border-radius:2px;background:rgba(255,255,255,.08)}
+.col .hc{display:none}
 .dua{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dua .x{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:linear-gradient(180deg,#141b2a,#0b1019);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);cursor:pointer;min-width:0}
 .dua .x .o{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:18px;font-weight:800;color:#0b1019;background:var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent);flex:none}
@@ -644,7 +645,7 @@ class NeonWeatherCard extends NeonClBase {
         const lab = i === 0 && dt.getTime() <= td + 864e5 ? 'aujourd’hui' : dt.toLocaleDateString('fr-FR', {weekday: 'short', day: 'numeric'});
         return `<div class="r${i === 0 ? ' td' : ''}" style="--c:${kk[2]}"><span class="n">${esc(lab)}</span><ha-icon icon="${kk[1]}" title="${esc(kk[0])}"></ha-icon><span class="p">${p > 0 ? fr(p, 1) + ' mm' : ''}</span><span class="lo">${fr(a, 0)}°</span><span class="bar"><i style="left:${((a - lo) / sp * 100).toFixed(1)}%;right:${((hi - b) / sp * 100).toFixed(1)}%;background:linear-gradient(90deg,${tcol(a)},${tcol(b)})"></i></span><span class="hi">${fr(b, 0)}°</span></div>`;
       }).join('');
-      html += `<div class="box" style="--c:${P.cyan}"><div class="bh"><span>Prévisions ${L.length} jours</span><b>${fr(lo, 0)}° / ${fr(hi, 0)}°</b></div><div class="dl">${rows}</div></div>`;
+      html += `<div class="box hc" style="--c:${P.cyan}"><div class="bh"><span>Prévisions ${L.length} jours</span><b>${fr(lo, 0)}° / ${fr(hi, 0)}°</b></div><div class="dl">${rows}</div></div>`;
     }
     const tl = [], add = (key, icon, label, f, unit, color) => { const x = num(this._s(key)); if (!isNaN(x)) tl.push(this._tile(icon, label, f(x), unit, color, T[key])); };
     add('dewpoint_entity', 'mdi:thermometer-water', 'Point de rosée', x => fr(x, 1), '°C', P.cyan);
@@ -707,7 +708,7 @@ class NeonAtmoBase extends NeonClBase {
     let html = `<div class="dua">${big('Aujourd’hui', g, T.g)}${T.g1 ? big('Demain', g1, T.g1) : ''}</div>`;
     const rows = this.constructor.ITEMS.filter(([k]) => T[k]).map(([k, name, icon]) => ({k, name, icon, v: lvl(this._s(k)), v1: T[k + '_1'] ? lvl(this._s(k + '_1')) : 0, cc: T[k + '_c'] ? num(this._s(k + '_c')) : NaN}));
     if (this.constructor.SORT) rows.sort((a, b) => b.v - a.v || b.cc - a.cc);
-    html += `<div class="lv">${rows.map(r => `<div class="r" style="--c:${LV[r.v] || P.grey}" data-e="${esc(T[r.k])}"><span class="n"><ha-icon icon="${r.icon}"></ha-icon><span>${esc(r.name)}${!isNaN(r.cc) ? `<em>${fr(r.cc, r.cc < 10 ? 1 : 0)} grains/m³</em>` : ''}</span></span><span class="sg">${[1, 2, 3, 4, 5, 6].map(i => `<i${i <= r.v ? ' class="on"' : ''}></i>`).join('')}</span><span class="v">${Lb[r.v]}${r.v1 ? `<small>J+1 : <span style="color:${LV[r.v1]}">${Lb[r.v1]}</span></small>` : ''}</span></div>`).join('')}</div>`;
+    html += `<div class="lv hc">${rows.map(r => `<div class="r" style="--c:${LV[r.v] || P.grey}" data-e="${esc(T[r.k])}"><span class="n"><ha-icon icon="${r.icon}"></ha-icon><span>${esc(r.name)}${!isNaN(r.cc) ? `<em>${fr(r.cc, r.cc < 10 ? 1 : 0)} grains/m³</em>` : ''}</span></span><span class="sg">${[1, 2, 3, 4, 5, 6].map(i => `<i${i <= r.v ? ' class="on"' : ''}></i>`).join('')}</span><span class="v">${Lb[r.v]}${r.v1 ? `<small>J+1 : <span style="color:${LV[r.v1]}">${Lb[r.v1]}</span></small>` : ''}</span></div>`).join('')}</div>`;
     this._main(html);
   }
 }
