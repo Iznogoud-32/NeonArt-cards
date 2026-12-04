@@ -282,62 +282,28 @@ const CNF_CSS = `
 `;
 const FANL = {quiet:'Silencieux', cool:'Frais', balanced:'Équilibré', normal:'Normal'};
 
-class NeonNasCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); }
+/* @include core/app-base.js */
+
+class NeonNasCard extends NeonAppBase {
   static getStubConfig() { return {name: 'NAS'}; }
   static getConfigElement() { return document.createElement('neonart-nas-card-editor'); }
-  setConfig(config) {
-    if (!config) throw new Error('Configuration manquante');
-    this._c = Object.assign({accent: 'cyan', collapsible: true, show_disks: true, show_system: true, show_actions: true}, config);
-    this._built = false; this._objs = null; this._dk = ''; this._nr = {}; this.shadowRoot.innerHTML = '';
-  }
-  set hass(h) {
-    this._hass = h;
-    if (!this._c) return;
-    try {
-      const r = discoverNas(h, this._c), key = JSON.stringify(r);
-      this._r = r;
-      if (!this._built || key !== this._dk) { this._dk = key; this._build(); this._built = true; this._objs = null; }
-      if (!r) { this._update(); return; }
-      const st = h.states || {}, objs = this._ids().map(i => st[i]);
-      if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
-      this._objs = objs; this._update();
-    } catch (err) {
-      console.error('neonart-nas-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-nas-card : ' + esc(err && err.message || err) + '</ha-card>';
-      this._built = false;
-    }
-  }
-  disconnectedCallback() { clearInterval(this._imgT); }
   getCardSize() { return 6; }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
+  _discover(h, c) { return discoverNas(h, c); }
   _ids() {
     const r = this._r; if (!r) return [];
     const a = []; const w = o => { if (typeof o === 'string') { if (/^[a-z_]+\.[a-z0-9_]+$/.test(o)) a.push(o); } else if (Array.isArray(o)) o.forEach(w); else if (o && typeof o === 'object') Object.keys(o).forEach(k => w(o[k])); };
     w(r.vols); w(r.disks); w(r.snmp); NSUF.forEach(s => w(r[s[1]]));
     return a;
   }
-  _build() {
-    const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${FS(CSS + CSS2 + SLZB_CSS + NAS_CSS)}</style><ha-card style="--acc:${col(c.accent)}">
-      <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:nas')}"></ha-icon></div>
-        <div class="tx"><div class="ttl">${esc(c.name || 'NAS')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
-      <div class="body cp">${c.product_image ? `<div class="ph${c.photo_bg === 'light' ? ' lt' : ''}" style="--ph:${Number(c.product_height) || 120}px"><img data-prod alt=""></div>` : ''}
-        <div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
-    if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) {
-      const key = 'nnas:' + (c.name || 'nas'); let cl = c.default_state !== 'expanded';
-      try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-      card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
-      R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
-    }
-    R.addEventListener('click', e => {
-      const b = e.target.closest && e.target.closest('[data-act]');
-      if (b) { if (!b.disabled) { e.stopPropagation(); this._act(b.dataset.act); } return; }
-      const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return; }
-      const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
-    });
+  _css() { return CSS + CSS2 + SLZB_CSS + NAS_CSS; }
+  setConfig(config) { super.setConfig(config); this._nr = {}; }
+  _title() { return this._c.name || 'NAS'; }
+  _empty() { this._update(); }
+  _click(e) {
+    const b = e.target.closest && e.target.closest('[data-act]');
+    if (b) { if (!b.disabled) { e.stopPropagation(); this._act(b.dataset.act); } return true; }
+    const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return true; }
+    return false;
   }
   _pill(icon, label, val, unit, color, attr) {
     return `<span class="pill" style="--c:${color}" ${attr}><ha-icon icon="${icon}"></ha-icon>${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b>${unit ? `<small>${unit}</small>` : ''}</span>`;
@@ -502,10 +468,8 @@ class NeonNasCard extends HTMLElement {
     }
   }
 }
+Object.assign(NeonNasCard, {DEF: {accent: 'cyan', show_disks: true, show_system: true, show_actions: true}, KEY: 'nnas', KEYN: 'nas', ICON: 'mdi:nas', TITLE: 'NAS'});
 
-const TXT = {text:{}};
-const SEL = arr => ({select:{mode:'dropdown', options:arr.map(a => ({value:a[0], label:a[1]}))}});
-const MAIN_KEYS = ['name','icon','subtitle','accent','entity','snmp_prefix','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','show_disks','show_system','show_actions','show_shutdown'];
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité du NAS (si plusieurs NAS)', snmp_prefix:'Préfixe des capteurs SNMP (auto : sensor.xxx_)', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', show_disks:'Afficher les disques', show_system:'Afficher le système (CPU, mémoire, réseau…)', show_actions:'Afficher le bouton ventilateur', show_shutdown:'Afficher le bouton d’arrêt (avec confirmation)'
@@ -547,43 +511,8 @@ const uploadRow = (ed, label, onDone) => {
   });
   w.append(b, i, s); return w;
 };
-class NeonNasCardEditor extends HTMLElement {
-  setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
-  _data() {
-    const c = this._config, d = {};
-    MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    Object.keys(DFLT).forEach(k => { if (d[k] === undefined) d[k] = DFLT[k]; });
-    TRUEDEF.forEach(k => { if (d[k] === undefined) d[k] = true; });
-    return d;
-  }
-  _changed(v) {
-    const c = Object.assign({}, this._config);
-    MAIN_KEYS.forEach(k => {
-      const x = v[k];
-      if (x === undefined || x === null || x === '' || (TRUEDEF.indexOf(k) >= 0 && x) || (k in DFLT && x === DFLT[k])) delete c[k]; else c[k] = x;
-    });
-    this._fire(c);
-  }
-  _render() {
-    if (!this._config) return;
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const mk = schema => {
-      const f = document.createElement('ha-form');
-      f.hass = this._hass; f.data = this._data(); f.schema = schema;
-      f.computeLabel = s => LABELS[s.name] || s.name;
-      f.addEventListener('value-changed', e => { e.stopPropagation(); this._changed(Object.assign(this._data(), e.detail.value)); });
-      return f;
-    };
-    root.appendChild(mk(MAIN));
-    root.appendChild(uploadRow(this, 'Envoyer l’image…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
-    root.appendChild(mk(MAIN2));
-    this.appendChild(root);
-  }
-}
+class NeonNasCardEditor extends NeonAppEditor {}
+NeonNasCardEditor.S = {schema: MAIN.concat(MAIN2), labels: LABELS, dflt: DFLT, truedef: TRUEDEF, upload: 'Envoyer l’image…'};
 customElements.define('neonart-nas-card', NeonNasCard);
 customElements.define('neonart-nas-card-editor', NeonNasCardEditor);
 window.customCards = window.customCards || [];

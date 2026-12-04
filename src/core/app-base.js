@@ -1,6 +1,7 @@
 /* base commune : en-tête, image, repli, actions.
    Source unique (src/core/app-base.js), incluse par chaque module au build.
-   Points d’extension : _discover (obligatoire), _css, _ids, _ckey, _click, _build, _update. */
+   Points d’extension : _discover (obligatoire), _css, _ids, _ckey, _title, _click, _empty, _build, _update.
+   Statiques : DEF (valeurs par défaut), KEY / KEYN (clé du repli mémorisé), ICON, TITLE, EMPTY. */
 class NeonAppBase extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   setConfig(config) {
@@ -30,7 +31,8 @@ class NeonAppBase extends HTMLElement {
   getGridOptions() { return {columns: 12, rows: 'auto'}; }
   _ids(r) { return r.all || []; }
   _css() { return ''; }
-  _ckey() { return this.constructor.KEY + ':' + (this._c.name || ''); }
+  _ckey() { return this.constructor.KEY + ':' + (this._c.name || this.constructor.KEYN || ''); }
+  _title() { return this._c.name || (this._r && this._r.name) || this.constructor.TITLE; }
   /* repli : état initial (default_state, replié si absent) puis choix mémorisé dans le navigateur */
   _collapse(card, hero) {
     const c = this._c, key = this._ckey(); let cl = c.default_state !== 'expanded';
@@ -46,7 +48,7 @@ class NeonAppBase extends HTMLElement {
     const c = this._c, R = this.shadowRoot;
     R.innerHTML = `<style>${FS(this._css())}</style><ha-card style="--acc:${col(c.accent)}">
       <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || this.constructor.ICON)}"></ha-icon></div>
-        <div class="tx"><div class="ttl">${esc(c.name || (this._r && this._r.name) || this.constructor.TITLE)}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
+        <div class="tx"><div class="ttl">${esc(this._title())}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
       <div class="body cp">${c.product_image ? `<div class="ph${c.photo_bg === 'light' ? ' lt' : ''}" style="--ph:${Number(c.product_height) || 120}px"><img data-prod alt=""></div>` : ''}
         <div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
     if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
@@ -84,7 +86,8 @@ class NeonAppBase extends HTMLElement {
   }
 }
 
-/* éditeur commun : schéma fourni par la classe (static S) */
+/* éditeur commun : schéma fourni par la classe (static S = {schema, labels, dflt, truedef, upload?}).
+   Sections repliables (type expandable) : valeur objet, traitée par _post. */
 const TXT = {text:{}};
 const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
 const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
@@ -111,13 +114,16 @@ class NeonAppEditor extends HTMLElement {
     return d;
   }
   _changed(v) {
-    const S = this.constructor.S, c = Object.assign({}, this._config);
+    const S = this.constructor.S, c = Object.assign({}, this._config), exp = S.schema.filter(x => x.type === 'expandable').map(x => x.name);
     keysOf(S.schema).forEach(k => {
       const x = v[k];
-      if (x === undefined || x === null || x === '' || (S.truedef.indexOf(k) >= 0 && x) || (k in S.dflt && x === S.dflt[k])) delete c[k]; else c[k] = x;
+      if (exp.indexOf(k) >= 0) return;
+      if (x === undefined || x === null || x === '' || (Array.isArray(x) && !x.length) || (S.truedef.indexOf(k) >= 0 && x) || (k in S.dflt && x === S.dflt[k])) delete c[k]; else c[k] = x;
     });
+    this._post(v, c);
     this._fire(c);
   }
+  _post(v, c) {}
   _render() {
     if (!this._config) return;
     const S = this.constructor.S;
@@ -136,7 +142,7 @@ class NeonAppEditor extends HTMLElement {
     const i = S.schema.findIndex(x => x.name === 'product_image');
     root.appendChild(mk(i >= 0 ? S.schema.slice(0, i + 1) : S.schema));
     if (i >= 0) {
-      root.appendChild(uploadRow(this, 'Envoyer l’image…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
+      root.appendChild(uploadRow(this, S.upload || 'Envoyer l’image…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
       if (i + 1 < S.schema.length) root.appendChild(mk(S.schema.slice(i + 1)));
     }
     this.appendChild(root);

@@ -259,35 +259,13 @@ const MESH_CSS = `
 `;
 const ACT = {refresh:['mdi:refresh', P.cyan, 'Actualiser'], polling:['mdi:timer-sync-outline', P.green, 'Interrogation auto']};
 
-class NeonWifiMeshCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); }
+/* @include core/app-base.js */
+
+class NeonWifiMeshCard extends NeonAppBase {
   static getStubConfig() { return {name: 'Wi-Fi Mesh'}; }
   static getConfigElement() { return document.createElement('neonart-wifi-mesh-card-editor'); }
-  setConfig(config) {
-    if (!config) throw new Error('Configuration manquante');
-    this._c = Object.assign({accent: 'cyan', collapsible: true, show_decos: true, show_bands: true, show_networks: true, show_actions: true, clients_count: 5}, config);
-    this._built = false; this._objs = null; this._dk = ''; this.shadowRoot.innerHTML = '';
-  }
-  set hass(h) {
-    this._hass = h;
-    if (!this._c) return;
-    try {
-      const r = discoverMesh(h, this._c), key = JSON.stringify(r);
-      this._r = r;
-      if (!this._built || key !== this._dk) { this._dk = key; this._build(); this._built = true; this._objs = null; }
-      if (!r) { this._update(); return; }
-      const st = h.states || {}, objs = this._ids().map(i => st[i]);
-      if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
-      this._objs = objs; this._update();
-    } catch (err) {
-      console.error('neonart-wifi-mesh-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-wifi-mesh-card : ' + esc(err && err.message || err) + '</ha-card>';
-      this._built = false;
-    }
-  }
-  disconnectedCallback() { clearInterval(this._imgT); }
   getCardSize() { return 6; }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
+  _discover(h, c) { return discoverMesh(h, c); }
   _ids() {
     const r = this._r; if (!r) return [];
     const a = [r.upd, r.guest, r.iot, r.refresh, r.polling].concat(r.clients);
@@ -295,27 +273,14 @@ class NeonWifiMeshCard extends HTMLElement {
     r.decos.forEach(d => a.push(d.trk));
     return a.filter(Boolean);
   }
-  _build() {
-    const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${FS(CSS + CSS2 + SLZB_CSS + MESH_CSS)}</style><ha-card style="--acc:${col(c.accent)}">
-      <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:wifi')}"></ha-icon></div>
-        <div class="tx"><div class="ttl">${esc(c.name || 'Wi-Fi Mesh')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
-      <div class="body cp">${c.product_image ? `<div class="ph${c.photo_bg === 'light' ? ' lt' : ''}" style="--ph:${Number(c.product_height) || 120}px"><img data-prod alt=""></div>` : ''}
-        <div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
-    if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) {
-      const key = 'nwm:' + (c.name || 'mesh'); let cl = c.default_state !== 'expanded';
-      try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-      card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
-      R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
-    }
-    R.addEventListener('click', e => {
-      const b = e.target.closest && e.target.closest('[data-act]');
-      if (b) { if (!b.disabled) { e.stopPropagation(); this._act(b.dataset.act); } return; }
-      const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return; }
-      const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
-    });
+  _css() { return CSS + CSS2 + SLZB_CSS + MESH_CSS; }
+  _title() { return this._c.name || 'Wi-Fi Mesh'; }
+  _empty() { this._update(); }
+  _click(e) {
+    const b = e.target.closest && e.target.closest('[data-act]');
+    if (b) { if (!b.disabled) { e.stopPropagation(); this._act(b.dataset.act); } return true; }
+    const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return true; }
+    return false;
   }
   _pill(icon, label, val, unit, color, attr) {
     return `<span class="pill" style="--c:${color}" ${attr}><ha-icon icon="${icon}"></ha-icon>${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b>${unit ? `<small>${unit}</small>` : ''}</span>`;
@@ -405,10 +370,8 @@ class NeonWifiMeshCard extends HTMLElement {
     else if (k === 'polling' && r.polling) this._hass.callService('switch', 'toggle', {entity_id: r.polling});
   }
 }
+Object.assign(NeonWifiMeshCard, {DEF: {accent: 'cyan', show_decos: true, show_bands: true, show_networks: true, show_actions: true, clients_count: 5}, KEY: 'nwm', KEYN: 'mesh', ICON: 'mdi:wifi', TITLE: 'Wi-Fi Mesh'});
 
-const TXT = {text:{}};
-const SEL = arr => ({select:{mode:'dropdown', options:arr.map(a => ({value:a[0], label:a[1]}))}});
-const MAIN_KEYS = ['name','icon','subtitle','accent','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','show_decos','show_bands','show_networks','show_actions','clients_count'];
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', show_decos:'Afficher la liste des Decos', show_bands:'Afficher la répartition par bande', show_networks:'Afficher les réseaux invités / IoT', show_actions:'Afficher les boutons (actualiser, interrogation)', clients_count:'Clients les plus actifs affichés (0 = masqué)'
@@ -449,43 +412,8 @@ const uploadRow = (ed, label, onDone) => {
   });
   w.append(b, i, s); return w;
 };
-class NeonWifiMeshCardEditor extends HTMLElement {
-  setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
-  _data() {
-    const c = this._config, d = {};
-    MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    Object.keys(DFLT).forEach(k => { if (d[k] === undefined) d[k] = DFLT[k]; });
-    TRUEDEF.forEach(k => { if (d[k] === undefined) d[k] = true; });
-    return d;
-  }
-  _changed(v) {
-    const c = Object.assign({}, this._config);
-    MAIN_KEYS.forEach(k => {
-      const x = v[k];
-      if (x === undefined || x === null || x === '' || (TRUEDEF.indexOf(k) >= 0 && x) || (k in DFLT && x === DFLT[k])) delete c[k]; else c[k] = x;
-    });
-    this._fire(c);
-  }
-  _render() {
-    if (!this._config) return;
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const mk = schema => {
-      const f = document.createElement('ha-form');
-      f.hass = this._hass; f.data = this._data(); f.schema = schema;
-      f.computeLabel = s => LABELS[s.name] || s.name;
-      f.addEventListener('value-changed', e => { e.stopPropagation(); this._changed(Object.assign(this._data(), e.detail.value)); });
-      return f;
-    };
-    root.appendChild(mk(MAIN));
-    root.appendChild(uploadRow(this, 'Envoyer l’image…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
-    root.appendChild(mk(MAIN2));
-    this.appendChild(root);
-  }
-}
+class NeonWifiMeshCardEditor extends NeonAppEditor {}
+NeonWifiMeshCardEditor.S = {schema: MAIN.concat(MAIN2), labels: LABELS, dflt: DFLT, truedef: TRUEDEF, upload: 'Envoyer l’image…'};
 customElements.define('neonart-wifi-mesh-card', NeonWifiMeshCard);
 customElements.define('neonart-wifi-mesh-card-editor', NeonWifiMeshCardEditor);
 window.customCards = window.customCards || [];

@@ -151,14 +151,150 @@ const CNF_CSS = `
 .bt button{cursor:pointer;padding:8px 16px;border-radius:10px;font:inherit;font-size:12.5px;font-weight:700;color:#cfe3f5;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
 .bt button.ok{color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-color:color-mix(in srgb,var(--c) 55%,transparent)}
 `;
-const SEL = arr => ({select:{mode:'dropdown', options:arr.map(a => ({value:a[0], label:a[1]}))}});
-const MAIN = [
-  {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
-  {name:'subtitle', selector:TXT},
-  {name:'accent', selector:SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']])},
-  {name:'product_image', selector:TXT}
-];
 const pn = v => { const x = parseFloat(v); return isNaN(x) ? NaN : x; };
+class NeonAppBase extends HTMLElement {
+  constructor() { super(); this.attachShadow({mode: 'open'}); }
+  setConfig(config) {
+    if (!config) throw new Error('Configuration manquante');
+    this._c = Object.assign({collapsible: true}, this.constructor.DEF || {}, config);
+    this._built = false; this._objs = null; this._dk = ''; this.shadowRoot.innerHTML = '';
+  }
+  set hass(h) {
+    this._hass = h;
+    if (!this._c) return;
+    try {
+      const r = this._discover(h, this._c), key = JSON.stringify(r);
+      this._r = r;
+      if (!this._built || key !== this._dk) { this._dk = key; this._build(); this._built = true; this._objs = null; }
+      if (!r) { this._empty(); return; }
+      const st = h.states || {}, objs = this._ids(r).map(i => st[i]);
+      if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
+      this._objs = objs; this._update();
+    } catch (err) {
+      console.error(this.localName + ':', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">' + this.localName + ' : ' + esc(err && err.message || err) + '</ha-card>';
+      this._built = false;
+    }
+  }
+  disconnectedCallback() { clearInterval(this._imgT); }
+  getCardSize() { return 5; }
+  getGridOptions() { return {columns: 12, rows: 'auto'}; }
+  _ids(r) { return r.all || []; }
+  _css() { return ''; }
+  _ckey() { return this.constructor.KEY + ':' + (this._c.name || this.constructor.KEYN || ''); }
+  _title() { return this._c.name || (this._r && this._r.name) || this.constructor.TITLE; }
+  /* repli : état initial (default_state, replié si absent) puis choix mémorisé dans le navigateur */
+  _collapse(card, hero) {
+    const c = this._c, key = this._ckey(); let cl = c.default_state !== 'expanded';
+    try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
+    card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
+    hero.addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
+  }
+  _click(e) { return false; }
+  _s(k) { const id = this._r && this._r.T[k]; return id ? this._hass.states[id] : undefined; }
+  _f(s) { if (!s) return '—'; try { return this._hass.formatEntityState ? this._hass.formatEntityState(s) : s.state; } catch (e) { return s.state; } }
+  _empty() { const m = this.shadowRoot.querySelector('[data-main]'); if (m) m.innerHTML = `<div class="empty">${esc(this.constructor.EMPTY || 'Appareil introuvable : choisis une entité dans l’éditeur.')}</div>`; }
+  _build() {
+    const c = this._c, R = this.shadowRoot;
+    R.innerHTML = `<style>${FS(this._css())}</style><ha-card style="--acc:${col(c.accent)}">
+      <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || this.constructor.ICON)}"></ha-icon></div>
+        <div class="tx"><div class="ttl">${esc(this._title())}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
+      <div class="body cp">${c.product_image ? `<div class="ph${c.photo_bg === 'light' ? ' lt' : ''}" style="--ph:${Number(c.product_height) || 120}px"><img data-prod alt=""></div>` : ''}
+        <div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
+    if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
+    const card = R.querySelector('ha-card');
+    if (c.collapsible) this._collapse(card, R.querySelector('[data-hero]'));
+    if (!this._lis) this._lis = true, R.addEventListener('click', e => {
+      if (this._click(e)) return;
+      const a = e.target.closest && e.target.closest('[data-a]');
+      if (a) { if (!a.disabled) { const q = a.dataset.q; if (!q || confirm(q)) this._act(a.dataset.a); } return; }
+      const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
+    });
+  }
+  _act(a) {}
+  _press(k) { const id = this._r.T[k]; if (id) this._hass.callService('button', 'press', {entity_id: id}); }
+  _pill(icon, label, val, color, e) {
+    return `<span class="pill" style="--c:${color}"${e ? ` data-e="${esc(e)}"` : ''}><ha-icon icon="${icon}"></ha-icon>${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b></span>`;
+  }
+  _btn(a, icon, label, color, dis, q) {
+    return `<button class="bt2" data-a="${a}" style="--c:${color}"${dis ? ' disabled' : ''}${q ? ` data-q="${esc(q)}"` : ''}><ha-icon icon="${icon}"></ha-icon>${esc(label)}</button>`;
+  }
+  _tile(icon, label, val, unit, color, e) {
+    return `<div class="tl" style="--c:${color}"${e ? ` data-e="${esc(e)}"` : ''}><small><ha-icon icon="${icon}"></ha-icon>${esc(label)}</small><b>${val}${unit ? `<em>${esc(unit)}</em>` : ''}</b></div>`;
+  }
+  _al(icon, txt, color, e) { return `<div class="al" style="--c:${color}"${e ? ` data-e="${esc(e)}"` : ''}><ha-icon icon="${icon}"></ha-icon>${esc(txt)}</div>`; }
+  _st(txt, color) { const el = this.shadowRoot.querySelector('[data-st]'), h = `<span class="st2" style="--c:${color}">${esc(txt)}</span>`; if (el && el.innerHTML !== h) el.innerHTML = h; }
+  _main(html) { const el = this.shadowRoot.querySelector('[data-main]'); if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; }
+  /* bloc « en cours » : grande valeur + libellé + barre de progression (p : 0..1, NaN = indéterminée) */
+  _runBlock(big, unit, lblTop, lblBot, p, color) {
+    return `<div class="nodep run" style="--c:${color}"><div class="rt1"><div class="big">${big}${unit ? `<small>${esc(unit)}</small>` : ''}</div><div class="lbl">${lblTop ? `<span>${esc(lblTop)}</span>` : ''}<b>${esc(lblBot || '')}</b></div></div><span class="pb${isNaN(p) ? ' ind' : ''}"><i style="width:${isNaN(p) ? 0 : clamp(p * 100, 0, 100).toFixed(1)}%"></i></span></div>`;
+  }
+  /* nom d'une entité sans le nom de l'appareil */
+  _short(id) {
+    const s = this._hass.states[id], fn = String((s && s.attributes.friendly_name) || id), dn = String(this._r.name || '');
+    return (dn && fn.toLowerCase().indexOf(dn.toLowerCase()) === 0 ? fn.slice(dn.length).trim() : fn) || fn;
+  }
+}
+const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
+const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
+const BASE_LABELS = {name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité de l’appareil (auto si vide)', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée', collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial'};
+const baseSchema = (entSel, extra) => [
+  {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
+  {name:'subtitle', selector:TXT}, {name:'accent', selector:ACCENTS}, {name:'entity', selector:{entity:entSel}},
+  {name:'product_image', selector:TXT}
+].concat([
+  {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
+  {name:'photo_bg', selector:SEL([['dark','Sombre (PNG transparent)'],['light','Clair (photo sur fond blanc)']])},
+  {type:'grid', name:'', schema:[{name:'show_image_collapsed', selector:{boolean:{}}}, {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])}]}
+], extra || []);
+const keysOf = sc => { const o = []; sc.forEach(x => x.type === 'grid' ? x.schema.forEach(y => o.push(y.name)) : o.push(x.name)); return o; };
+class NeonAppEditor extends HTMLElement {
+  setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
+  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
+  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
+  _data() {
+    const S = this.constructor.S, c = this._config, d = {};
+    keysOf(S.schema).forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
+    Object.keys(S.dflt).forEach(k => { if (d[k] === undefined) d[k] = S.dflt[k]; });
+    S.truedef.forEach(k => { if (d[k] === undefined) d[k] = true; });
+    return d;
+  }
+  _changed(v) {
+    const S = this.constructor.S, c = Object.assign({}, this._config), exp = S.schema.filter(x => x.type === 'expandable').map(x => x.name);
+    keysOf(S.schema).forEach(k => {
+      const x = v[k];
+      if (exp.indexOf(k) >= 0) return;
+      if (x === undefined || x === null || x === '' || (Array.isArray(x) && !x.length) || (S.truedef.indexOf(k) >= 0 && x) || (k in S.dflt && x === S.dflt[k])) delete c[k]; else c[k] = x;
+    });
+    this._post(v, c);
+    this._fire(c);
+  }
+  _post(v, c) {}
+  _render() {
+    if (!this._config) return;
+    const S = this.constructor.S;
+    this._rendered = true; this.innerHTML = '';
+    const root = document.createElement('div'); root.className = 'hx-ed';
+    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
+    const mk = sc => {
+      const f = document.createElement('ha-form');
+      f.hass = this._hass; f.data = this._data(); f.schema = sc;
+      f.computeLabel = s => S.labels[s.name] || BASE_LABELS[s.name] || s.name;
+      const ks = keysOf(sc);
+      f.addEventListener('value-changed', e => { e.stopPropagation(); const v = this._data(); ks.forEach(k => { v[k] = e.detail.value[k]; }); this._changed(v); });
+      return f;
+    };
+    /* le bouton d'envoi se place juste sous le champ « image » */
+    const i = S.schema.findIndex(x => x.name === 'product_image');
+    root.appendChild(mk(i >= 0 ? S.schema.slice(0, i + 1) : S.schema));
+    if (i >= 0) {
+      root.appendChild(uploadRow(this, S.upload || 'Envoyer l’image…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
+      if (i + 1 < S.schema.length) root.appendChild(mk(S.schema.slice(i + 1)));
+    }
+    this.appendChild(root);
+  }
+}
+const APP_DFLT = {photo_bg:'dark', product_height:120, default_state:'collapsed', show_image_collapsed:false};
 const DFLT = {show_image_collapsed:false, accent:'green', photo_bg:'dark', product_height:120, default_state:'collapsed'};
 const fint = v => isNaN(v) ? '—' : Number(v).toLocaleString('fr-FR', {maximumFractionDigits: 0});
 const TRUEDEF = ['collapsible'];
@@ -272,134 +408,6 @@ const devEnts = (hass, did, plat) => {
   return {T, all};
 };
 const devName = (hass, did) => { const d = (hass.devices || {})[did] || {}; return d.name_by_user || d.name || ''; };
-class NeonAppBase extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); }
-  setConfig(config) {
-    if (!config) throw new Error('Configuration manquante');
-    this._c = Object.assign({collapsible: true}, this.constructor.DEF || {}, config);
-    this._built = false; this._objs = null; this._dk = ''; this.shadowRoot.innerHTML = '';
-  }
-  set hass(h) {
-    this._hass = h;
-    if (!this._c) return;
-    try {
-      const r = this._discover(h, this._c), key = JSON.stringify(r);
-      this._r = r;
-      if (!this._built || key !== this._dk) { this._dk = key; this._build(); this._built = true; this._objs = null; }
-      if (!r) { this._empty(); return; }
-      const st = h.states || {}, objs = this._ids(r).map(i => st[i]);
-      if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
-      this._objs = objs; this._update();
-    } catch (err) {
-      console.error(this.localName + ':', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">' + this.localName + ' : ' + esc(err && err.message || err) + '</ha-card>';
-      this._built = false;
-    }
-  }
-  disconnectedCallback() { clearInterval(this._imgT); }
-  getCardSize() { return 5; }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
-  _ids(r) { return r.all || []; }
-  _css() { return ''; }
-  _ckey() { return this.constructor.KEY + ':' + (this._c.name || ''); }
-  /* repli : état initial (default_state, replié si absent) puis choix mémorisé dans le navigateur */
-  _collapse(card, hero) {
-    const c = this._c, key = this._ckey(); let cl = c.default_state !== 'expanded';
-    try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-    card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
-    hero.addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
-  }
-  _click(e) { return false; }
-  _s(k) { const id = this._r && this._r.T[k]; return id ? this._hass.states[id] : undefined; }
-  _f(s) { if (!s) return '—'; try { return this._hass.formatEntityState ? this._hass.formatEntityState(s) : s.state; } catch (e) { return s.state; } }
-  _empty() { const m = this.shadowRoot.querySelector('[data-main]'); if (m) m.innerHTML = `<div class="empty">${esc(this.constructor.EMPTY || 'Appareil introuvable : choisis une entité dans l’éditeur.')}</div>`; }
-  _build() {
-    const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${FS(this._css())}</style><ha-card style="--acc:${col(c.accent)}">
-      <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || this.constructor.ICON)}"></ha-icon></div>
-        <div class="tx"><div class="ttl">${esc(c.name || (this._r && this._r.name) || this.constructor.TITLE)}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
-      <div class="body cp">${c.product_image ? `<div class="ph${c.photo_bg === 'light' ? ' lt' : ''}" style="--ph:${Number(c.product_height) || 120}px"><img data-prod alt=""></div>` : ''}
-        <div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
-    if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) this._collapse(card, R.querySelector('[data-hero]'));
-    if (!this._lis) this._lis = true, R.addEventListener('click', e => {
-      if (this._click(e)) return;
-      const a = e.target.closest && e.target.closest('[data-a]');
-      if (a) { if (!a.disabled) { const q = a.dataset.q; if (!q || confirm(q)) this._act(a.dataset.a); } return; }
-      const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
-    });
-  }
-  _act(a) {}
-  _press(k) { const id = this._r.T[k]; if (id) this._hass.callService('button', 'press', {entity_id: id}); }
-  _pill(icon, label, val, color, e) {
-    return `<span class="pill" style="--c:${color}"${e ? ` data-e="${esc(e)}"` : ''}><ha-icon icon="${icon}"></ha-icon>${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b></span>`;
-  }
-  _btn(a, icon, label, color, dis, q) {
-    return `<button class="bt2" data-a="${a}" style="--c:${color}"${dis ? ' disabled' : ''}${q ? ` data-q="${esc(q)}"` : ''}><ha-icon icon="${icon}"></ha-icon>${esc(label)}</button>`;
-  }
-  _tile(icon, label, val, unit, color, e) {
-    return `<div class="tl" style="--c:${color}"${e ? ` data-e="${esc(e)}"` : ''}><small><ha-icon icon="${icon}"></ha-icon>${esc(label)}</small><b>${val}${unit ? `<em>${esc(unit)}</em>` : ''}</b></div>`;
-  }
-  _al(icon, txt, color, e) { return `<div class="al" style="--c:${color}"${e ? ` data-e="${esc(e)}"` : ''}><ha-icon icon="${icon}"></ha-icon>${esc(txt)}</div>`; }
-  _st(txt, color) { const el = this.shadowRoot.querySelector('[data-st]'), h = `<span class="st2" style="--c:${color}">${esc(txt)}</span>`; if (el && el.innerHTML !== h) el.innerHTML = h; }
-  _main(html) { const el = this.shadowRoot.querySelector('[data-main]'); if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; }
-  /* bloc « en cours » : grande valeur + libellé + barre de progression (p : 0..1, NaN = indéterminée) */
-  _runBlock(big, unit, lblTop, lblBot, p, color) {
-    return `<div class="nodep run" style="--c:${color}"><div class="rt1"><div class="big">${big}${unit ? `<small>${esc(unit)}</small>` : ''}</div><div class="lbl">${lblTop ? `<span>${esc(lblTop)}</span>` : ''}<b>${esc(lblBot || '')}</b></div></div><span class="pb${isNaN(p) ? ' ind' : ''}"><i style="width:${isNaN(p) ? 0 : clamp(p * 100, 0, 100).toFixed(1)}%"></i></span></div>`;
-  }
-  /* nom d'une entité sans le nom de l'appareil */
-  _short(id) {
-    const s = this._hass.states[id], fn = String((s && s.attributes.friendly_name) || id), dn = String(this._r.name || '');
-    return (dn && fn.toLowerCase().indexOf(dn.toLowerCase()) === 0 ? fn.slice(dn.length).trim() : fn) || fn;
-  }
-}
-const BASE_LABELS = {name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité de l’appareil (auto si vide)', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée', collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial'};
-const keysOf = sc => { const o = []; sc.forEach(x => x.type === 'grid' ? x.schema.forEach(y => o.push(y.name)) : o.push(x.name)); return o; };
-class NeonAppEditor extends HTMLElement {
-  setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
-  _data() {
-    const S = this.constructor.S, c = this._config, d = {};
-    keysOf(S.schema).forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    Object.keys(S.dflt).forEach(k => { if (d[k] === undefined) d[k] = S.dflt[k]; });
-    S.truedef.forEach(k => { if (d[k] === undefined) d[k] = true; });
-    return d;
-  }
-  _changed(v) {
-    const S = this.constructor.S, c = Object.assign({}, this._config);
-    keysOf(S.schema).forEach(k => {
-      const x = v[k];
-      if (x === undefined || x === null || x === '' || (S.truedef.indexOf(k) >= 0 && x) || (k in S.dflt && x === S.dflt[k])) delete c[k]; else c[k] = x;
-    });
-    this._fire(c);
-  }
-  _render() {
-    if (!this._config) return;
-    const S = this.constructor.S;
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const mk = sc => {
-      const f = document.createElement('ha-form');
-      f.hass = this._hass; f.data = this._data(); f.schema = sc;
-      f.computeLabel = s => S.labels[s.name] || BASE_LABELS[s.name] || s.name;
-      const ks = keysOf(sc);
-      f.addEventListener('value-changed', e => { e.stopPropagation(); const v = this._data(); ks.forEach(k => { v[k] = e.detail.value[k]; }); this._changed(v); });
-      return f;
-    };
-    /* le bouton d'envoi se place juste sous le champ « image » */
-    const i = S.schema.findIndex(x => x.name === 'product_image');
-    root.appendChild(mk(i >= 0 ? S.schema.slice(0, i + 1) : S.schema));
-    if (i >= 0) {
-      root.appendChild(uploadRow(this, 'Envoyer l’image…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
-      if (i + 1 < S.schema.length) root.appendChild(mk(S.schema.slice(i + 1)));
-    }
-    this.appendChild(root);
-  }
-}
-const APP_DFLT = {photo_bg:'dark', product_height:120, default_state:'collapsed', show_image_collapsed:false};
 class AppBase extends NeonAppBase { _css() { return CSS + CSS2 + SLZB_CSS + APP_CSS; } }
 const POOL_CSS = `
 .gz{display:flex;flex-direction:column;gap:12px}
@@ -2271,6 +2279,7 @@ class HestiaHomelabCard extends HTMLElement {
     document.body.appendChild(host);
   }
 }
+const SEL = arr => ({select:{mode:'dropdown', options:arr.map(a => ({value:a[0], label:a[1]}))}});
 const MAIN_KEYS = ['name','icon','subtitle','accent','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','node','show_node_actions','show_backup','show_storages','temp_entity','sensors','net_rx','net_tx','show_guests','hide_stopped','sort','stop_mode','confirm_actions'];
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', product_image:'Photo du serveur (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo', show_image_collapsed:'Image visible quand la carte est repliée',
@@ -2278,6 +2287,12 @@ const LABELS = {
   temp_entity:'Capteur de température CPU (optionnel)', sensors:'Capteurs supplémentaires : température, énergie, puissance… (clic = historique)', net_rx:'Capteur débit entrant de l’hôte (optionnel)', net_tx:'Capteur débit sortant de l’hôte (optionnel)',
   show_guests:'Afficher les VM / conteneurs', hide_stopped:'Masquer les machines arrêtées', sort:'Tri des machines', stop_mode:'Type d’arrêt', confirm_actions:'Demander confirmation avant redémarrer / arrêter', hidden_guests:'Machines masquées', guests:'Noms personnalisés'
 };
+const MAIN = [
+  {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
+  {name:'subtitle', selector:TXT},
+  {name:'accent', selector:SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']])},
+  {name:'product_image', selector:TXT}
+];
 const MAIN2 = [
   {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
   {name:'photo_bg', selector:SEL([['light','Clair (photo sur fond blanc)'],['dark','Sombre (PNG transparent)']])},
@@ -2671,6 +2686,7 @@ class HestiaRouterCard extends HTMLElement {
     document.body.appendChild(host);
   }
 }
+const SEL = arr => ({select:{mode:'dropdown', options:arr.map(a => ({value:a[0], label:a[1]}))}});
 const MAIN_KEYS = ['name','icon','subtitle','accent','entity','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','rate_unit','max_down','max_up','show_lan','show_temps','show_fans','show_disks','confirm_actions'];
 const ADV_KEYS = ['wan_entity','ip_entity','rx_entity','tx_entity','reboot_entity','wifi_entity'];
 const LABELS = {
@@ -2884,62 +2900,23 @@ const SLZB_CSS = `
 .tl .dot{position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:${P.amber};box-shadow:0 0 6px ${P.amber}}
 `;
 const ACT = {core:{icon:'mdi:restart', c:P.amber}, zb:{icon:'mdi:restart', c:P.amber}, leds:{icon:'mdi:led-on', c:P.cyan}, night:{icon:'mdi:weather-night', c:P.blue}};
-class NeonSlzbCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); }
+class NeonSlzbCard extends NeonAppBase {
   static getStubConfig(hass) { const r = hass && discoverSlzb(hass, {}); return {name: 'SLZB', entity: r && r.core_t || ''}; }
   static getConfigElement() { return document.createElement('neonart-slzb-card-editor'); }
-  setConfig(config) {
-    if (!config) throw new Error('Configuration manquante');
-    this._c = Object.assign({accent: 'green', collapsible: true, show_core: true, show_radios: true, show_leds: true, confirm_actions: true}, config);
-    this._built = false; this._objs = null; this._dk = ''; this.shadowRoot.innerHTML = '';
-  }
-  set hass(h) {
-    this._hass = h;
-    if (!this._c) return;
-    try {
-      const r = discoverSlzb(h, this._c), key = JSON.stringify(r);
-      this._r = r;
-      if (!this._built || key !== this._dk) { this._dk = key; this._build(); this._built = true; this._objs = null; }
-      if (!r) return;
-      const st = h.states || {}, objs = this._ids().map(i => st[i]);
-      if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
-      this._objs = objs; this._update();
-    } catch (err) {
-      console.error('neonart-slzb-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-slzb-card : ' + esc(err && err.message || err) + '</ha-card>';
-      this._built = false;
-    }
-  }
-  disconnectedCallback() { clearInterval(this._imgT); }
   getCardSize() { return 5; }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
+  _discover(h, c) { return discoverSlzb(h, c); }
   _ids() {
     const r = this._r; if (!r) return [];
     const a = [r.eth, r.net, r.mode, r.channel, r.core_t, r.core_up, r.core_rb, r.leds, r.night];
     r.radios.forEach(x => a.push(x.type, x.temp, x.up, x.rb));
     return a.filter(Boolean);
   }
-  _build() {
-    const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${FS(CSS + CSS2 + SLZB_CSS)}</style><ha-card style="--acc:${col(c.accent)}">
-      <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:zigbee')}"></ha-icon></div>
-        <div class="tx"><div class="ttl">${esc(c.name || (this._r && this._r.name) || 'SLZB')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
-      <div class="body cp">${c.product_image ? `<div class="ph${c.photo_bg === 'light' ? ' lt' : ''}" style="--ph:${Number(c.product_height) || 120}px"><img data-prod alt=""></div>` : ''}
-        <div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
-    if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) {
-      const key = 'hsz:' + (c.name || 'slzb'); let cl = c.default_state !== 'expanded';
-      try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-      card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
-      R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
-    }
-    R.addEventListener('click', e => {
-      const b = e.target.closest && e.target.closest('[data-act]');
-      if (b) { if (!b.disabled) { e.stopPropagation(); this._act(b.dataset.act, b.dataset.n); } return; }
-      const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return; }
-      const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
-    });
+  _css() { return CSS + CSS2 + SLZB_CSS; }
+  _click(e) {
+    const b = e.target.closest && e.target.closest('[data-act]');
+    if (b) { if (!b.disabled) { e.stopPropagation(); this._act(b.dataset.act, b.dataset.n); } return true; }
+    const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return true; }
+    return false;
   }
   _btn(k, n, label, on, dis, title, icon) {
     const a = ACT[k];
@@ -3004,7 +2981,7 @@ class NeonSlzbCard extends HTMLElement {
     document.body.appendChild(host);
   }
 }
-const MAIN_KEYS = ['name','icon','subtitle','accent','entity','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','show_core','show_radios','show_leds','confirm_actions'];
+Object.assign(NeonSlzbCard, {DEF: {accent: 'green', show_core: true, show_radios: true, show_leds: true, confirm_actions: true}, KEY: 'hsz', KEYN: 'slzb', ICON: 'mdi:zigbee', TITLE: 'SLZB'});
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité du SLZB (auto si vide)', product_image:'Photo du SLZB (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', show_core:'Afficher la passerelle', show_radios:'Afficher les puces radio', show_leds:'Boutons LED', confirm_actions:'Demander confirmation avant redémarrage'
@@ -3025,43 +3002,8 @@ const MAIN2 = [
   {name:'confirm_actions', selector:{boolean:{}}}
 ];
 const TRUEDEF = ['collapsible','show_core','show_radios','show_leds','confirm_actions'];
-class NeonSlzbCardEditor extends HTMLElement {
-  setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
-  _data() {
-    const c = this._config, d = {};
-    MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    Object.keys(DFLT).forEach(k => { if (d[k] === undefined) d[k] = DFLT[k]; });
-    TRUEDEF.forEach(k => { if (d[k] === undefined) d[k] = true; });
-    return d;
-  }
-  _changed(v) {
-    const c = Object.assign({}, this._config);
-    MAIN_KEYS.forEach(k => {
-      const x = v[k];
-      if (x === undefined || x === null || x === '' || (TRUEDEF.indexOf(k) >= 0 && x) || (k in DFLT && x === DFLT[k])) delete c[k]; else c[k] = x;
-    });
-    this._fire(c);
-  }
-  _render() {
-    if (!this._config) return;
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const mk = schema => {
-      const f = document.createElement('ha-form');
-      f.hass = this._hass; f.data = this._data(); f.schema = schema;
-      f.computeLabel = s => LABELS[s.name] || s.name;
-      f.addEventListener('value-changed', e => { e.stopPropagation(); this._changed(Object.assign(this._data(), e.detail.value)); });
-      return f;
-    };
-    root.appendChild(mk(MAIN));
-    root.appendChild(uploadRow(this, 'Envoyer la photo du SLZB…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
-    root.appendChild(mk(MAIN2));
-    this.appendChild(root);
-  }
-}
+class NeonSlzbCardEditor extends NeonAppEditor {}
+NeonSlzbCardEditor.S = {schema: MAIN.concat(MAIN2), labels: LABELS, dflt: DFLT, truedef: TRUEDEF, upload: 'Envoyer la photo du SLZB…'};
 customElements.define('neonart-slzb-card', NeonSlzbCard);
 customElements.define('neonart-slzb-card-editor', NeonSlzbCardEditor);
 window.customCards = window.customCards || [];
@@ -3152,57 +3094,18 @@ const ADG_CSS = `
 .tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}
 `;
 const ACT = {protection:['mdi:shield-check', P.green, 'Protection'], filtering:['mdi:filter-variant', P.cyan, 'Filtrage'], sb:['mdi:shield-lock', P.blue, 'Nav. sécurisée'], ss:['mdi:magnify-scan', P.purple, 'Recherche sûre'], pc:['mdi:account-child', P.amber, 'Parental'], log:['mdi:text-box-search-outline', P.grey, 'Journal']};
-class NeonAdguardCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); }
+class NeonAdguardCard extends NeonAppBase {
   static getStubConfig(hass) { const r = hass && discoverAdg(hass, {}); return {name: 'AdGuard Home', entity: r && r.queries || ''}; }
   static getConfigElement() { return document.createElement('neonart-adguard-card-editor'); }
-  setConfig(config) {
-    if (!config) throw new Error('Configuration manquante');
-    this._c = Object.assign({accent: 'green', collapsible: true, show_toggles: true, show_extra: true, confirm_actions: true}, config);
-    this._built = false; this._objs = null; this._dk = ''; this.shadowRoot.innerHTML = '';
-  }
-  set hass(h) {
-    this._hass = h;
-    if (!this._c) return;
-    try {
-      const r = discoverAdg(h, this._c), key = JSON.stringify(r);
-      this._r = r;
-      if (!this._built || key !== this._dk) { this._dk = key; this._build(); this._built = true; this._objs = null; }
-      if (!r) return;
-      const st = h.states || {}, objs = this._ids().map(i => st[i]);
-      if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
-      this._objs = objs; this._update();
-    } catch (err) {
-      console.error('neonart-adguard-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-adguard-card : ' + esc(err && err.message || err) + '</ha-card>';
-      this._built = false;
-    }
-  }
-  disconnectedCallback() { clearInterval(this._imgT); }
   getCardSize() { return 5; }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
+  _discover(h, c) { return discoverAdg(h, c); }
   _ids() { const r = this._r; return r ? Object.keys(r).filter(k => k !== 'did' && k !== 'name' && k !== 'sw').map(k => r[k]).filter(Boolean) : []; }
-  _build() {
-    const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${FS(CSS + CSS2 + SLZB_CSS + ADG_CSS)}</style><ha-card style="--acc:${col(c.accent)}">
-      <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:shield-check')}"></ha-icon></div>
-        <div class="tx"><div class="ttl">${esc(c.name || (this._r && this._r.name) || 'AdGuard Home')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
-      <div class="body cp">${c.product_image ? `<div class="ph${c.photo_bg === 'light' ? ' lt' : ''}" style="--ph:${Number(c.product_height) || 120}px"><img data-prod alt=""></div>` : ''}
-        <div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
-    if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) {
-      const key = 'nag:' + (c.name || 'adguard'); let cl = c.default_state !== 'expanded';
-      try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-      card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
-      R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
-    }
-    R.addEventListener('click', e => {
-      const b = e.target.closest && e.target.closest('[data-act]');
-      if (b) { if (!b.disabled) { e.stopPropagation(); this._act(b.dataset.act); } return; }
-      const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return; }
-      const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
-    });
+  _css() { return CSS + CSS2 + SLZB_CSS + ADG_CSS; }
+  _click(e) {
+    const b = e.target.closest && e.target.closest('[data-act]');
+    if (b) { if (!b.disabled) { e.stopPropagation(); this._act(b.dataset.act); } return true; }
+    const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return true; }
+    return false;
   }
   _tile(icon, label, val, unit, color, attr) {
     return `<div class="tl" style="--c:${color}" ${attr}><small><ha-icon icon="${icon}"></ha-icon>${esc(label)}</small><b>${val}${unit ? `<em>${unit}</em>` : ''}</b></div>`;
@@ -3262,7 +3165,7 @@ class NeonAdguardCard extends HTMLElement {
     document.body.appendChild(host);
   }
 }
-const MAIN_KEYS = ['name','icon','subtitle','accent','entity','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','show_toggles','show_extra','confirm_actions'];
+Object.assign(NeonAdguardCard, {DEF: {accent: 'green', show_toggles: true, show_extra: true, confirm_actions: true}, KEY: 'nag', KEYN: 'adguard', ICON: 'mdi:shield-check', TITLE: 'AdGuard Home'});
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité AdGuard (auto si vide)', product_image:'Image / logo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', show_toggles:'Afficher les interrupteurs', show_extra:'Afficher les compteurs et la version', confirm_actions:'Confirmer avant de désactiver la protection'
@@ -3283,43 +3186,8 @@ const MAIN2 = [
   {name:'confirm_actions', selector:{boolean:{}}}
 ];
 const TRUEDEF = ['collapsible','show_toggles','show_extra','confirm_actions'];
-class NeonAdguardCardEditor extends HTMLElement {
-  setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
-  _data() {
-    const c = this._config, d = {};
-    MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    Object.keys(DFLT).forEach(k => { if (d[k] === undefined) d[k] = DFLT[k]; });
-    TRUEDEF.forEach(k => { if (d[k] === undefined) d[k] = true; });
-    return d;
-  }
-  _changed(v) {
-    const c = Object.assign({}, this._config);
-    MAIN_KEYS.forEach(k => {
-      const x = v[k];
-      if (x === undefined || x === null || x === '' || (TRUEDEF.indexOf(k) >= 0 && x) || (k in DFLT && x === DFLT[k])) delete c[k]; else c[k] = x;
-    });
-    this._fire(c);
-  }
-  _render() {
-    if (!this._config) return;
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const mk = schema => {
-      const f = document.createElement('ha-form');
-      f.hass = this._hass; f.data = this._data(); f.schema = schema;
-      f.computeLabel = s => LABELS[s.name] || s.name;
-      f.addEventListener('value-changed', e => { e.stopPropagation(); this._changed(Object.assign(this._data(), e.detail.value)); });
-      return f;
-    };
-    root.appendChild(mk(MAIN));
-    root.appendChild(uploadRow(this, 'Envoyer l’image…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
-    root.appendChild(mk(MAIN2));
-    this.appendChild(root);
-  }
-}
+class NeonAdguardCardEditor extends NeonAppEditor {}
+NeonAdguardCardEditor.S = {schema: MAIN.concat(MAIN2), labels: LABELS, dflt: DFLT, truedef: TRUEDEF, upload: 'Envoyer l’image…'};
 customElements.define('neonart-adguard-card', NeonAdguardCard);
 customElements.define('neonart-adguard-card-editor', NeonAdguardCardEditor);
 window.customCards = window.customCards || [];
@@ -3458,35 +3326,11 @@ const MESH_CSS = `
 .cl .cn small b{font-weight:700;color:var(--c)}
 `;
 const ACT = {refresh:['mdi:refresh', P.cyan, 'Actualiser'], polling:['mdi:timer-sync-outline', P.green, 'Interrogation auto']};
-class NeonWifiMeshCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); }
+class NeonWifiMeshCard extends NeonAppBase {
   static getStubConfig() { return {name: 'Wi-Fi Mesh'}; }
   static getConfigElement() { return document.createElement('neonart-wifi-mesh-card-editor'); }
-  setConfig(config) {
-    if (!config) throw new Error('Configuration manquante');
-    this._c = Object.assign({accent: 'cyan', collapsible: true, show_decos: true, show_bands: true, show_networks: true, show_actions: true, clients_count: 5}, config);
-    this._built = false; this._objs = null; this._dk = ''; this.shadowRoot.innerHTML = '';
-  }
-  set hass(h) {
-    this._hass = h;
-    if (!this._c) return;
-    try {
-      const r = discoverMesh(h, this._c), key = JSON.stringify(r);
-      this._r = r;
-      if (!this._built || key !== this._dk) { this._dk = key; this._build(); this._built = true; this._objs = null; }
-      if (!r) { this._update(); return; }
-      const st = h.states || {}, objs = this._ids().map(i => st[i]);
-      if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
-      this._objs = objs; this._update();
-    } catch (err) {
-      console.error('neonart-wifi-mesh-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-wifi-mesh-card : ' + esc(err && err.message || err) + '</ha-card>';
-      this._built = false;
-    }
-  }
-  disconnectedCallback() { clearInterval(this._imgT); }
   getCardSize() { return 6; }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
+  _discover(h, c) { return discoverMesh(h, c); }
   _ids() {
     const r = this._r; if (!r) return [];
     const a = [r.upd, r.guest, r.iot, r.refresh, r.polling].concat(r.clients);
@@ -3494,27 +3338,14 @@ class NeonWifiMeshCard extends HTMLElement {
     r.decos.forEach(d => a.push(d.trk));
     return a.filter(Boolean);
   }
-  _build() {
-    const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${FS(CSS + CSS2 + SLZB_CSS + MESH_CSS)}</style><ha-card style="--acc:${col(c.accent)}">
-      <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:wifi')}"></ha-icon></div>
-        <div class="tx"><div class="ttl">${esc(c.name || 'Wi-Fi Mesh')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
-      <div class="body cp">${c.product_image ? `<div class="ph${c.photo_bg === 'light' ? ' lt' : ''}" style="--ph:${Number(c.product_height) || 120}px"><img data-prod alt=""></div>` : ''}
-        <div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
-    if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) {
-      const key = 'nwm:' + (c.name || 'mesh'); let cl = c.default_state !== 'expanded';
-      try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-      card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
-      R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
-    }
-    R.addEventListener('click', e => {
-      const b = e.target.closest && e.target.closest('[data-act]');
-      if (b) { if (!b.disabled) { e.stopPropagation(); this._act(b.dataset.act); } return; }
-      const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return; }
-      const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
-    });
+  _css() { return CSS + CSS2 + SLZB_CSS + MESH_CSS; }
+  _title() { return this._c.name || 'Wi-Fi Mesh'; }
+  _empty() { this._update(); }
+  _click(e) {
+    const b = e.target.closest && e.target.closest('[data-act]');
+    if (b) { if (!b.disabled) { e.stopPropagation(); this._act(b.dataset.act); } return true; }
+    const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return true; }
+    return false;
   }
   _pill(icon, label, val, unit, color, attr) {
     return `<span class="pill" style="--c:${color}" ${attr}><ha-icon icon="${icon}"></ha-icon>${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b>${unit ? `<small>${unit}</small>` : ''}</span>`;
@@ -3604,11 +3435,17 @@ class NeonWifiMeshCard extends HTMLElement {
     else if (k === 'polling' && r.polling) this._hass.callService('switch', 'toggle', {entity_id: r.polling});
   }
 }
-const MAIN_KEYS = ['name','icon','subtitle','accent','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','show_decos','show_bands','show_networks','show_actions','clients_count'];
+Object.assign(NeonWifiMeshCard, {DEF: {accent: 'cyan', show_decos: true, show_bands: true, show_networks: true, show_actions: true, clients_count: 5}, KEY: 'nwm', KEYN: 'mesh', ICON: 'mdi:wifi', TITLE: 'Wi-Fi Mesh'});
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', show_decos:'Afficher la liste des Decos', show_bands:'Afficher la répartition par bande', show_networks:'Afficher les réseaux invités / IoT', show_actions:'Afficher les boutons (actualiser, interrogation)', clients_count:'Clients les plus actifs affichés (0 = masqué)'
 };
+const MAIN = [
+  {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
+  {name:'subtitle', selector:TXT},
+  {name:'accent', selector:SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']])},
+  {name:'product_image', selector:TXT}
+];
 const MAIN2 = [
   {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
   {name:'photo_bg', selector:SEL([['dark','Sombre (PNG transparent)'],['light','Clair (photo sur fond blanc)']])},
@@ -3620,43 +3457,8 @@ const MAIN2 = [
 ];
 const DFLT = {show_image_collapsed:false, accent:'cyan', photo_bg:'dark', product_height:120, default_state:'collapsed', clients_count:5};
 const TRUEDEF = ['collapsible','show_decos','show_bands','show_networks','show_actions'];
-class NeonWifiMeshCardEditor extends HTMLElement {
-  setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
-  _data() {
-    const c = this._config, d = {};
-    MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    Object.keys(DFLT).forEach(k => { if (d[k] === undefined) d[k] = DFLT[k]; });
-    TRUEDEF.forEach(k => { if (d[k] === undefined) d[k] = true; });
-    return d;
-  }
-  _changed(v) {
-    const c = Object.assign({}, this._config);
-    MAIN_KEYS.forEach(k => {
-      const x = v[k];
-      if (x === undefined || x === null || x === '' || (TRUEDEF.indexOf(k) >= 0 && x) || (k in DFLT && x === DFLT[k])) delete c[k]; else c[k] = x;
-    });
-    this._fire(c);
-  }
-  _render() {
-    if (!this._config) return;
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const mk = schema => {
-      const f = document.createElement('ha-form');
-      f.hass = this._hass; f.data = this._data(); f.schema = schema;
-      f.computeLabel = s => LABELS[s.name] || s.name;
-      f.addEventListener('value-changed', e => { e.stopPropagation(); this._changed(Object.assign(this._data(), e.detail.value)); });
-      return f;
-    };
-    root.appendChild(mk(MAIN));
-    root.appendChild(uploadRow(this, 'Envoyer l’image…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
-    root.appendChild(mk(MAIN2));
-    this.appendChild(root);
-  }
-}
+class NeonWifiMeshCardEditor extends NeonAppEditor {}
+NeonWifiMeshCardEditor.S = {schema: MAIN.concat(MAIN2), labels: LABELS, dflt: DFLT, truedef: TRUEDEF, upload: 'Envoyer l’image…'};
 customElements.define('neonart-wifi-mesh-card', NeonWifiMeshCard);
 customElements.define('neonart-wifi-mesh-card-editor', NeonWifiMeshCardEditor);
 window.customCards = window.customCards || [];
@@ -3862,62 +3664,26 @@ const NAS_CSS = `
 const PL = {p_cpu:['Température CPU', P.red], p_fan:['Ventilateur', P.red], p_low:['Espace disque faible', P.red], p_ro:['Volume en lecture seule', P.red], p_safe:['Mode sans échec', P.red], p_root:['OS corrompu', P.red],
   p_fwu:['Mise à jour du firmware', P.amber], p_fwr:['Reset du firmware', P.amber], p_resilver:['Reconstruction RAID', P.amber]};
 const FANL = {quiet:'Silencieux', cool:'Frais', balanced:'Équilibré', normal:'Normal'};
-class NeonNasCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); }
+class NeonNasCard extends NeonAppBase {
   static getStubConfig() { return {name: 'NAS'}; }
   static getConfigElement() { return document.createElement('neonart-nas-card-editor'); }
-  setConfig(config) {
-    if (!config) throw new Error('Configuration manquante');
-    this._c = Object.assign({accent: 'cyan', collapsible: true, show_disks: true, show_system: true, show_actions: true}, config);
-    this._built = false; this._objs = null; this._dk = ''; this._nr = {}; this.shadowRoot.innerHTML = '';
-  }
-  set hass(h) {
-    this._hass = h;
-    if (!this._c) return;
-    try {
-      const r = discoverNas(h, this._c), key = JSON.stringify(r);
-      this._r = r;
-      if (!this._built || key !== this._dk) { this._dk = key; this._build(); this._built = true; this._objs = null; }
-      if (!r) { this._update(); return; }
-      const st = h.states || {}, objs = this._ids().map(i => st[i]);
-      if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
-      this._objs = objs; this._update();
-    } catch (err) {
-      console.error('neonart-nas-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-nas-card : ' + esc(err && err.message || err) + '</ha-card>';
-      this._built = false;
-    }
-  }
-  disconnectedCallback() { clearInterval(this._imgT); }
   getCardSize() { return 6; }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
+  _discover(h, c) { return discoverNas(h, c); }
   _ids() {
     const r = this._r; if (!r) return [];
     const a = []; const w = o => { if (typeof o === 'string') { if (/^[a-z_]+\.[a-z0-9_]+$/.test(o)) a.push(o); } else if (Array.isArray(o)) o.forEach(w); else if (o && typeof o === 'object') Object.keys(o).forEach(k => w(o[k])); };
     w(r.vols); w(r.disks); w(r.snmp); NSUF.forEach(s => w(r[s[1]]));
     return a;
   }
-  _build() {
-    const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${FS(CSS + CSS2 + SLZB_CSS + NAS_CSS)}</style><ha-card style="--acc:${col(c.accent)}">
-      <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:nas')}"></ha-icon></div>
-        <div class="tx"><div class="ttl">${esc(c.name || 'NAS')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
-      <div class="body cp">${c.product_image ? `<div class="ph${c.photo_bg === 'light' ? ' lt' : ''}" style="--ph:${Number(c.product_height) || 120}px"><img data-prod alt=""></div>` : ''}
-        <div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
-    if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) {
-      const key = 'nnas:' + (c.name || 'nas'); let cl = c.default_state !== 'expanded';
-      try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-      card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
-      R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
-    }
-    R.addEventListener('click', e => {
-      const b = e.target.closest && e.target.closest('[data-act]');
-      if (b) { if (!b.disabled) { e.stopPropagation(); this._act(b.dataset.act); } return; }
-      const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return; }
-      const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
-    });
+  _css() { return CSS + CSS2 + SLZB_CSS + NAS_CSS; }
+  setConfig(config) { super.setConfig(config); this._nr = {}; }
+  _title() { return this._c.name || 'NAS'; }
+  _empty() { this._update(); }
+  _click(e) {
+    const b = e.target.closest && e.target.closest('[data-act]');
+    if (b) { if (!b.disabled) { e.stopPropagation(); this._act(b.dataset.act); } return true; }
+    const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return true; }
+    return false;
   }
   _pill(icon, label, val, unit, color, attr) {
     return `<span class="pill" style="--c:${color}" ${attr}><ha-icon icon="${icon}"></ha-icon>${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b>${unit ? `<small>${unit}</small>` : ''}</span>`;
@@ -4082,7 +3848,7 @@ class NeonNasCard extends HTMLElement {
     }
   }
 }
-const MAIN_KEYS = ['name','icon','subtitle','accent','entity','snmp_prefix','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','show_disks','show_system','show_actions','show_shutdown'];
+Object.assign(NeonNasCard, {DEF: {accent: 'cyan', show_disks: true, show_system: true, show_actions: true}, KEY: 'nnas', KEYN: 'nas', ICON: 'mdi:nas', TITLE: 'NAS'});
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité du NAS (si plusieurs NAS)', snmp_prefix:'Préfixe des capteurs SNMP (auto : sensor.xxx_)', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', show_disks:'Afficher les disques', show_system:'Afficher le système (CPU, mémoire, réseau…)', show_actions:'Afficher le bouton ventilateur', show_shutdown:'Afficher le bouton d’arrêt (avec confirmation)'
@@ -4105,43 +3871,8 @@ const MAIN2 = [
 ];
 const DFLT = {show_image_collapsed:false, accent:'cyan', photo_bg:'dark', product_height:120, default_state:'collapsed'};
 const TRUEDEF = ['collapsible','show_disks','show_system','show_actions','show_shutdown'];
-class NeonNasCardEditor extends HTMLElement {
-  setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
-  _data() {
-    const c = this._config, d = {};
-    MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    Object.keys(DFLT).forEach(k => { if (d[k] === undefined) d[k] = DFLT[k]; });
-    TRUEDEF.forEach(k => { if (d[k] === undefined) d[k] = true; });
-    return d;
-  }
-  _changed(v) {
-    const c = Object.assign({}, this._config);
-    MAIN_KEYS.forEach(k => {
-      const x = v[k];
-      if (x === undefined || x === null || x === '' || (TRUEDEF.indexOf(k) >= 0 && x) || (k in DFLT && x === DFLT[k])) delete c[k]; else c[k] = x;
-    });
-    this._fire(c);
-  }
-  _render() {
-    if (!this._config) return;
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const mk = schema => {
-      const f = document.createElement('ha-form');
-      f.hass = this._hass; f.data = this._data(); f.schema = schema;
-      f.computeLabel = s => LABELS[s.name] || s.name;
-      f.addEventListener('value-changed', e => { e.stopPropagation(); this._changed(Object.assign(this._data(), e.detail.value)); });
-      return f;
-    };
-    root.appendChild(mk(MAIN));
-    root.appendChild(uploadRow(this, 'Envoyer l’image…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
-    root.appendChild(mk(MAIN2));
-    this.appendChild(root);
-  }
-}
+class NeonNasCardEditor extends NeonAppEditor {}
+NeonNasCardEditor.S = {schema: MAIN.concat(MAIN2), labels: LABELS, dflt: DFLT, truedef: TRUEDEF, upload: 'Envoyer l’image…'};
 customElements.define('neonart-nas-card', NeonNasCard);
 customElements.define('neonart-nas-card-editor', NeonNasCardEditor);
 window.customCards = window.customCards || [];
@@ -4321,55 +4052,16 @@ const discoverPrn = (hass, cfg) => {
   const inks = ids.filter(id => id !== main && id !== up).sort();
   return {did, name: dv.name_by_user || dv.name || 'Imprimante', main, up, inks, model: [dv.manufacturer, dv.model].filter(Boolean).join(' '), sw: dv.sw_version || ''};
 };
-class NeonPrinterCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); }
+class NeonPrinterCard extends NeonAppBase {
   static getStubConfig(hass) { const r = hass && discoverPrn(hass, {}); return {name: 'Imprimante', entity: r && r.main || ''}; }
   static getConfigElement() { return document.createElement('neonart-printer-card-editor'); }
-  setConfig(config) {
-    if (!config) throw new Error('Configuration manquante');
-    this._c = Object.assign({accent: 'cyan', collapsible: true, low_threshold: 15}, config);
-    this._built = false; this._objs = null; this._dk = ''; this.shadowRoot.innerHTML = '';
-  }
-  set hass(h) {
-    this._hass = h;
-    if (!this._c) return;
-    try {
-      const r = discoverPrn(h, this._c), key = JSON.stringify(r);
-      this._r = r;
-      if (!this._built || key !== this._dk) { this._dk = key; this._build(); this._built = true; this._objs = null; }
-      if (!r) return;
-      const st = h.states || {}, objs = this._ids().map(i => st[i]);
-      if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
-      this._objs = objs; this._update();
-    } catch (err) {
-      console.error('neonart-printer-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-printer-card : ' + esc(err && err.message || err) + '</ha-card>';
-      this._built = false;
-    }
-  }
-  disconnectedCallback() { clearInterval(this._imgT); }
   getCardSize() { return 4; }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
+  _discover(h, c) { return discoverPrn(h, c); }
   _ids() { const r = this._r; return r ? [r.main, r.up].concat(r.inks).filter(Boolean) : []; }
-  _build() {
-    const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${FS(CSS + CSS2 + SLZB_CSS + PRN_CSS)}</style><ha-card style="--acc:${col(c.accent)}">
-      <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:printer')}"></ha-icon></div>
-        <div class="tx"><div class="ttl">${esc(c.name || (this._r && this._r.name) || 'Imprimante')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
-      <div class="body cp">${c.product_image ? `<div class="ph${c.photo_bg === 'light' ? ' lt' : ''}" style="--ph:${Number(c.product_height) || 120}px"><img data-prod alt=""></div>` : ''}
-        <div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
-    if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) {
-      const key = 'npr:' + (c.name || 'printer'); let cl = c.default_state !== 'expanded';
-      try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-      card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
-      R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
-    }
-    R.addEventListener('click', e => {
-      const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return; }
-      const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
-    });
+  _css() { return CSS + CSS2 + SLZB_CSS + PRN_CSS; }
+  _click(e) {
+    const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return true; }
+    return false;
   }
   _pill(icon, label, val, color, attr) {
     return `<span class="pill" style="--c:${color}" ${attr || ''}><ha-icon icon="${icon}"></ha-icon>${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b></span>`;
@@ -4396,7 +4088,6 @@ class NeonPrinterCard extends HTMLElement {
   _update() {
     const h = this._hass, c = this._c, R = this.shadowRoot, S = h.states, r = this._r;
     const set = (el, html) => { if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; };
-    if (!r) { set(R.querySelector('[data-main]'), '<div class="empty">Imprimante introuvable : choisis une entité de l’intégration IPP dans l’éditeur.</div>'); set(R.querySelector('[data-st]'), ''); return; }
     const ms = S[r.main], gone = !ms || ms.state === 'unavailable' || ms.state === 'unknown', stt = gone ? '' : String(ms.state).toLowerCase();
     const low = Math.max(0, Number(c.low_threshold) || 15), inks = this._inks(), anyLow = inks.some(k => !isNaN(k.p) && k.p < low);
     const sv = STATES[stt] || [stt ? stt.charAt(0).toUpperCase() + stt.slice(1) : 'Hors ligne', stt ? 'grey' : 'grey'];
@@ -4426,7 +4117,7 @@ class NeonPrinterCard extends HTMLElement {
     if (tabs.length) histDialog(this, this._c.name || this._r.name, tabs, Math.max(0, tabs.findIndex(t => t.key === k)));
   }
 }
-const MAIN_KEYS = ['name','icon','subtitle','accent','entity','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','low_threshold'];
+Object.assign(NeonPrinterCard, {DEF: {accent: 'cyan', low_threshold: 15}, KEY: 'npr', KEYN: 'printer', ICON: 'mdi:printer', TITLE: 'Imprimante', EMPTY: "Imprimante introuvable : choisis une entité de l’intégration IPP dans l’éditeur."});
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité de l’imprimante (intégration IPP, auto si vide)', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', low_threshold:'Seuil d’encre faible (%)'
@@ -4446,43 +4137,8 @@ const MAIN2 = [
   {name:'low_threshold', selector:{number:{min:1, max:50, step:1, mode:'box', unit_of_measurement:'%'}}}
 ];
 const DFLT = {show_image_collapsed:false, accent:'cyan', photo_bg:'dark', product_height:120, default_state:'collapsed', low_threshold:15};
-class NeonPrinterCardEditor extends HTMLElement {
-  setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
-  _data() {
-    const c = this._config, d = {};
-    MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    Object.keys(DFLT).forEach(k => { if (d[k] === undefined) d[k] = DFLT[k]; });
-    TRUEDEF.forEach(k => { if (d[k] === undefined) d[k] = true; });
-    return d;
-  }
-  _changed(v) {
-    const c = Object.assign({}, this._config);
-    MAIN_KEYS.forEach(k => {
-      const x = v[k];
-      if (x === undefined || x === null || x === '' || (TRUEDEF.indexOf(k) >= 0 && x) || (k in DFLT && x === DFLT[k])) delete c[k]; else c[k] = x;
-    });
-    this._fire(c);
-  }
-  _render() {
-    if (!this._config) return;
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const mk = schema => {
-      const f = document.createElement('ha-form');
-      f.hass = this._hass; f.data = this._data(); f.schema = schema;
-      f.computeLabel = s => LABELS[s.name] || s.name;
-      f.addEventListener('value-changed', e => { e.stopPropagation(); this._changed(Object.assign(this._data(), e.detail.value)); });
-      return f;
-    };
-    root.appendChild(mk(MAIN));
-    root.appendChild(uploadRow(this, 'Envoyer l’image…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
-    root.appendChild(mk(MAIN2));
-    this.appendChild(root);
-  }
-}
+class NeonPrinterCardEditor extends NeonAppEditor {}
+NeonPrinterCardEditor.S = {schema: MAIN.concat(MAIN2), labels: LABELS, dflt: DFLT, truedef: TRUEDEF, upload: 'Envoyer l’image…'};
 customElements.define('neonart-printer-card', NeonPrinterCard);
 customElements.define('neonart-printer-card-editor', NeonPrinterCardEditor);
 window.customCards = window.customCards || [];
@@ -4660,7 +4316,6 @@ class NeonUnavailableCard extends HTMLElement {
     set(R.querySelector('[data-main]'), html);
   }
 }
-const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
 const MAIN_KEYS = ['name','icon','subtitle','accent','platforms','exclude','include_diagnostic','collapsible','default_state'];
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent',
@@ -4956,17 +4611,6 @@ window.customCards.push({type: 'neonart-battery-card', name: 'NeonArt Battery Ca
 /* ===== appliances — NeonArt Appliance Cards — lave-vaisselle, lave-linge, aspirateur robot ===== */
 try { (() => {
 if (customElements.get('neonart-dishwasher-card')) return;
-const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
-const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
-const baseSchema = (entSel, extra) => [
-  {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
-  {name:'subtitle', selector:TXT}, {name:'accent', selector:ACCENTS}, {name:'entity', selector:{entity:entSel}},
-  {name:'product_image', selector:TXT}
-].concat([
-  {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
-  {name:'photo_bg', selector:SEL([['dark','Sombre (PNG transparent)'],['light','Clair (photo sur fond blanc)']])},
-  {type:'grid', name:'', schema:[{name:'show_image_collapsed', selector:{boolean:{}}}, {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])}]}
-], extra || []);
 const DW_REFILL = ['fill_salt','rinse_aid_refill','auto_dose_refill'];
 const DW_MAINT = ['alarm_clean_the_filters','alarm_run_selfcleaning'];
 class NeonDishwasherCard extends AppBase {
@@ -5313,17 +4957,6 @@ window.customCards.push({type: 'neonart-vacuum-card', name: 'NeonArt Vacuum Card
 /* ===== pool — NeonArt Pool Cards — filtration, analyse de l'eau, consommation, robinet ===== */
 try { (() => {
 if (customElements.get('neonart-pool-filtration-card')) return;
-const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
-const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
-const baseSchema = (entSel, extra) => [
-  {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
-  {name:'subtitle', selector:TXT}, {name:'accent', selector:ACCENTS}, {name:'entity', selector:{entity:entSel}},
-  {name:'product_image', selector:TXT}
-].concat([
-  {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
-  {name:'photo_bg', selector:SEL([['dark','Sombre (PNG transparent)'],['light','Clair (photo sur fond blanc)']])},
-  {type:'grid', name:'', schema:[{name:'show_image_collapsed', selector:{boolean:{}}}, {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])}]}
-], extra || []);
 class NeonPoolFiltrationCard extends NeonPoolBase {
   static getStubConfig() { return {name: 'Filtration'}; }
   static getConfigElement() { return document.createElement('neonart-pool-filtration-card-editor'); }
@@ -5629,17 +5262,6 @@ window.customCards.push({type: 'neonart-valve-card', name: 'NeonArt Valve Card',
 /* ===== energy — NeonArt Energy Cards — compteur Linky, consommation & coût, consommateurs ===== */
 try { (() => {
 if (customElements.get('neonart-linky-card')) return;
-const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
-const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
-const baseSchema = (entSel, extra) => [
-  {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
-  {name:'subtitle', selector:TXT}, {name:'accent', selector:ACCENTS}, {name:'entity', selector:{entity:entSel}},
-  {name:'product_image', selector:TXT}
-].concat([
-  {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
-  {name:'photo_bg', selector:SEL([['dark','Sombre (PNG transparent)'],['light','Clair (photo sur fond blanc)']])},
-  {type:'grid', name:'', schema:[{name:'show_image_collapsed', selector:{boolean:{}}}, {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])}]}
-], extra || []);
 window.customCards = window.customCards || [];
 const EN_CSS = `
 .spk{display:block;width:100%;height:64px;cursor:pointer}
@@ -5868,17 +5490,6 @@ window.customCards.push({type: 'neonart-power-rank-card', name: 'NeonArt Power R
 /* ===== climate — NeonArt Climate Cards — météo, qualité de l'air, pollens, air intérieur, pièces, climatisation ===== */
 try { (() => {
 if (customElements.get('neonart-weather-card')) return;
-const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
-const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
-const baseSchema = (entSel, extra) => [
-  {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
-  {name:'subtitle', selector:TXT}, {name:'accent', selector:ACCENTS}, {name:'entity', selector:{entity:entSel}},
-  {name:'product_image', selector:TXT}
-].concat([
-  {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
-  {name:'photo_bg', selector:SEL([['dark','Sombre (PNG transparent)'],['light','Clair (photo sur fond blanc)']])},
-  {type:'grid', name:'', schema:[{name:'show_image_collapsed', selector:{boolean:{}}}, {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])}]}
-], extra || []);
 window.customCards = window.customCards || [];
 const CL_CSS = `
 .leg2{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#93a9c0}
@@ -6331,17 +5942,6 @@ window.customCards.push({type: 'neonart-ac-card', name: 'NeonArt AC Card', descr
 /* ===== security — NeonArt Security Cards — alarme, ouvertures, caméras, risques, journal ===== */
 try { (() => {
 if (customElements.get('neonart-alarm-card')) return;
-const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
-const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
-const baseSchema = (entSel, extra) => [
-  {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
-  {name:'subtitle', selector:TXT}, {name:'accent', selector:ACCENTS}, {name:'entity', selector:{entity:entSel}},
-  {name:'product_image', selector:TXT}
-].concat([
-  {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
-  {name:'photo_bg', selector:SEL([['dark','Sombre (PNG transparent)'],['light','Clair (photo sur fond blanc)']])},
-  {type:'grid', name:'', schema:[{name:'show_image_collapsed', selector:{boolean:{}}}, {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])}]}
-], extra || []);
 window.customCards = window.customCards || [];
 const SC_CSS = `
 .col .hc{display:none}
@@ -6720,17 +6320,6 @@ window.customCards.push({type: 'neonart-security-log-card', name: 'NeonArt Secur
 /* ===== home — NeonArt Home Cards — accueil : en-tête, famille, état de la maison, notifications ===== */
 try { (() => {
 if (customElements.get('neonart-home-hero-card')) return;
-const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
-const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
-const baseSchema = (entSel, extra) => [
-  {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
-  {name:'subtitle', selector:TXT}, {name:'accent', selector:ACCENTS}, {name:'entity', selector:{entity:entSel}},
-  {name:'product_image', selector:TXT}
-].concat([
-  {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
-  {name:'photo_bg', selector:SEL([['dark','Sombre (PNG transparent)'],['light','Clair (photo sur fond blanc)']])},
-  {type:'grid', name:'', schema:[{name:'show_image_collapsed', selector:{boolean:{}}}, {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])}]}
-], extra || []);
 window.customCards = window.customCards || [];
 const HM_CSS = `
 .col .hc{display:none}
