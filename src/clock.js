@@ -100,29 +100,46 @@ const CLOCK_SCHEMA = [
 ];
 const CLOCK_LABELS = {brand:'Titre', subtitle:'Sous-titre', tag:'Étiquette', color:'Couleur d’accent', clock:'Afficher l’horloge', frame:'Cadre', accent_bar:'Barre d’accent (avec cadre)', scale:'Échelle', font_size:'Taille de l’heure', font:'Police (famille CSS)', font_url:'URL d’une police web'};
 const CLOCK_DEFAULTS = {color:'cyan', clock:true, frame:false, accent_bar:true, scale:1};
-class NClockEditor extends HTMLElement {
-  setConfig(c){ this._config = Object.assign({}, c); if(JSON.stringify(this._config) !== this._last) this._render(); }
-  set hass(h){ this._hass = h; if(this._form) this._form.hass = h; }
-  _render(){
-    if(!this._form){
-      this._form = document.createElement('ha-form');
-      this._form.schema = CLOCK_SCHEMA;
-      this._form.computeLabel = s => CLOCK_LABELS[s.name] || s.name;
-      this._form.addEventListener('value-changed', e => {
-        e.stopPropagation();
-        const v = e.detail.value, c = Object.assign({}, this._config);
-        Object.keys(CLOCK_LABELS).forEach(k => { const x = v[k];
-          if(x === undefined || x === null || x === '' || CLOCK_DEFAULTS[k] === x) delete c[k]; else c[k] = x; });
-        this._config = c; this._last = JSON.stringify(c);
-        this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true}));
-      });
-      this.appendChild(this._form);
-    }
-    this._form.hass = this._hass;
-    this._form.data = Object.assign({}, CLOCK_DEFAULTS, this._config);
-    this._last = JSON.stringify(this._config);
-  }
-}
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+/* tailles de police augmentées de deux crans (+2 px) */
+const FS = s => String(s).replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, (m, v) => 'font-size:' + (+v + 2) + 'px');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* image : chemin /local/…, URL, ou média Home Assistant (media-source://…, URL signée renouvelée) */
+const loadImg = (card, v, cb) => {
+  if (!v) return;
+  if (!/^media-source:\/\//.test(v)) { cb(v); return; }
+  v = v.replace(/^(media-source:\/\/[^/]+\/[^/]+)\/{2,}/, '$1/');
+  card._imgU = card._imgU || {};
+  if (card._imgU[v]) cb(card._imgU[v]);
+  const go = n => {
+    n = n || 0;
+    if (!card._hass || !card.isConnected) { if (n < 20) setTimeout(() => go(n + 1), 500); return; }
+    card._hass.callWS({type: 'media_source/resolve_media', media_content_id: v, expires: 86400}).then(r => { if (r && r.url) { card._imgU[v] = r.url; cb(r.url); } }).catch(() => { if (n < 5) setTimeout(() => go(n + 1), 3000); });
+  };
+  go(); clearInterval(card._imgT); card._imgT = setInterval(() => go(), 20 * 3600 * 1000);
+};
+const moreInfo = (el, entityId) => { if (entityId) el.dispatchEvent(new CustomEvent('hass-more-info', {bubbles: true, composed: true, detail: {entityId}})); };
+const uploadRow = (ed, label, onDone) => {
+  const w = document.createElement('div'); w.className = 'hx-up';
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.style.display = 'none';
+  const s = document.createElement('span');
+  b.addEventListener('click', () => i.click());
+  i.addEventListener('change', async () => {
+    const f = i.files && i.files[0]; if (!f) return; s.textContent = 'Envoi…';
+    try {
+      const fd = new FormData(); fd.append('media_content_id', 'media-source://media_source/local/'); fd.append('file', f);
+      const r = await ed._hass.fetchWithAuth('/api/media_source/local_source/upload', {method: 'POST', body: fd});
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json(); s.textContent = '✓ ' + f.name; onDone(String(j.media_content_id).replace(/^(media-source:\/\/[^/]+\/[^/]+)\/{2,}/, '$1/'));
+    } catch (e) { s.textContent = 'Échec de l’envoi (' + (e.message || e) + ')'; }
+  });
+  w.append(b, i, s); return w;
+};
+const EDITOR_CSS = `.hx-up{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hx-up button{cursor:pointer;border:1px solid var(--primary-color);background:transparent;color:var(--primary-color);border-radius:8px;padding:8px 12px;font:inherit}.hx-up span{font-size:12px;color:var(--secondary-text-color)}.hx-ed{display:block}.hx-ed ha-form{display:block;margin-bottom:6px}`;
+/* @include core/app-base.js */
+class NClockEditor extends NeonAppEditor {}
+NClockEditor.S = {schema: CLOCK_SCHEMA, labels: CLOCK_LABELS, dflt: CLOCK_DEFAULTS, truedef: []};
 if(!customElements.get('neonart-clock-editor')) customElements.define('neonart-clock-editor', NClockEditor);
 
 window.customCards=window.customCards||[];

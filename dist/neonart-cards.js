@@ -4,7 +4,9 @@
 /* ===== socle commun ===== */
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const FS = s => String(s).replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, (m, v) => 'font-size:' + (+v + 2) + 'px');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const loadImg = (card, v, cb) => {
   if (!v) return;
   if (!/^media-source:\/\//.test(v)) { cb(v); return; }
@@ -18,9 +20,7 @@ const loadImg = (card, v, cb) => {
   };
   go(); clearInterval(card._imgT); card._imgT = setInterval(() => go(), 20 * 3600 * 1000);
 };
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-const fr = (v, d) => (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toLocaleString('fr-FR', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
-const TXT = {text:{}};
+const moreInfo = (el, entityId) => { if (entityId) el.dispatchEvent(new CustomEvent('hass-more-info', {bubbles: true, composed: true, detail: {entityId}})); };
 const uploadRow = (ed, label, onDone) => {
   const w = document.createElement('div'); w.className = 'hx-up';
   const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
@@ -38,7 +38,160 @@ const uploadRow = (ed, label, onDone) => {
   });
   w.append(b, i, s); return w;
 };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const EDITOR_CSS = `.hx-up{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hx-up button{cursor:pointer;border:1px solid var(--primary-color);background:transparent;color:var(--primary-color);border-radius:8px;padding:8px 12px;font:inherit}.hx-up span{font-size:12px;color:var(--secondary-text-color)}.hx-ed{display:block}.hx-ed ha-form{display:block;margin-bottom:6px}`;
+class NeonAppBase extends HTMLElement {
+  constructor() { super(); this.attachShadow({mode: 'open'}); }
+  setConfig(config) {
+    if (!config) throw new Error('Configuration manquante');
+    this._c = Object.assign({collapsible: true}, this.constructor.DEF || {}, config);
+    this._built = false; this._objs = null; this._dk = ''; this.shadowRoot.innerHTML = '';
+  }
+  set hass(h) {
+    this._hass = h;
+    if (!this._c) return;
+    try {
+      const r = this._discover(h, this._c), key = JSON.stringify(r);
+      this._r = r;
+      if (!this._built || key !== this._dk) { this._dk = key; this._build(); this._built = true; this._objs = null; }
+      if (!r) { this._empty(); return; }
+      const st = h.states || {}, objs = this._ids(r).map(i => st[i]);
+      if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
+      this._objs = objs; this._update();
+    } catch (err) { this._fail(err); }
+  }
+  _fail(err) {
+    console.error(this.localName + ':', err);
+    this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">' + this.localName + ' : ' + esc(err && err.message || err) + '</ha-card>';
+    this._built = false;
+  }
+  disconnectedCallback() { clearInterval(this._imgT); }
+  getCardSize() { return 5; }
+  getGridOptions() { return {columns: 12, rows: 'auto'}; }
+  _ids(r) { return r.all || []; }
+  _css() { return ''; }
+  _ckey() { return this.constructor.KEY + ':' + (this._c.name || this.constructor.KEYN || ''); }
+  _title() { return this._c.name || (this._r && this._r.name) || this.constructor.TITLE; }
+  /* repli : état initial (default_state, replié si absent) puis choix mémorisé dans le navigateur */
+  _collapse(card, hero) {
+    const c = this._c, key = this._ckey(); let cl = c.default_state !== 'expanded';
+    try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
+    card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
+    hero.addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
+  }
+  _click(e) { return false; }
+  _s(k) { const id = this._r && this._r.T[k]; return id ? this._hass.states[id] : undefined; }
+  _f(s) { if (!s) return '—'; try { return this._hass.formatEntityState ? this._hass.formatEntityState(s) : s.state; } catch (e) { return s.state; } }
+  _empty() { const m = this.shadowRoot.querySelector('[data-main]'); if (m) m.innerHTML = `<div class="empty">${esc(this.constructor.EMPTY || 'Appareil introuvable : choisis une entité dans l’éditeur.')}</div>`; }
+  _build() {
+    const c = this._c, R = this.shadowRoot;
+    R.innerHTML = `<style>${FS(this._css())}</style><ha-card style="--acc:${col(c.accent)}">
+      <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || this.constructor.ICON)}"></ha-icon></div>
+        <div class="tx"><div class="ttl">${esc(this._title())}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
+      <div class="body cp">${c.product_image ? `<div class="ph${c.photo_bg === 'light' ? ' lt' : ''}" style="--ph:${Number(c.product_height) || 120}px"><img data-prod alt=""></div>` : ''}
+        <div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
+    if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
+    const card = R.querySelector('ha-card');
+    if (c.collapsible) this._collapse(card, R.querySelector('[data-hero]'));
+    if (!this._lis) this._lis = true, R.addEventListener('click', e => {
+      if (this._click(e)) return;
+      const a = e.target.closest && e.target.closest('[data-a]');
+      if (a) { if (!a.disabled) { const q = a.dataset.q; if (!q || confirm(q)) this._act(a.dataset.a); } return; }
+      const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
+    });
+  }
+  _act(a) {}
+  _press(k) { const id = this._r.T[k]; if (id) this._hass.callService('button', 'press', {entity_id: id}); }
+  _pill(icon, label, val, color, e) {
+    return `<span class="pill" style="--c:${color}"${e ? ` data-e="${esc(e)}"` : ''}><ha-icon icon="${icon}"></ha-icon>${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b></span>`;
+  }
+  _btn(a, icon, label, color, dis, q) {
+    return `<button class="bt2" data-a="${a}" style="--c:${color}"${dis ? ' disabled' : ''}${q ? ` data-q="${esc(q)}"` : ''}><ha-icon icon="${icon}"></ha-icon>${esc(label)}</button>`;
+  }
+  _tile(icon, label, val, unit, color, e) {
+    return `<div class="tl" style="--c:${color}"${e ? ` data-e="${esc(e)}"` : ''}><small><ha-icon icon="${icon}"></ha-icon>${esc(label)}</small><b>${val}${unit ? `<em>${esc(unit)}</em>` : ''}</b></div>`;
+  }
+  _al(icon, txt, color, e) { return `<div class="al" style="--c:${color}"${e ? ` data-e="${esc(e)}"` : ''}><ha-icon icon="${icon}"></ha-icon>${esc(txt)}</div>`; }
+  _st(txt, color) { const el = this.shadowRoot.querySelector('[data-st]'), h = `<span class="st2" style="--c:${color}">${esc(txt)}</span>`; if (el && el.innerHTML !== h) el.innerHTML = h; }
+  _main(html) { const el = this.shadowRoot.querySelector('[data-main]'); if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; }
+  /* bloc « en cours » : grande valeur + libellé + barre de progression (p : 0..1, NaN = indéterminée) */
+  _runBlock(big, unit, lblTop, lblBot, p, color) {
+    return `<div class="nodep run" style="--c:${color}"><div class="rt1"><div class="big">${big}${unit ? `<small>${esc(unit)}</small>` : ''}</div><div class="lbl">${lblTop ? `<span>${esc(lblTop)}</span>` : ''}<b>${esc(lblBot || '')}</b></div></div><span class="pb${isNaN(p) ? ' ind' : ''}"><i style="width:${isNaN(p) ? 0 : clamp(p * 100, 0, 100).toFixed(1)}%"></i></span></div>`;
+  }
+  /* nom d'une entité sans le nom de l'appareil */
+  _short(id) {
+    const s = this._hass.states[id], fn = String((s && s.attributes.friendly_name) || id), dn = String(this._r.name || '');
+    return (dn && fn.toLowerCase().indexOf(dn.toLowerCase()) === 0 ? fn.slice(dn.length).trim() : fn) || fn;
+  }
+}
+const TXT = {text:{}};
+const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
+const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
+const BASE_LABELS = {name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité de l’appareil (auto si vide)', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée', collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial'};
+const baseSchema = (entSel, extra) => [
+  {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
+  {name:'subtitle', selector:TXT}, {name:'accent', selector:ACCENTS}, {name:'entity', selector:{entity:entSel}},
+  {name:'product_image', selector:TXT}
+].concat([
+  {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
+  {name:'photo_bg', selector:SEL([['dark','Sombre (PNG transparent)'],['light','Clair (photo sur fond blanc)']])},
+  {type:'grid', name:'', schema:[{name:'show_image_collapsed', selector:{boolean:{}}}, {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])}]}
+], extra || []);
+const keysOf = sc => { const o = []; sc.forEach(x => x.type === 'grid' ? x.schema.forEach(y => o.push(y.name)) : o.push(x.name)); return o; };
+class NeonAppEditor extends HTMLElement {
+  setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
+  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
+  _spec() { return this.constructor.S; }
+  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
+  _data() {
+    const S = this._spec(), c = this._config, d = {};
+    keysOf(S.schema).forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
+    Object.keys(S.dflt).forEach(k => { if (d[k] === undefined) d[k] = S.dflt[k]; });
+    S.truedef.forEach(k => { if (d[k] === undefined) d[k] = true; });
+    return d;
+  }
+  _changed(v) {
+    const S = this._spec(), c = Object.assign({}, this._config), exp = S.schema.filter(x => x.type === 'expandable').map(x => x.name);
+    keysOf(S.schema).forEach(k => {
+      const x = v[k];
+      if (exp.indexOf(k) >= 0) return;
+      if (x === undefined || x === null || x === '' || (Array.isArray(x) && !x.length) || (S.truedef.indexOf(k) >= 0 && x) || (k in S.dflt && x === S.dflt[k])) delete c[k]; else c[k] = x;
+    });
+    this._post(v, c);
+    this._fire(c);
+  }
+  _post(v, c) {}
+  /* conteneur de l’éditeur (feuille de style commune + règles propres) */
+  _root(css) {
+    this._rendered = true; this.innerHTML = '';
+    const root = document.createElement('div'); root.className = 'hx-ed';
+    const st = document.createElement('style'); st.textContent = EDITOR_CSS + (css || ''); root.appendChild(st);
+    return root;
+  }
+  /* formulaire sur une partie du schéma : seules ses clés sont reprises de l’événement */
+  _form(sc) {
+    const S = this._spec(), f = document.createElement('ha-form'), ks = keysOf(sc);
+    f.hass = this._hass; f.data = this._data(); f.schema = sc;
+    f.computeLabel = s => S.labels[s.name] || BASE_LABELS[s.name] || s.name;
+    f.addEventListener('value-changed', e => { e.stopPropagation(); const v = this._data(); ks.forEach(k => { v[k] = e.detail.value[k]; }); this._changed(v); });
+    return f;
+  }
+  /* bouton d’envoi d’image placé juste sous le champ image (clé key) */
+  _upload(label, key) {
+    return uploadRow(this, label || 'Envoyer l’image…', id => { const v = this._data(); v[key || 'product_image'] = id; this._changed(v); this._render(); });
+  }
+  _render() {
+    if (!this._config) return;
+    const S = this._spec(), root = this._root(), i = S.schema.findIndex(x => x.name === 'product_image');
+    root.appendChild(this._form(i >= 0 ? S.schema.slice(0, i + 1) : S.schema));
+    if (i >= 0) {
+      root.appendChild(this._upload(S.upload));
+      if (i + 1 < S.schema.length) root.appendChild(this._form(S.schema.slice(i + 1)));
+    }
+    this.appendChild(root);
+  }
+}
+const APP_DFLT = {photo_bg:'dark', product_height:120, default_state:'collapsed', show_image_collapsed:false};
+const fr = (v, d) => (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toLocaleString('fr-FR', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
 const UNIT_BPS = {'B/s':1, 'kB/s':1e3, 'KB/s':1e3, 'MB/s':1e6, 'GB/s':1e9, 'bit/s':1 / 8, 'kbit/s':125, 'Mbit/s':125e3, 'Gbit/s':125e6};
 const HIST_CSS = `
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,12,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);font-family:var(--primary-font-family,system-ui,sans-serif)}
@@ -138,153 +291,6 @@ const histDialog = (card, title, tabs, idx) => {
   root.querySelector('.rng').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.hours = +b.dataset.h; load(); } });
   document.body.appendChild(host); load();
 };
-const moreInfo = (el, entityId) => { if (entityId) el.dispatchEvent(new CustomEvent('hass-more-info', {bubbles: true, composed: true, detail: {entityId}})); };
-class NeonAppBase extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); }
-  setConfig(config) {
-    if (!config) throw new Error('Configuration manquante');
-    this._c = Object.assign({collapsible: true}, this.constructor.DEF || {}, config);
-    this._built = false; this._objs = null; this._dk = ''; this.shadowRoot.innerHTML = '';
-  }
-  set hass(h) {
-    this._hass = h;
-    if (!this._c) return;
-    try {
-      const r = this._discover(h, this._c), key = JSON.stringify(r);
-      this._r = r;
-      if (!this._built || key !== this._dk) { this._dk = key; this._build(); this._built = true; this._objs = null; }
-      if (!r) { this._empty(); return; }
-      const st = h.states || {}, objs = this._ids(r).map(i => st[i]);
-      if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
-      this._objs = objs; this._update();
-    } catch (err) { this._fail(err); }
-  }
-  _fail(err) {
-    console.error(this.localName + ':', err);
-    this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">' + this.localName + ' : ' + esc(err && err.message || err) + '</ha-card>';
-    this._built = false;
-  }
-  disconnectedCallback() { clearInterval(this._imgT); }
-  getCardSize() { return 5; }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
-  _ids(r) { return r.all || []; }
-  _css() { return ''; }
-  _ckey() { return this.constructor.KEY + ':' + (this._c.name || this.constructor.KEYN || ''); }
-  _title() { return this._c.name || (this._r && this._r.name) || this.constructor.TITLE; }
-  /* repli : état initial (default_state, replié si absent) puis choix mémorisé dans le navigateur */
-  _collapse(card, hero) {
-    const c = this._c, key = this._ckey(); let cl = c.default_state !== 'expanded';
-    try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-    card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
-    hero.addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
-  }
-  _click(e) { return false; }
-  _s(k) { const id = this._r && this._r.T[k]; return id ? this._hass.states[id] : undefined; }
-  _f(s) { if (!s) return '—'; try { return this._hass.formatEntityState ? this._hass.formatEntityState(s) : s.state; } catch (e) { return s.state; } }
-  _empty() { const m = this.shadowRoot.querySelector('[data-main]'); if (m) m.innerHTML = `<div class="empty">${esc(this.constructor.EMPTY || 'Appareil introuvable : choisis une entité dans l’éditeur.')}</div>`; }
-  _build() {
-    const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${FS(this._css())}</style><ha-card style="--acc:${col(c.accent)}">
-      <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || this.constructor.ICON)}"></ha-icon></div>
-        <div class="tx"><div class="ttl">${esc(this._title())}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
-      <div class="body cp">${c.product_image ? `<div class="ph${c.photo_bg === 'light' ? ' lt' : ''}" style="--ph:${Number(c.product_height) || 120}px"><img data-prod alt=""></div>` : ''}
-        <div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
-    if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) this._collapse(card, R.querySelector('[data-hero]'));
-    if (!this._lis) this._lis = true, R.addEventListener('click', e => {
-      if (this._click(e)) return;
-      const a = e.target.closest && e.target.closest('[data-a]');
-      if (a) { if (!a.disabled) { const q = a.dataset.q; if (!q || confirm(q)) this._act(a.dataset.a); } return; }
-      const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
-    });
-  }
-  _act(a) {}
-  _press(k) { const id = this._r.T[k]; if (id) this._hass.callService('button', 'press', {entity_id: id}); }
-  _pill(icon, label, val, color, e) {
-    return `<span class="pill" style="--c:${color}"${e ? ` data-e="${esc(e)}"` : ''}><ha-icon icon="${icon}"></ha-icon>${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b></span>`;
-  }
-  _btn(a, icon, label, color, dis, q) {
-    return `<button class="bt2" data-a="${a}" style="--c:${color}"${dis ? ' disabled' : ''}${q ? ` data-q="${esc(q)}"` : ''}><ha-icon icon="${icon}"></ha-icon>${esc(label)}</button>`;
-  }
-  _tile(icon, label, val, unit, color, e) {
-    return `<div class="tl" style="--c:${color}"${e ? ` data-e="${esc(e)}"` : ''}><small><ha-icon icon="${icon}"></ha-icon>${esc(label)}</small><b>${val}${unit ? `<em>${esc(unit)}</em>` : ''}</b></div>`;
-  }
-  _al(icon, txt, color, e) { return `<div class="al" style="--c:${color}"${e ? ` data-e="${esc(e)}"` : ''}><ha-icon icon="${icon}"></ha-icon>${esc(txt)}</div>`; }
-  _st(txt, color) { const el = this.shadowRoot.querySelector('[data-st]'), h = `<span class="st2" style="--c:${color}">${esc(txt)}</span>`; if (el && el.innerHTML !== h) el.innerHTML = h; }
-  _main(html) { const el = this.shadowRoot.querySelector('[data-main]'); if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; }
-  /* bloc « en cours » : grande valeur + libellé + barre de progression (p : 0..1, NaN = indéterminée) */
-  _runBlock(big, unit, lblTop, lblBot, p, color) {
-    return `<div class="nodep run" style="--c:${color}"><div class="rt1"><div class="big">${big}${unit ? `<small>${esc(unit)}</small>` : ''}</div><div class="lbl">${lblTop ? `<span>${esc(lblTop)}</span>` : ''}<b>${esc(lblBot || '')}</b></div></div><span class="pb${isNaN(p) ? ' ind' : ''}"><i style="width:${isNaN(p) ? 0 : clamp(p * 100, 0, 100).toFixed(1)}%"></i></span></div>`;
-  }
-  /* nom d'une entité sans le nom de l'appareil */
-  _short(id) {
-    const s = this._hass.states[id], fn = String((s && s.attributes.friendly_name) || id), dn = String(this._r.name || '');
-    return (dn && fn.toLowerCase().indexOf(dn.toLowerCase()) === 0 ? fn.slice(dn.length).trim() : fn) || fn;
-  }
-}
-const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
-const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
-const BASE_LABELS = {name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité de l’appareil (auto si vide)', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée', collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial'};
-const baseSchema = (entSel, extra) => [
-  {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
-  {name:'subtitle', selector:TXT}, {name:'accent', selector:ACCENTS}, {name:'entity', selector:{entity:entSel}},
-  {name:'product_image', selector:TXT}
-].concat([
-  {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
-  {name:'photo_bg', selector:SEL([['dark','Sombre (PNG transparent)'],['light','Clair (photo sur fond blanc)']])},
-  {type:'grid', name:'', schema:[{name:'show_image_collapsed', selector:{boolean:{}}}, {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])}]}
-], extra || []);
-const keysOf = sc => { const o = []; sc.forEach(x => x.type === 'grid' ? x.schema.forEach(y => o.push(y.name)) : o.push(x.name)); return o; };
-const EDITOR_CSS = `.hx-up{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hx-up button{cursor:pointer;border:1px solid var(--primary-color);background:transparent;color:var(--primary-color);border-radius:8px;padding:8px 12px;font:inherit}.hx-up span{font-size:12px;color:var(--secondary-text-color)}.hx-ed{display:block}.hx-ed ha-form{display:block;margin-bottom:6px}`;
-class NeonAppEditor extends HTMLElement {
-  setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _spec() { return this.constructor.S; }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
-  _data() {
-    const S = this._spec(), c = this._config, d = {};
-    keysOf(S.schema).forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    Object.keys(S.dflt).forEach(k => { if (d[k] === undefined) d[k] = S.dflt[k]; });
-    S.truedef.forEach(k => { if (d[k] === undefined) d[k] = true; });
-    return d;
-  }
-  _changed(v) {
-    const S = this._spec(), c = Object.assign({}, this._config), exp = S.schema.filter(x => x.type === 'expandable').map(x => x.name);
-    keysOf(S.schema).forEach(k => {
-      const x = v[k];
-      if (exp.indexOf(k) >= 0) return;
-      if (x === undefined || x === null || x === '' || (Array.isArray(x) && !x.length) || (S.truedef.indexOf(k) >= 0 && x) || (k in S.dflt && x === S.dflt[k])) delete c[k]; else c[k] = x;
-    });
-    this._post(v, c);
-    this._fire(c);
-  }
-  _post(v, c) {}
-  _render() {
-    if (!this._config) return;
-    const S = this._spec();
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const mk = sc => {
-      const f = document.createElement('ha-form');
-      f.hass = this._hass; f.data = this._data(); f.schema = sc;
-      f.computeLabel = s => S.labels[s.name] || BASE_LABELS[s.name] || s.name;
-      const ks = keysOf(sc);
-      f.addEventListener('value-changed', e => { e.stopPropagation(); const v = this._data(); ks.forEach(k => { v[k] = e.detail.value[k]; }); this._changed(v); });
-      return f;
-    };
-    /* le bouton d'envoi se place juste sous le champ « image » */
-    const i = S.schema.findIndex(x => x.name === 'product_image');
-    root.appendChild(mk(i >= 0 ? S.schema.slice(0, i + 1) : S.schema));
-    if (i >= 0) {
-      root.appendChild(uploadRow(this, S.upload || 'Envoyer l’image…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
-      if (i + 1 < S.schema.length) root.appendChild(mk(S.schema.slice(i + 1)));
-    }
-    this.appendChild(root);
-  }
-}
-const APP_DFLT = {photo_bg:'dark', product_height:120, default_state:'collapsed', show_image_collapsed:false};
 const numOf = s => { if (!s || s.state === 'unavailable' || s.state === 'unknown') return NaN; return parseFloat(s.state); };
 const CNF_CSS = `
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,12,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);font-family:var(--primary-font-family,system-ui,sans-serif)}
@@ -586,29 +592,8 @@ const CLOCK_SCHEMA = [
 ];
 const CLOCK_LABELS = {brand:'Titre', subtitle:'Sous-titre', tag:'Étiquette', color:'Couleur d’accent', clock:'Afficher l’horloge', frame:'Cadre', accent_bar:'Barre d’accent (avec cadre)', scale:'Échelle', font_size:'Taille de l’heure', font:'Police (famille CSS)', font_url:'URL d’une police web'};
 const CLOCK_DEFAULTS = {color:'cyan', clock:true, frame:false, accent_bar:true, scale:1};
-class NClockEditor extends HTMLElement {
-  setConfig(c){ this._config = Object.assign({}, c); if(JSON.stringify(this._config) !== this._last) this._render(); }
-  set hass(h){ this._hass = h; if(this._form) this._form.hass = h; }
-  _render(){
-    if(!this._form){
-      this._form = document.createElement('ha-form');
-      this._form.schema = CLOCK_SCHEMA;
-      this._form.computeLabel = s => CLOCK_LABELS[s.name] || s.name;
-      this._form.addEventListener('value-changed', e => {
-        e.stopPropagation();
-        const v = e.detail.value, c = Object.assign({}, this._config);
-        Object.keys(CLOCK_LABELS).forEach(k => { const x = v[k];
-          if(x === undefined || x === null || x === '' || CLOCK_DEFAULTS[k] === x) delete c[k]; else c[k] = x; });
-        this._config = c; this._last = JSON.stringify(c);
-        this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true}));
-      });
-      this.appendChild(this._form);
-    }
-    this._form.hass = this._hass;
-    this._form.data = Object.assign({}, CLOCK_DEFAULTS, this._config);
-    this._last = JSON.stringify(this._config);
-  }
-}
+class NClockEditor extends NeonAppEditor {}
+NClockEditor.S = {schema: CLOCK_SCHEMA, labels: CLOCK_LABELS, dflt: CLOCK_DEFAULTS, truedef: []};
 if(!customElements.get('neonart-clock-editor')) customElements.define('neonart-clock-editor', NClockEditor);
 window.customCards=window.customCards||[];
 if(!customElements.get('neonart-clock')){ customElements.define('neonart-clock',NClock); window.customCards.push({type:'neonart-clock',name:'neonart-clock',description:'Bandeau titre + horloge'}); }
@@ -799,8 +784,7 @@ const DLG_CSS = `
 .st b{display:block;font-size:15px;color:var(--c,#fff)}
 .st span{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#6a86a3}
 `;
-class HestiaRoomCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); this._built = false; }
+class HestiaRoomCard extends NeonAppBase {
 
   static getStubConfig() { return {name: 'Pièce', icon: 'mdi:sofa', lights: [], covers: [], openings: [], alarm_sensors: []}; }
   static getConfigElement() { return document.createElement('neonart-room-card-editor'); }
@@ -819,30 +803,32 @@ class HestiaRoomCard extends HTMLElement {
       air.push(Object.assign({key: k}, base || {label: k.toUpperCase(), unit: '', icon: 'mdi:air-filter'}, o.name ? {label: o.name} : {},
         o.unit !== undefined ? {unit: o.unit} : {}, o.t ? {t: o.t} : {}, o.max ? {max: o.max} : {}, {entity: o.entity}));
     });
-    this._c = Object.assign({accent: 'cyan', image_height: 150}, config, {
+    super.setConfig(Object.assign({}, config, {
       lights: uniq(L), covers: uniq(C), air,
       openings: uniq([].concat(config.openings || [], config.window_sensors || []).map(ent)),
       alarms: uniq((config.alarm_sensors || []).map(ent))
-    });
+    }));
     this._tracked = [].concat(this._c.lights, this._c.covers, this._c.openings, this._c.alarms, air)
       .map(o => o.entity).concat([config.temp_sensor, config.humid_sensor, config.image_entity, config.alarm_panel].filter(Boolean));
-    this._built = false; this._objs = null; this._batMap = null; this.shadowRoot.innerHTML = '';
+    this._batMap = null;
     if (this._hass) this.hass = this._hass;
   }
 
+  /* construction unique ; mise à jour quand une entité suivie (ou une pile) change */
   set hass(h) {
     this._hass = h;
     if (!this._c) return;
-    if (!this._built) { this._build(); this._built = true; }
-    if (!this._batMap) this._resolveBatteries();
-    const objs = this._tracked.concat(this._batList || []).map(e => h.states[e]);
-    if (this._objs && objs.every((o, i) => o === this._objs[i])) return;
-    this._objs = objs;
-    this._update();
+    try {
+      if (!this._built) { this._build(); this._built = true; }
+      if (!this._batMap) this._resolveBatteries();
+      const objs = this._tracked.concat(this._batList || []).map(e => h.states[e]);
+      if (this._objs && objs.every((o, i) => o === this._objs[i])) return;
+      this._objs = objs;
+      this._update();
+    } catch (err) { this._fail(err); }
   }
-
   getCardSize() { return 4; }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
+  _css() { return CSS; }
 
   /* pile : explicite (battery: entity), désactivée (battery: false) ou auto-détectée sur le même appareil */
   _resolveBatteries() {
@@ -1018,24 +1004,16 @@ class HestiaRoomCard extends HTMLElement {
     const qb = (k, i, ic) => `<button class="qb" data-q${k}="${i}"><ha-icon icon="${ic}"></ha-icon><span></span></button>`;
     const quick = c.collapsible && ((c.quick_lights && c.lights.length) || (c.quick_covers && c.covers.length))
       ? `<div class="quick${c.quick_style === 'bar' ? ' bar' : ''}">${c.quick_lights ? c.lights.map((o, i) => qb('l', i, 'mdi:lightbulb-outline')).join('') : ''}${c.quick_covers ? c.covers.map((o, i) => qb('c', i, 'mdi:window-shutter')).join('') : ''}</div>` : '';
-    R.innerHTML = `<style>${FS(CSS)}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.image_height) || 150}px;--ip:${esc(c.image_position || '50% 50%')}">
+    R.innerHTML = `<style>${FS(this._css())}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.image_height) || 150}px;--ip:${esc(c.image_position || '50% 50%')}">
       <div class="hero${c.collapsible ? ' clk' : ''}" data-hero><div class="bg ${c.image ? 'on' : 'np'}" data-bg></div><div class="shade"></div>
         <div class="top"><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:home-outline')}"></ha-icon></div>
-          <div class="tx"><div class="ttl">${esc(c.name || '')}</div><div class="sub" data-sub></div></div>
+          <div class="tx"><div class="ttl">${esc(this._title())}</div><div class="sub" data-sub></div></div>
           <div class="al" data-al-top></div>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
         <div class="env" data-env></div></div>
       ${quick}<div class="body">${body}</div></ha-card>`;
 
     if (c.image) loadImg(this, c.image, u => { R.querySelector('[data-bg]').style.backgroundImage = `url("${String(u).replace(/"/g, '%22')}")`; });
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) {
-      let key = 'hrc:' + (c.name || ''), st = c.default_state !== 'expanded';
-      try { const v = localStorage.getItem(key); if (v !== null) st = v === '1'; } catch (e) {}
-      card.classList.toggle('col', st);
-      R.querySelector('[data-hero]').addEventListener('click', () => {
-        const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {}
-      });
-    }
+    if (c.collapsible) this._collapse(R.querySelector('ha-card'), R.querySelector('[data-hero]'));
     c.openings.forEach((o, i) => R.querySelector(`[data-op="${i}"]`).addEventListener('click', () => this._more(o.entity)));
     R.querySelector('[data-env]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._chart(p.dataset.k); } });
     c.air.forEach((o, i) => R.querySelector(`[data-aq="${i}"]`).addEventListener('click', e => { e.stopPropagation(); this._chart('air' + i); }));
@@ -1188,7 +1166,6 @@ const LABELS = {
   pm25:'PM2.5', pm10:'PM10', voc:'COV (indice VOC)', co2:'CO₂', hcho:'HCHO', entity:'Entité', type:'Type',
   battery:'Pile (auto-détectée si vide)', battery_low:'Seuil de pile faible'
 };
-const MAIN_KEYS = ['name','icon','subtitle','image','image_entity','accent','image_height','image_position','temp_sensor','humid_sensor','alarm_panel','battery_low','collapsible','default_state','quick_lights','quick_covers','quick_style'];
 const AIR_KEYS = ['pm25','pm10','voc','co2','hcho'];
 const MAIN = [
   {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
@@ -1233,9 +1210,7 @@ const clean = o => {
   return r;
 };
 const compact = o => { const k = Object.keys(o); return (k.length === 1 && k[0] === 'entity') ? o.entity : o; };
-const EDITOR_CSS = `
-.hx-up{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hx-up button{cursor:pointer;border:1px solid var(--primary-color);background:transparent;color:var(--primary-color);border-radius:8px;padding:8px 12px;font:inherit}.hx-up span{font-size:12px;color:var(--secondary-text-color)}
-.hx-ed{display:block}.hx-ed ha-form{display:block;margin-bottom:6px}
+const ROOM_ED_CSS = `
 .hx-sec{margin:16px 0 4px;padding:10px 12px;border:1px solid var(--divider-color,rgba(127,127,127,.3));border-radius:12px}
 .hx-hd{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:8px}.hx-hd span{flex:1}.hx-hd small{opacity:.6;font-weight:400}
 .hx-row{display:flex;align-items:flex-start;gap:6px;padding:8px 0;border-top:1px solid var(--divider-color,rgba(127,127,127,.2))}
@@ -1246,39 +1221,25 @@ const EDITOR_CSS = `
 .hx-add{margin-top:6px;width:100%}
 .hx-mig{padding:10px 12px;margin-bottom:10px;border-radius:12px;background:rgba(255,181,71,.14);border:1px solid rgba(255,181,71,.5);display:flex;align-items:center;gap:10px}.hx-mig span{flex:1}
 `;
-class HestiaRoomCardEditor extends HTMLElement {
-  setConfig(c) {
-    const same = JSON.stringify(c) === this._last;
-    this._config = c;
-    if (!same || !this._rendered) this._render();
+Object.assign(HestiaRoomCard, {DEF: {accent: 'cyan', image_height: 150}, KEY: 'hrc', ICON: 'mdi:home-outline', TITLE: ''});
+class HestiaRoomCardEditor extends NeonAppEditor {
+  /* qualité de l’air : section repliable « air », une entité par mesure (réglages fins conservés) */
+  _data() {
+    const d = super._data(), c = this._config; d.air = {};
+    Object.keys(c.air || {}).forEach(k => { const v = c.air[k]; d.air[k] = (v && typeof v === 'object') ? v.entity : v; });
+    return d;
   }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
+  _post(v, c) {
+    const prev = this._config.air || {}, out = {}, va = v.air || {};
+    Object.keys(prev).forEach(k => { if (AIR_KEYS.indexOf(k) < 0) out[k] = prev[k]; });
+    AIR_KEYS.forEach(k => { const e = va[k]; if (!e) return; const p = prev[k]; out[k] = (p && typeof p === 'object') ? Object.assign({}, p, {entity:e}) : e; });
+    if (Object.keys(out).length) c.air = out; else delete c.air;
+  }
   _items(key) { return (this._config[key] || []).map(x => typeof x === 'string' ? {entity:x} : Object.assign({}, x)); }
   _setItems(key, items, rerender) {
     const c = Object.assign({}, this._config);
     if (items.length) c[key] = items.map(compact); else delete c[key];
     this._fire(c); if (rerender) this._render();
-  }
-  _mainData() {
-    const c = this._config, d = {};
-    MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    if (d.accent === undefined) d.accent = 'cyan';
-    if (d.image_height === undefined) d.image_height = 150;
-    if (d.default_state === undefined) d.default_state = 'collapsed';
-    if (d.battery_low === undefined) d.battery_low = 20;
-    d.air = {};
-    Object.keys(c.air || {}).forEach(k => { const v = c.air[k]; d.air[k] = (v && typeof v === 'object') ? v.entity : v; });
-    return d;
-  }
-  _mainChanged(value) {
-    const c = Object.assign({}, this._config), prev = this._config.air || {}, out = {};
-    MAIN_KEYS.forEach(k => { const v = value[k]; if (v === undefined || v === null || v === '' || ((k === 'collapsible' || k === 'quick_lights' || k === 'quick_covers') && !v)) delete c[k]; else c[k] = v; });
-    Object.keys(prev).forEach(k => { if (AIR_KEYS.indexOf(k) < 0) out[k] = prev[k]; });
-    const va = value.air || {};
-    AIR_KEYS.forEach(k => { const e = va[k]; if (!e) return; const p = prev[k]; out[k] = (p && typeof p === 'object') ? Object.assign({}, p, {entity:e}) : e; });
-    if (Object.keys(out).length) c.air = out; else delete c.air;
-    this._fire(c);
   }
   _migrate() {
     const c = Object.assign({}, this._config), L = this._items('lights'), C = this._items('covers'), O = this._items('openings');
@@ -1291,7 +1252,7 @@ class HestiaRoomCardEditor extends HTMLElement {
     this._config = c;
     this._setItems('lights', L); this._setItems('covers', C); this._setItems('openings', O, true);
   }
-  _form(schema, data, onChange) {
+  _rowForm(schema, data, onChange) {
     const f = document.createElement('ha-form');
     f.hass = this._hass; f.data = data; f.schema = schema;
     f.computeLabel = s => LABELS[s.name] || s.name;
@@ -1306,20 +1267,16 @@ class HestiaRoomCardEditor extends HTMLElement {
   }
   _render() {
     if (!this._config) return;
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const c = this._config;
+    const root = this._root(ROOM_ED_CSS), c = this._config;
     if ((c.controls && c.controls.length) || (c.window_sensors && c.window_sensors.length)) {
       const m = document.createElement('div'); m.className = 'hx-mig';
       const s = document.createElement('span'); s.textContent = 'Clés OneLine détectées (controls / window_sensors) : les migrer vers les listes ci-dessous ?'; m.appendChild(s);
       m.appendChild(this._btn('Migrer', 'mdi:swap-horizontal', () => this._migrate())); root.appendChild(m);
     }
     const iImg = MAIN.findIndex(x => x.name === 'image');
-    const part = sc => { const ks = []; sc.forEach(x => x.type === 'grid' ? x.schema.forEach(y => ks.push(y.name)) : ks.push(x.name)); return v => { const d = Object.assign({}, this._mainData()); ks.forEach(k => { d[k] = v[k]; }); this._mainChanged(d); }; };
-    root.appendChild(this._form(MAIN.slice(0, iImg + 1), this._mainData(), part(MAIN.slice(0, iImg + 1))));
-    root.appendChild(uploadRow(this, 'Envoyer la photo de la pièce…', id => { this._mainChanged(Object.assign({}, this._mainData(), {image: id})); this._render(); }));
-    root.appendChild(this._form(MAIN.slice(iImg + 1), this._mainData(), part(MAIN.slice(iImg + 1))));
+    root.appendChild(this._form(MAIN.slice(0, iImg + 1)));
+    root.appendChild(this._upload('Envoyer la photo de la pièce…', 'image'));
+    root.appendChild(this._form(MAIN.slice(iImg + 1)));
     LISTS.forEach(L => {
       const items = this._items(L.key), sec = document.createElement('div'); sec.className = 'hx-sec';
       const hd = document.createElement('div'); hd.className = 'hx-hd';
@@ -1328,7 +1285,7 @@ class HestiaRoomCardEditor extends HTMLElement {
       const n = document.createElement('small'); n.textContent = items.length; hd.appendChild(n); sec.appendChild(hd);
       items.forEach((it, i) => {
         const row = document.createElement('div'); row.className = 'hx-row';
-        row.appendChild(this._form(rowSchema(L), it, v => { const a = this._items(L.key); a[i] = clean(v); this._setItems(L.key, a, false); }));
+        row.appendChild(this._rowForm(rowSchema(L), it, v => { const a = this._items(L.key); a[i] = clean(v); this._setItems(L.key, a, false); }));
         const ctl = document.createElement('div'); ctl.className = 'hx-ctl';
         const swap = d => { const a = this._items(L.key), j = i + d, x = a[i]; a[i] = a[j]; a[j] = x; this._setItems(L.key, a, true); };
         ctl.appendChild(this._btn('', 'mdi:chevron-up', () => swap(-1), i === 0));
@@ -1342,6 +1299,7 @@ class HestiaRoomCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
+HestiaRoomCardEditor.S = {schema: MAIN, labels: LABELS, dflt: {accent: 'cyan', image_height: 150, default_state: 'collapsed', battery_low: 20, quick_lights: false, quick_covers: false}, truedef: ['collapsible']};
 customElements.define('neonart-room-card', HestiaRoomCard);
 customElements.define('neonart-room-card-editor', HestiaRoomCardEditor);
 window.customCards = window.customCards || [];

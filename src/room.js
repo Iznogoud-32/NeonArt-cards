@@ -206,8 +206,11 @@ const DLG_CSS = `
 .st span{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#6a86a3}
 `;
 
-class HestiaRoomCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); this._built = false; }
+const moreInfo = (el, entityId) => { if (entityId) el.dispatchEvent(new CustomEvent('hass-more-info', {bubbles: true, composed: true, detail: {entityId}})); };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* @include core/app-base.js */
+
+class HestiaRoomCard extends NeonAppBase {
 
   static getStubConfig() { return {name: 'Pièce', icon: 'mdi:sofa', lights: [], covers: [], openings: [], alarm_sensors: []}; }
   static getConfigElement() { return document.createElement('neonart-room-card-editor'); }
@@ -226,30 +229,32 @@ class HestiaRoomCard extends HTMLElement {
       air.push(Object.assign({key: k}, base || {label: k.toUpperCase(), unit: '', icon: 'mdi:air-filter'}, o.name ? {label: o.name} : {},
         o.unit !== undefined ? {unit: o.unit} : {}, o.t ? {t: o.t} : {}, o.max ? {max: o.max} : {}, {entity: o.entity}));
     });
-    this._c = Object.assign({accent: 'cyan', image_height: 150}, config, {
+    super.setConfig(Object.assign({}, config, {
       lights: uniq(L), covers: uniq(C), air,
       openings: uniq([].concat(config.openings || [], config.window_sensors || []).map(ent)),
       alarms: uniq((config.alarm_sensors || []).map(ent))
-    });
+    }));
     this._tracked = [].concat(this._c.lights, this._c.covers, this._c.openings, this._c.alarms, air)
       .map(o => o.entity).concat([config.temp_sensor, config.humid_sensor, config.image_entity, config.alarm_panel].filter(Boolean));
-    this._built = false; this._objs = null; this._batMap = null; this.shadowRoot.innerHTML = '';
+    this._batMap = null;
     if (this._hass) this.hass = this._hass;
   }
 
+  /* construction unique ; mise à jour quand une entité suivie (ou une pile) change */
   set hass(h) {
     this._hass = h;
     if (!this._c) return;
-    if (!this._built) { this._build(); this._built = true; }
-    if (!this._batMap) this._resolveBatteries();
-    const objs = this._tracked.concat(this._batList || []).map(e => h.states[e]);
-    if (this._objs && objs.every((o, i) => o === this._objs[i])) return;
-    this._objs = objs;
-    this._update();
+    try {
+      if (!this._built) { this._build(); this._built = true; }
+      if (!this._batMap) this._resolveBatteries();
+      const objs = this._tracked.concat(this._batList || []).map(e => h.states[e]);
+      if (this._objs && objs.every((o, i) => o === this._objs[i])) return;
+      this._objs = objs;
+      this._update();
+    } catch (err) { this._fail(err); }
   }
-
   getCardSize() { return 4; }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
+  _css() { return CSS; }
 
   /* pile : explicite (battery: entity), désactivée (battery: false) ou auto-détectée sur le même appareil */
   _resolveBatteries() {
@@ -425,24 +430,16 @@ class HestiaRoomCard extends HTMLElement {
     const qb = (k, i, ic) => `<button class="qb" data-q${k}="${i}"><ha-icon icon="${ic}"></ha-icon><span></span></button>`;
     const quick = c.collapsible && ((c.quick_lights && c.lights.length) || (c.quick_covers && c.covers.length))
       ? `<div class="quick${c.quick_style === 'bar' ? ' bar' : ''}">${c.quick_lights ? c.lights.map((o, i) => qb('l', i, 'mdi:lightbulb-outline')).join('') : ''}${c.quick_covers ? c.covers.map((o, i) => qb('c', i, 'mdi:window-shutter')).join('') : ''}</div>` : '';
-    R.innerHTML = `<style>${FS(CSS)}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.image_height) || 150}px;--ip:${esc(c.image_position || '50% 50%')}">
+    R.innerHTML = `<style>${FS(this._css())}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.image_height) || 150}px;--ip:${esc(c.image_position || '50% 50%')}">
       <div class="hero${c.collapsible ? ' clk' : ''}" data-hero><div class="bg ${c.image ? 'on' : 'np'}" data-bg></div><div class="shade"></div>
         <div class="top"><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:home-outline')}"></ha-icon></div>
-          <div class="tx"><div class="ttl">${esc(c.name || '')}</div><div class="sub" data-sub></div></div>
+          <div class="tx"><div class="ttl">${esc(this._title())}</div><div class="sub" data-sub></div></div>
           <div class="al" data-al-top></div>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
         <div class="env" data-env></div></div>
       ${quick}<div class="body">${body}</div></ha-card>`;
 
     if (c.image) loadImg(this, c.image, u => { R.querySelector('[data-bg]').style.backgroundImage = `url("${String(u).replace(/"/g, '%22')}")`; });
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) {
-      let key = 'hrc:' + (c.name || ''), st = c.default_state !== 'expanded';
-      try { const v = localStorage.getItem(key); if (v !== null) st = v === '1'; } catch (e) {}
-      card.classList.toggle('col', st);
-      R.querySelector('[data-hero]').addEventListener('click', () => {
-        const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {}
-      });
-    }
+    if (c.collapsible) this._collapse(R.querySelector('ha-card'), R.querySelector('[data-hero]'));
     c.openings.forEach((o, i) => R.querySelector(`[data-op="${i}"]`).addEventListener('click', () => this._more(o.entity)));
     R.querySelector('[data-env]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._chart(p.dataset.k); } });
     c.air.forEach((o, i) => R.querySelector(`[data-aq="${i}"]`).addEventListener('click', e => { e.stopPropagation(); this._chart('air' + i); }));
@@ -597,9 +594,7 @@ const LABELS = {
   pm25:'PM2.5', pm10:'PM10', voc:'COV (indice VOC)', co2:'CO₂', hcho:'HCHO', entity:'Entité', type:'Type',
   battery:'Pile (auto-détectée si vide)', battery_low:'Seuil de pile faible'
 };
-const MAIN_KEYS = ['name','icon','subtitle','image','image_entity','accent','image_height','image_position','temp_sensor','humid_sensor','alarm_panel','battery_low','collapsible','default_state','quick_lights','quick_covers','quick_style'];
 const AIR_KEYS = ['pm25','pm10','voc','co2','hcho'];
-const TXT = {text:{}};
 const MAIN = [
   {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
   {name:'subtitle', selector:TXT},
@@ -643,9 +638,9 @@ const clean = o => {
   return r;
 };
 const compact = o => { const k = Object.keys(o); return (k.length === 1 && k[0] === 'entity') ? o.entity : o; };
-const EDITOR_CSS = `
-.hx-up{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hx-up button{cursor:pointer;border:1px solid var(--primary-color);background:transparent;color:var(--primary-color);border-radius:8px;padding:8px 12px;font:inherit}.hx-up span{font-size:12px;color:var(--secondary-text-color)}
-.hx-ed{display:block}.hx-ed ha-form{display:block;margin-bottom:6px}
+const EDITOR_CSS = `.hx-up{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hx-up button{cursor:pointer;border:1px solid var(--primary-color);background:transparent;color:var(--primary-color);border-radius:8px;padding:8px 12px;font:inherit}.hx-up span{font-size:12px;color:var(--secondary-text-color)}.hx-ed{display:block}.hx-ed ha-form{display:block;margin-bottom:6px}`;
+/* règles propres à l’éditeur de pièce (listes d’entités) */
+const ROOM_ED_CSS = `
 .hx-sec{margin:16px 0 4px;padding:10px 12px;border:1px solid var(--divider-color,rgba(127,127,127,.3));border-radius:12px}
 .hx-hd{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:8px}.hx-hd span{flex:1}.hx-hd small{opacity:.6;font-weight:400}
 .hx-row{display:flex;align-items:flex-start;gap:6px;padding:8px 0;border-top:1px solid var(--divider-color,rgba(127,127,127,.2))}
@@ -673,39 +668,26 @@ const uploadRow = (ed, label, onDone) => {
   });
   w.append(b, i, s); return w;
 };
-class HestiaRoomCardEditor extends HTMLElement {
-  setConfig(c) {
-    const same = JSON.stringify(c) === this._last;
-    this._config = c;
-    if (!same || !this._rendered) this._render();
+Object.assign(HestiaRoomCard, {DEF: {accent: 'cyan', image_height: 150}, KEY: 'hrc', ICON: 'mdi:home-outline', TITLE: ''});
+
+class HestiaRoomCardEditor extends NeonAppEditor {
+  /* qualité de l’air : section repliable « air », une entité par mesure (réglages fins conservés) */
+  _data() {
+    const d = super._data(), c = this._config; d.air = {};
+    Object.keys(c.air || {}).forEach(k => { const v = c.air[k]; d.air[k] = (v && typeof v === 'object') ? v.entity : v; });
+    return d;
   }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
+  _post(v, c) {
+    const prev = this._config.air || {}, out = {}, va = v.air || {};
+    Object.keys(prev).forEach(k => { if (AIR_KEYS.indexOf(k) < 0) out[k] = prev[k]; });
+    AIR_KEYS.forEach(k => { const e = va[k]; if (!e) return; const p = prev[k]; out[k] = (p && typeof p === 'object') ? Object.assign({}, p, {entity:e}) : e; });
+    if (Object.keys(out).length) c.air = out; else delete c.air;
+  }
   _items(key) { return (this._config[key] || []).map(x => typeof x === 'string' ? {entity:x} : Object.assign({}, x)); }
   _setItems(key, items, rerender) {
     const c = Object.assign({}, this._config);
     if (items.length) c[key] = items.map(compact); else delete c[key];
     this._fire(c); if (rerender) this._render();
-  }
-  _mainData() {
-    const c = this._config, d = {};
-    MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    if (d.accent === undefined) d.accent = 'cyan';
-    if (d.image_height === undefined) d.image_height = 150;
-    if (d.default_state === undefined) d.default_state = 'collapsed';
-    if (d.battery_low === undefined) d.battery_low = 20;
-    d.air = {};
-    Object.keys(c.air || {}).forEach(k => { const v = c.air[k]; d.air[k] = (v && typeof v === 'object') ? v.entity : v; });
-    return d;
-  }
-  _mainChanged(value) {
-    const c = Object.assign({}, this._config), prev = this._config.air || {}, out = {};
-    MAIN_KEYS.forEach(k => { const v = value[k]; if (v === undefined || v === null || v === '' || ((k === 'collapsible' || k === 'quick_lights' || k === 'quick_covers') && !v)) delete c[k]; else c[k] = v; });
-    Object.keys(prev).forEach(k => { if (AIR_KEYS.indexOf(k) < 0) out[k] = prev[k]; });
-    const va = value.air || {};
-    AIR_KEYS.forEach(k => { const e = va[k]; if (!e) return; const p = prev[k]; out[k] = (p && typeof p === 'object') ? Object.assign({}, p, {entity:e}) : e; });
-    if (Object.keys(out).length) c.air = out; else delete c.air;
-    this._fire(c);
   }
   _migrate() {
     const c = Object.assign({}, this._config), L = this._items('lights'), C = this._items('covers'), O = this._items('openings');
@@ -718,7 +700,7 @@ class HestiaRoomCardEditor extends HTMLElement {
     this._config = c;
     this._setItems('lights', L); this._setItems('covers', C); this._setItems('openings', O, true);
   }
-  _form(schema, data, onChange) {
+  _rowForm(schema, data, onChange) {
     const f = document.createElement('ha-form');
     f.hass = this._hass; f.data = data; f.schema = schema;
     f.computeLabel = s => LABELS[s.name] || s.name;
@@ -733,20 +715,16 @@ class HestiaRoomCardEditor extends HTMLElement {
   }
   _render() {
     if (!this._config) return;
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const c = this._config;
+    const root = this._root(ROOM_ED_CSS), c = this._config;
     if ((c.controls && c.controls.length) || (c.window_sensors && c.window_sensors.length)) {
       const m = document.createElement('div'); m.className = 'hx-mig';
       const s = document.createElement('span'); s.textContent = 'Clés OneLine détectées (controls / window_sensors) : les migrer vers les listes ci-dessous ?'; m.appendChild(s);
       m.appendChild(this._btn('Migrer', 'mdi:swap-horizontal', () => this._migrate())); root.appendChild(m);
     }
     const iImg = MAIN.findIndex(x => x.name === 'image');
-    const part = sc => { const ks = []; sc.forEach(x => x.type === 'grid' ? x.schema.forEach(y => ks.push(y.name)) : ks.push(x.name)); return v => { const d = Object.assign({}, this._mainData()); ks.forEach(k => { d[k] = v[k]; }); this._mainChanged(d); }; };
-    root.appendChild(this._form(MAIN.slice(0, iImg + 1), this._mainData(), part(MAIN.slice(0, iImg + 1))));
-    root.appendChild(uploadRow(this, 'Envoyer la photo de la pièce…', id => { this._mainChanged(Object.assign({}, this._mainData(), {image: id})); this._render(); }));
-    root.appendChild(this._form(MAIN.slice(iImg + 1), this._mainData(), part(MAIN.slice(iImg + 1))));
+    root.appendChild(this._form(MAIN.slice(0, iImg + 1)));
+    root.appendChild(this._upload('Envoyer la photo de la pièce…', 'image'));
+    root.appendChild(this._form(MAIN.slice(iImg + 1)));
     LISTS.forEach(L => {
       const items = this._items(L.key), sec = document.createElement('div'); sec.className = 'hx-sec';
       const hd = document.createElement('div'); hd.className = 'hx-hd';
@@ -755,7 +733,7 @@ class HestiaRoomCardEditor extends HTMLElement {
       const n = document.createElement('small'); n.textContent = items.length; hd.appendChild(n); sec.appendChild(hd);
       items.forEach((it, i) => {
         const row = document.createElement('div'); row.className = 'hx-row';
-        row.appendChild(this._form(rowSchema(L), it, v => { const a = this._items(L.key); a[i] = clean(v); this._setItems(L.key, a, false); }));
+        row.appendChild(this._rowForm(rowSchema(L), it, v => { const a = this._items(L.key); a[i] = clean(v); this._setItems(L.key, a, false); }));
         const ctl = document.createElement('div'); ctl.className = 'hx-ctl';
         const swap = d => { const a = this._items(L.key), j = i + d, x = a[i]; a[i] = a[j]; a[j] = x; this._setItems(L.key, a, true); };
         ctl.appendChild(this._btn('', 'mdi:chevron-up', () => swap(-1), i === 0));
@@ -770,6 +748,7 @@ class HestiaRoomCardEditor extends HTMLElement {
   }
 }
 
+HestiaRoomCardEditor.S = {schema: MAIN, labels: LABELS, dflt: {accent: 'cyan', image_height: 150, default_state: 'collapsed', battery_low: 20, quick_lights: false, quick_covers: false}, truedef: ['collapsible']};
 customElements.define('neonart-room-card', HestiaRoomCard);
 customElements.define('neonart-room-card-editor', HestiaRoomCardEditor);
 window.customCards = window.customCards || [];
