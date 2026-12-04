@@ -672,7 +672,51 @@ class NClock extends A {
     if(d) d.textContent=n.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'long',year:'numeric'}); }
   disconnectedCallback(){ if(this._iv){ clearInterval(this._iv); this._iv=null; } }
   _update(){}
+  static getConfigElement(){ return document.createElement('neonart-clock-editor'); }
+  static getStubConfig(){ return {brand:'MAISON', subtitle:'Tableau de bord', tag:'HESTIA', color:'cyan', frame:true}; }
 }
+const CLOCK_SCHEMA = [
+  {name:'brand', selector:{text:{}}},
+  {name:'subtitle', selector:{text:{}}},
+  {type:'grid', name:'', schema:[
+    {name:'tag', selector:{text:{}}},
+    {name:'color', selector:{select:{mode:'dropdown', options:[['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']].map(([value,label])=>({value,label}))}}}]},
+  {type:'grid', name:'', schema:[
+    {name:'clock', selector:{boolean:{}}},
+    {name:'frame', selector:{boolean:{}}},
+    {name:'accent_bar', selector:{boolean:{}}}]},
+  {type:'grid', name:'', schema:[
+    {name:'scale', selector:{number:{min:0.5, max:2.5, step:0.05, mode:'box'}}},
+    {name:'font_size', selector:{number:{min:8, max:60, step:1, mode:'box', unit_of_measurement:'px'}}}]},
+  {name:'font', selector:{text:{}}},
+  {name:'font_url', selector:{text:{}}}
+];
+const CLOCK_LABELS = {brand:'Titre', subtitle:'Sous-titre', tag:'Étiquette', color:'Couleur d’accent', clock:'Afficher l’horloge', frame:'Cadre', accent_bar:'Barre d’accent (avec cadre)', scale:'Échelle', font_size:'Taille de l’heure', font:'Police (famille CSS)', font_url:'URL d’une police web'};
+const CLOCK_DEFAULTS = {color:'cyan', clock:true, frame:false, accent_bar:true, scale:1};
+class NClockEditor extends HTMLElement {
+  setConfig(c){ this._config = Object.assign({}, c); if(JSON.stringify(this._config) !== this._last) this._render(); }
+  set hass(h){ this._hass = h; if(this._form) this._form.hass = h; }
+  _render(){
+    if(!this._form){
+      this._form = document.createElement('ha-form');
+      this._form.schema = CLOCK_SCHEMA;
+      this._form.computeLabel = s => CLOCK_LABELS[s.name] || s.name;
+      this._form.addEventListener('value-changed', e => {
+        e.stopPropagation();
+        const v = e.detail.value, c = Object.assign({}, this._config);
+        Object.keys(CLOCK_LABELS).forEach(k => { const x = v[k];
+          if(x === undefined || x === null || x === '' || CLOCK_DEFAULTS[k] === x) delete c[k]; else c[k] = x; });
+        this._config = c; this._last = JSON.stringify(c);
+        this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true}));
+      });
+      this.appendChild(this._form);
+    }
+    this._form.hass = this._hass;
+    this._form.data = Object.assign({}, CLOCK_DEFAULTS, this._config);
+    this._last = JSON.stringify(this._config);
+  }
+}
+if(!customElements.get('neonart-clock-editor')) customElements.define('neonart-clock-editor', NClockEditor);
 class NTile extends A {
   pvDefault(){ return 23; }
   _render(){ const c=this._config;
