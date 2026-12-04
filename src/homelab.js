@@ -330,38 +330,24 @@ const ACT = {
   stop:     {icon:'mdi:stop',          c:P.red,     label:'Arrêter (forcé)'}
 };
 
-class HestiaHomelabCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); this._nr = {}; }
+/* @include core/app-base.js */
+
+class HestiaHomelabCard extends NeonAppBase {
+  constructor() { super(); this._nr = {}; }
   static getStubConfig() { return {name: 'Homelab'}; }
   static getConfigElement() { return document.createElement('neonart-homelab-card-editor'); }
-
-  setConfig(config) {
-    if (!config) throw new Error('Configuration manquante');
-    this._c = Object.assign({accent: 'cyan', collapsible: true, show_guests: true, show_node_actions: true, confirm_actions: true}, config);
-    this._built = false; this._objs = null; this._dk = ''; this.shadowRoot.innerHTML = '';
-  }
+  _discover(h, c) { return (this._dsc = discover(h, c.node)); }
+  /* débits réseau amorcés depuis l’historique, durées rafraîchies chaque minute */
   set hass(h) {
-    this._hass = h;
-    if (!this._c) return;
-    try {
-      const dsc = discover(h, this._c.node), key = JSON.stringify([dsc.node && dsc.node.did, dsc.guests.map(g => g.did), dsc.storages.map(g => g.did)]);
-      this._dsc = dsc;
-      if (!this._built || key !== this._dk) { this._dk = key; this._build(); this._built = true; this._objs = null; }
-      this._seed();
-      if (!this._upT) this._upT = setInterval(() => { try { if (this._built) this._update(); } catch (e) {} }, 60000);
-      const st = h.states || {}, ids = this._ids();
-      const objs = ids.map(i => st[i]);
-      if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
-      this._objs = objs; this._update();
-    } catch (err) {
-      console.error('neonart-homelab-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-homelab-card : ' + esc(err && err.message || err) + '</ha-card>';
-      this._built = false;
-    }
+    super.hass = h;
+    if (!this._built) return;
+    this._seed();
+    if (!this._upT) this._upT = setInterval(() => { try { if (this._built) this._update(); } catch (e) {} }, 60000);
   }
-  disconnectedCallback() { clearInterval(this._imgT); clearInterval(this._upT); this._upT = null; }
+  disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._upT); this._upT = null; }
   getCardSize() { return 4 + ((this._dsc && this._dsc.guests.length) || 4) * 2; }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
+  _css() { return CSS + CSS2; }
+  _title() { return this._c.name || 'Homelab'; }
 
   _ids() {
     const d = this._dsc, a = [], c = this._c;
@@ -406,25 +392,19 @@ class HestiaHomelabCard extends HTMLElement {
 
   _build() {
     const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${FS(CSS + CSS2)}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.hero_height) || 130}px">
+    R.innerHTML = `<style>${FS(this._css())}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.hero_height) || 130}px">
       <div class="hero${c.collapsible ? ' clk' : ''}" data-hero><div class="bg np"></div><div class="shade"></div>
         <div class="top"><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:server')}"></ha-icon></div>
-          <div class="tx"><div class="ttl">${esc(c.name || 'Homelab')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
+          <div class="tx"><div class="ttl">${esc(this._title())}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
       </div>
       <div class="body">${c.product_image ? `<div class="prod${c.photo_bg === 'dark' ? ' dk' : ''}" style="--ph:${Number(c.product_height) || 140}px"><img data-prod alt=""></div>` : ''}
         <div class="env" data-env></div><div class="sect">Hôte</div><div class="nodep" data-node></div>
         ${c.show_guests !== false ? `<div class="sect list">Machines virtuelles &amp; conteneurs</div><div class="gl list" data-guests></div>` : ''}</div></ha-card>`;
     if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) {
-      const key = 'hhc:' + (c.name || 'homelab'); let cl = c.default_state !== 'expanded';
-      try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-      card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
-      R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
-    }
+    if (c.collapsible) this._collapse(R.querySelector('ha-card'), R.querySelector('[data-hero]'));
     R.querySelector('[data-env]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._pill(p.dataset.k); } });
     R.querySelector('[data-st]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._pill(p.dataset.k); } });
-    R.addEventListener('click', e => {
+    if (!this._lis) this._lis = true, R.addEventListener('click', e => {
       const sn = e.target.closest && e.target.closest('[data-sn]'); if (sn) { this._snHist(sn.dataset.sn); return; }
       const m = e.target.closest && e.target.closest('[data-h]');
       if (m && !e.target.closest('[data-act]')) { const [w, k] = m.dataset.h.split('|'); this._hist(w, k); return; }
@@ -593,9 +573,6 @@ class HestiaHomelabCard extends HTMLElement {
 }
 
 /* ---------- éditeur visuel ---------- */
-const TXT = {text:{}};
-const SEL = arr => ({select:{mode:'dropdown', options:arr.map(a => ({value:a[0], label:a[1]}))}});
-const MAIN_KEYS = ['name','icon','subtitle','accent','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','node','show_node_actions','show_backup','show_storages','temp_entity','sensors','net_rx','net_tx','show_guests','hide_stopped','sort','stop_mode','confirm_actions'];
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', product_image:'Photo du serveur (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', node:'Nom du nœud Proxmox (auto si vide)', show_node_actions:'Boutons redémarrer / arrêter l’hôte', show_backup:'Afficher les sauvegardes', show_storages:'Afficher les stockages',
@@ -647,52 +624,29 @@ const uploadRow = (ed, label, onDone) => {
   });
   w.append(b, i, s); return w;
 };
-class HestiaHomelabCardEditor extends HTMLElement {
-  setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
+class HestiaHomelabCardEditor extends NeonAppEditor {
+  /* machines : masquage (liste) et renommage (section repliable « guests », clés g<vmid>) */
   _data() {
-    const c = this._config, d = {};
-    MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    Object.keys(DFLT).forEach(k => { if (d[k] === undefined) d[k] = DFLT[k]; });
-    TRUEDEF.forEach(k => { if (d[k] === undefined) d[k] = true; });
+    const d = super._data(), c = this._config;
     d.hidden_guests = (c.hidden_guests || []).map(String);
     d.guests = {}; Object.keys(c.guests || {}).forEach(k => { d.guests['g' + k] = (c.guests[k] || {}).name || ''; });
     return d;
   }
-  _changed(v) {
-    const c = Object.assign({}, this._config);
-    MAIN_KEYS.forEach(k => {
-      const x = v[k];
-      if (x === undefined || x === null || x === '' || (Array.isArray(x) && !x.length) || (k === 'hide_stopped' && !x) || (TRUEDEF.indexOf(k) >= 0 && x) || (k in DFLT && x === DFLT[k])) delete c[k]; else c[k] = x;
-    });
+  _post(v, c) {
+    if (!v.hide_stopped) delete c.hide_stopped;
     if (v.hidden_guests && v.hidden_guests.length) c.hidden_guests = v.hidden_guests; else delete c.hidden_guests;
     const g = {}; Object.keys(v.guests || {}).forEach(k => { const t = String(v.guests[k] || '').trim(); if (t) g[k.replace(/^g/, '')] = {name: t}; });
     if (Object.keys(g).length) c.guests = g; else delete c.guests;
-    this._fire(c);
   }
-  _render() {
-    if (!this._config) return;
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const dsc = this._hass ? discover(this._hass, this._config.node) : {guests: [], storages: []};
+  /* schéma complété par les machines découvertes */
+  _spec() {
+    const dsc = this._hass && this._config ? discover(this._hass, this._config.node) : {guests: []};
     const opts = dsc.guests.map(g => ({value: String(g.vmid), label: g.vmid + ' · ' + g.name}));
-    const mk = schema => {
-      const f = document.createElement('ha-form');
-      f.hass = this._hass; f.data = this._data(); f.schema = schema;
-      f.computeLabel = s => LABELS[s.name] || (/^g\d+$/.test(s.name) ? 'Nom de la machine ' + s.name.slice(1) : s.name);
-      f.addEventListener('value-changed', e => { e.stopPropagation(); this._changed(Object.assign(this._data(), e.detail.value)); });
-      return f;
-    };
-    const extra = [];
+    const extra = [], labels = Object.assign({}, LABELS);
     if (opts.length) extra.push({name:'hidden_guests', selector:{select:{multiple:true, mode:'list', options:opts}}});
-    const gn = dsc.guests.map(g => ({name:'g' + g.vmid, selector:TXT}));
+    const gn = dsc.guests.map(g => { labels['g' + g.vmid] = 'Nom de la machine ' + g.vmid; return {name:'g' + g.vmid, selector:TXT}; });
     if (gn.length) extra.push({type:'expandable', name:'guests', title:LABELS.guests, schema:gn});
-    root.appendChild(mk(MAIN));
-    root.appendChild(uploadRow(this, 'Envoyer la photo du serveur…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
-    root.appendChild(mk(MAIN2.concat(extra)));
-    this.appendChild(root);
+    return {schema: MAIN.concat(MAIN2, extra), labels, dflt: DFLT, truedef: TRUEDEF, upload: 'Envoyer la photo du serveur…'};
   }
 }
 customElements.define('neonart-homelab-card', HestiaHomelabCard);

@@ -106,16 +106,17 @@ const keysOf = sc => { const o = []; sc.forEach(x => x.type === 'grid' ? x.schem
 class NeonAppEditor extends HTMLElement {
   setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
   set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
+  _spec() { return this.constructor.S; }
   _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
   _data() {
-    const S = this.constructor.S, c = this._config, d = {};
+    const S = this._spec(), c = this._config, d = {};
     keysOf(S.schema).forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
     Object.keys(S.dflt).forEach(k => { if (d[k] === undefined) d[k] = S.dflt[k]; });
     S.truedef.forEach(k => { if (d[k] === undefined) d[k] = true; });
     return d;
   }
   _changed(v) {
-    const S = this.constructor.S, c = Object.assign({}, this._config), exp = S.schema.filter(x => x.type === 'expandable').map(x => x.name);
+    const S = this._spec(), c = Object.assign({}, this._config), exp = S.schema.filter(x => x.type === 'expandable').map(x => x.name);
     keysOf(S.schema).forEach(k => {
       const x = v[k];
       if (exp.indexOf(k) >= 0) return;
@@ -127,7 +128,7 @@ class NeonAppEditor extends HTMLElement {
   _post(v, c) {}
   _render() {
     if (!this._config) return;
-    const S = this.constructor.S;
+    const S = this._spec();
     this._rendered = true; this.innerHTML = '';
     const root = document.createElement('div'); root.className = 'hx-ed';
     const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
