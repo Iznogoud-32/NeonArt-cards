@@ -2,6 +2,13 @@
 
 Cartes Lovelace au style néon pour Home Assistant, conçues pour le tableau de bord **Hestia**. 36 cartes et un bandeau horloge, un seul fichier : `neonart-cards.js`.
 
+<p>
+<img src="https://raw.githubusercontent.com/Iznogoud-32/NeonArt-cards/main/images/room-card.svg" width="49%" alt="room-card">
+<img src="https://raw.githubusercontent.com/Iznogoud-32/NeonArt-cards/main/images/switch-card.svg" width="49%" alt="switch-card">
+<img src="https://raw.githubusercontent.com/Iznogoud-32/NeonArt-cards/main/images/homelab-card.svg" width="49%" alt="homelab-card">
+<img src="https://raw.githubusercontent.com/Iznogoud-32/NeonArt-cards/main/images/router-card.svg" width="49%" alt="router-card">
+</p>
+
 Toutes les cartes sont préfixées `neonart-` (par exemple `type: custom:neonart-room-card`).
 
 Chaque carte a un éditeur visuel en français, une palette néon commune (cyan, magenta, vert, ambre, violet, rouge, bleu, gris), un mode replié, une photo d'appareil facultative et des historiques au clic.
