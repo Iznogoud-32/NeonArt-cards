@@ -4020,6 +4020,9 @@ const UNA_CSS = `
 .okm{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:12px;font-size:12px;font-weight:600;color:${P.green};background:color-mix(in srgb,${P.green} 8%,transparent);border:1px solid color-mix(in srgb,${P.green} 25%,transparent)}
 .okm ha-icon{--mdc-icon-size:18px}
 .bdg{font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.06em;padding:2px 6px;border-radius:6px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);white-space:nowrap}
+.ur .ents{grid-column:2/4;display:flex;flex-wrap:wrap;gap:4px}
+.ur .en{font-size:10.5px;color:#c9d6e4;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid color-mix(in srgb,var(--c) 30%,transparent);cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ur .en:hover{background:color-mix(in srgb,var(--c) 16%,transparent);color:#fff}
 .col .ul,.col .ulh{display:none}
 `;
 const DEF_PLAT = ['matter','mqtt','sonoff','shelly','meross_lan','tuya_local','nest_protect','smlight'];
@@ -4071,6 +4074,7 @@ class NeonUnavailableCard extends NeonAppBase {
   }
   _title() { return this._c.name || 'Capteurs indisponibles'; }
   _click(e) {
+    if (e.target.closest && e.target.closest('[data-en]')) return false; /* entité : fiche de l’entité */
     const u = e.target.closest && e.target.closest('[data-d]');
     if (u && u.dataset.d) { history.pushState(null, '', '/config/devices/device/' + u.dataset.d); window.dispatchEvent(new CustomEvent('location-changed', {detail: {replace: false}})); return true; }
     return false;
@@ -4078,21 +4082,31 @@ class NeonUnavailableCard extends NeonAppBase {
   _pill(icon, label, val, color) {
     return `<span class="pill" style="--c:${color}"><ha-icon icon="${icon}"></ha-icon>${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b></span>`;
   }
+  /* entités indisponibles d’un appareil, nommées sans le nom de l’appareil */
+  _ents(x) {
+    const S = this._hass.states, dn = x.name.toLowerCase();
+    return x.ids.map(id => {
+      const s = S[id], fn = String((s && s.attributes && s.attributes.friendly_name) || id).replace(/\s+/g, ' ').trim();
+      const nm = fn.toLowerCase().indexOf(dn) === 0 && fn.length > dn.length ? fn.slice(dn.length).replace(/^[\s:·-]+/, '') : fn;
+      return {id, name: nm.charAt(0).toUpperCase() + nm.slice(1)};
+    }).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  }
   _update() {
     const R = this.shadowRoot, r = this._r, set = (el, html) => { if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; };
     const off = r.bad.filter(x => x.ids.length === x.n).length, part = r.bad.length - off, nEnt = r.bad.reduce((a, x) => a + x.ids.length, 0);
     set(R.querySelector('[data-st]'), `<span class="st2" style="--c:${r.bad.length ? (off ? P.red : P.amber) : P.green}">${r.bad.length ? r.bad.length + ' appareil' + (r.bad.length > 1 ? 's' : '') : 'Tout en ligne'}</span>`);
-    let env = this._pill('mdi:devices', 'Surveillés', r.total, P.blue);
+    let env = this._pill('mdi:devices', 'Appareils suivis', r.total, P.blue);
     env += this._pill('mdi:lan-disconnect', 'Hors ligne', off, off ? P.red : P.green);
     if (part) env += this._pill('mdi:alert-outline', 'Partiels', part, P.amber);
-    env += this._pill('mdi:shape-outline', 'Entités', nEnt, nEnt ? P.amber : P.green);
+    env += this._pill('mdi:shape-outline', 'Entités en panne', nEnt, nEnt ? P.amber : P.green);
     let html = `<div class="env">${env}</div>`;
     if (!r.bad.length) html += `<div class="okm ulh"><ha-icon icon="mdi:check-circle-outline"></ha-icon>Tous les capteurs domotiques répondent</div>`;
     else html += `<div class="sect ulh">Indisponibles</div><div class="ul">` + r.bad.map(x => {
       const full = x.ids.length === x.n, cc = full ? P.red : P.amber;
       return `<div class="ur" style="--c:${cc}" data-d="${esc(x.did)}" data-e="${esc(x.ids[0])}" title="${esc(x.ids.join('\n'))}"><ha-icon icon="${full ? 'mdi:lan-disconnect' : 'mdi:alert-outline'}"></ha-icon>
         <div class="n"><b>${esc(x.name)}</b><small>${esc([PLAT_NAMES[x.platform] || x.platform, x.model].filter(Boolean).join(' · '))}</small></div>
-        <div class="r"><span class="bdg" style="--c:${cc}">${full ? 'Hors ligne' : x.ids.length + ' / ' + x.n}</span><em>${esc(ago(x.since))}</em></div></div>`;
+        <div class="r"><span class="bdg" style="--c:${cc}">${full ? 'Hors ligne' : x.ids.length + ' / ' + x.n}</span><em>${esc(ago(x.since))}</em></div>
+        <div class="ents">${this._ents(x).map(o => `<span class="en" data-en data-e="${esc(o.id)}" title="${esc(o.id)}">${esc(o.name)}</span>`).join('')}</div></div>`;
     }).join('') + `</div>`;
     set(R.querySelector('[data-main]'), html);
   }

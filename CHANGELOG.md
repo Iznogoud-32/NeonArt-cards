@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.0.2 — 2026-12-04
+- Indisponibles : la liste dépliée détaille, sous chaque appareil, les entités indisponibles (clic = fiche de l’entité ; clic sur l’appareil = page de l’appareil). Pastilles renommées « Appareils suivis » et « Entités en panne ».
 - Homelab : nouvelle option `node_name` (« Nom affiché de l’hôte ») pour renommer le nœud Proxmox à l’écran. L’option `node` reste le choix du nœud à suivre ; son libellé dans l’éditeur le précise désormais.
 
 ## 1.0.1 — 2026-12-04
