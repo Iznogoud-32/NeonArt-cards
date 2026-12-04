@@ -120,15 +120,47 @@ const scanUna = (hass, c) => {
   return {total: all.length, plat, bad: all.filter(x => x.ids.length).sort((a, b) => (b.ids.length === b.n) - (a.ids.length === a.n) || a.name.localeCompare(b.name, 'fr'))};
 };
 
-class NeonUnavailableCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); }
+/* image : chemin /local/…, URL, ou média Home Assistant (media-source://…, URL signée renouvelée) */
+const loadImg = (card, v, cb) => {
+  if (!v) return;
+  if (!/^media-source:\/\//.test(v)) { cb(v); return; }
+  v = v.replace(/^(media-source:\/\/[^/]+\/[^/]+)\/{2,}/, '$1/');
+  card._imgU = card._imgU || {};
+  if (card._imgU[v]) cb(card._imgU[v]);
+  const go = n => {
+    n = n || 0;
+    if (!card._hass || !card.isConnected) { if (n < 20) setTimeout(() => go(n + 1), 500); return; }
+    card._hass.callWS({type: 'media_source/resolve_media', media_content_id: v, expires: 86400}).then(r => { if (r && r.url) { card._imgU[v] = r.url; cb(r.url); } }).catch(() => { if (n < 5) setTimeout(() => go(n + 1), 3000); });
+  };
+  go(); clearInterval(card._imgT); card._imgT = setInterval(() => go(), 20 * 3600 * 1000);
+};
+const uploadRow = (ed, label, onDone) => {
+  const w = document.createElement('div'); w.className = 'hx-up';
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.style.display = 'none';
+  const s = document.createElement('span');
+  b.addEventListener('click', () => i.click());
+  i.addEventListener('change', async () => {
+    const f = i.files && i.files[0]; if (!f) return; s.textContent = 'Envoi…';
+    try {
+      const fd = new FormData(); fd.append('media_content_id', 'media-source://media_source/local/'); fd.append('file', f);
+      const r = await ed._hass.fetchWithAuth('/api/media_source/local_source/upload', {method: 'POST', body: fd});
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json(); s.textContent = '✓ ' + f.name; onDone(String(j.media_content_id).replace(/^(media-source:\/\/[^/]+\/[^/]+)\/{2,}/, '$1/'));
+    } catch (e) { s.textContent = 'Échec de l’envoi (' + (e.message || e) + ')'; }
+  });
+  w.append(b, i, s); return w;
+};
+/* @include core/app-base.js */
+
+class NeonUnavailableCard extends NeonAppBase {
   static getStubConfig() { return {name: 'Capteurs indisponibles'}; }
   static getConfigElement() { return document.createElement('neonart-unavailable-card-editor'); }
-  setConfig(config) {
-    if (!config) throw new Error('Configuration manquante');
-    this._c = Object.assign({accent: 'magenta', collapsible: true, include_diagnostic: true}, config);
-    this._built = false; this._k = ''; this.shadowRoot.innerHTML = '';
-  }
+  getCardSize() { return 3; }
+  _discover(h, c) { return scanUna(h, c); }
+  _css() { return CSS + CSS2 + SLZB_CSS + UNA_CSS; }
+  setConfig(config) { super.setConfig(config); this._k = ''; }
+  /* pas de reconstruction : la liste est recalculée au plus une fois par minute ou à chaque changement */
   set hass(h) {
     this._hass = h;
     if (!this._c) return;
@@ -137,32 +169,13 @@ class NeonUnavailableCard extends HTMLElement {
       const r = scanUna(h, this._c), k = JSON.stringify(r) + '|' + Math.floor(Date.now() / 60000);
       if (k === this._k) return;
       this._k = k; this._r = r; this._update();
-    } catch (err) {
-      console.error('neonart-unavailable-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-unavailable-card : ' + esc(err && err.message || err) + '</ha-card>';
-      this._built = false;
-    }
+    } catch (err) { this._fail(err); }
   }
-  getCardSize() { return 3; }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
-  _build() {
-    const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${FS(CSS + CSS2 + SLZB_CSS + UNA_CSS)}</style><ha-card style="--acc:${col(c.accent)}">
-      <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:lan-disconnect')}"></ha-icon></div>
-        <div class="tx"><div class="ttl">${esc(c.name || 'Capteurs indisponibles')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
-      <div class="body cp"><div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) {
-      const key = 'nuna:' + (c.name || 'una'); let cl = c.default_state !== 'expanded';
-      try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-      card.classList.toggle('col', cl);
-      R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
-    }
-    R.addEventListener('click', e => {
-      const u = e.target.closest && e.target.closest('[data-d]'); if (!u) return;
-      if (u.dataset.d) { history.pushState(null, '', '/config/devices/device/' + u.dataset.d); window.dispatchEvent(new CustomEvent('location-changed', {detail: {replace: false}})); }
-      else if (u.dataset.e) moreInfo(this, u.dataset.e);
-    });
+  _title() { return this._c.name || 'Capteurs indisponibles'; }
+  _click(e) {
+    const u = e.target.closest && e.target.closest('[data-d]');
+    if (u && u.dataset.d) { history.pushState(null, '', '/config/devices/device/' + u.dataset.d); window.dispatchEvent(new CustomEvent('location-changed', {detail: {replace: false}})); return true; }
+    return false;
   }
   _pill(icon, label, val, color) {
     return `<span class="pill" style="--c:${color}"><ha-icon icon="${icon}"></ha-icon>${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b></span>`;
@@ -186,10 +199,8 @@ class NeonUnavailableCard extends HTMLElement {
     set(R.querySelector('[data-main]'), html);
   }
 }
+Object.assign(NeonUnavailableCard, {DEF: {accent: 'magenta', include_diagnostic: true}, KEY: 'nuna', KEYN: 'una', ICON: 'mdi:lan-disconnect', TITLE: 'Capteurs indisponibles'});
 
-const TXT = {text:{}};
-const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
-const MAIN_KEYS = ['name','icon','subtitle','accent','platforms','exclude','include_diagnostic','collapsible','default_state'];
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent',
   platforms:'Intégrations surveillées (vide = Matter, MQTT, Sonoff, Shelly, Meross, Tuya, Nest, SMLIGHT)', exclude:'À exclure (expressions régulières sur entité ou appareil)',
@@ -207,40 +218,16 @@ const MAIN = [
 const DFLT = {accent:'magenta', default_state:'collapsed'};
 const TRUEDEF = ['collapsible','include_diagnostic'];
 
-class NeonUnavailableCardEditor extends HTMLElement {
-  setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
+class NeonUnavailableCardEditor extends NeonAppEditor {
+  /* listes saisies en texte dans d’anciennes configurations */
   _data() {
-    const c = this._config, d = {};
-    MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    Object.keys(DFLT).forEach(k => { if (d[k] === undefined) d[k] = DFLT[k]; });
-    TRUEDEF.forEach(k => { if (d[k] === undefined) d[k] = true; });
+    const d = super._data();
     if (d.platforms && !Array.isArray(d.platforms)) d.platforms = arr(d.platforms);
     if (d.exclude && !Array.isArray(d.exclude)) d.exclude = arr(d.exclude);
     return d;
   }
-  _changed(v) {
-    const c = Object.assign({}, this._config);
-    MAIN_KEYS.forEach(k => {
-      const x = v[k];
-      if (x === undefined || x === null || x === '' || (Array.isArray(x) && !x.length) || (TRUEDEF.indexOf(k) >= 0 && x) || (k in DFLT && x === DFLT[k])) delete c[k]; else c[k] = x;
-    });
-    this._fire(c);
-  }
-  _render() {
-    if (!this._config) return;
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const f = document.createElement('ha-form');
-    f.hass = this._hass; f.data = this._data(); f.schema = MAIN;
-    f.computeLabel = s => LABELS[s.name] || s.name;
-    f.addEventListener('value-changed', e => { e.stopPropagation(); this._changed(Object.assign(this._data(), e.detail.value)); });
-    root.appendChild(f);
-    this.appendChild(root);
-  }
 }
+NeonUnavailableCardEditor.S = {schema: MAIN, labels: LABELS, dflt: DFLT, truedef: TRUEDEF};
 customElements.define('neonart-unavailable-card', NeonUnavailableCard);
 customElements.define('neonart-unavailable-card-editor', NeonUnavailableCardEditor);
 window.customCards = window.customCards || [];

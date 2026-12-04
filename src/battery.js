@@ -214,57 +214,57 @@ const discoverBat = (hass, c) => {
   }).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 };
 
-class NeonBatteryCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); }
+/* image : chemin /local/…, URL, ou média Home Assistant (media-source://…, URL signée renouvelée) */
+const loadImg = (card, v, cb) => {
+  if (!v) return;
+  if (!/^media-source:\/\//.test(v)) { cb(v); return; }
+  v = v.replace(/^(media-source:\/\/[^/]+\/[^/]+)\/{2,}/, '$1/');
+  card._imgU = card._imgU || {};
+  if (card._imgU[v]) cb(card._imgU[v]);
+  const go = n => {
+    n = n || 0;
+    if (!card._hass || !card.isConnected) { if (n < 20) setTimeout(() => go(n + 1), 500); return; }
+    card._hass.callWS({type: 'media_source/resolve_media', media_content_id: v, expires: 86400}).then(r => { if (r && r.url) { card._imgU[v] = r.url; cb(r.url); } }).catch(() => { if (n < 5) setTimeout(() => go(n + 1), 3000); });
+  };
+  go(); clearInterval(card._imgT); card._imgT = setInterval(() => go(), 20 * 3600 * 1000);
+};
+const uploadRow = (ed, label, onDone) => {
+  const w = document.createElement('div'); w.className = 'hx-up';
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.style.display = 'none';
+  const s = document.createElement('span');
+  b.addEventListener('click', () => i.click());
+  i.addEventListener('change', async () => {
+    const f = i.files && i.files[0]; if (!f) return; s.textContent = 'Envoi…';
+    try {
+      const fd = new FormData(); fd.append('media_content_id', 'media-source://media_source/local/'); fd.append('file', f);
+      const r = await ed._hass.fetchWithAuth('/api/media_source/local_source/upload', {method: 'POST', body: fd});
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json(); s.textContent = '✓ ' + f.name; onDone(String(j.media_content_id).replace(/^(media-source:\/\/[^/]+\/[^/]+)\/{2,}/, '$1/'));
+    } catch (e) { s.textContent = 'Échec de l’envoi (' + (e.message || e) + ')'; }
+  });
+  w.append(b, i, s); return w;
+};
+/* @include core/app-base.js */
+
+class NeonBatteryCard extends NeonAppBase {
   static getStubConfig() { return {name: 'Piles', platform: 'matter'}; }
   static getConfigElement() { return document.createElement('neonart-battery-card-editor'); }
-  setConfig(config) {
-    if (!config) throw new Error('Configuration manquante');
-    this._c = Object.assign({accent: 'cyan', collapsible: true, low_threshold: 30, warn_threshold: 50}, config);
-    this._built = false; this._objs = null; this._dk = ''; this.shadowRoot.innerHTML = '';
-  }
-  set hass(h) {
-    this._hass = h;
-    if (!this._c) return;
-    try {
-      const L = discoverBat(h, this._c), key = JSON.stringify(L);
-      this._L = L;
-      if (!this._built || key !== this._dk) { this._dk = key; this._build(); this._built = true; this._objs = null; }
-      const objs = L.map(x => h.states[x.id]);
-      if (this._objs && objs.every((o, i) => o === this._objs[i])) return;
-      this._objs = objs; this._update();
-    } catch (err) {
-      console.error('neonart-battery-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-battery-card : ' + esc(err && err.message || err) + '</ha-card>';
-      this._built = false;
-    }
-  }
   getCardSize() { return 4; }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
-  _build() {
-    const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${FS(CSS + CSS2 + SLZB_CSS + BAT_CSS)}</style><ha-card style="--acc:${col(c.accent)}">
-      <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:battery-heart-variant')}"></ha-icon></div>
-        <div class="tx"><div class="ttl">${esc(c.name || 'Piles')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
-      <div class="body cp"><div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) {
-      const key = 'nbat:' + (c.name || 'bat'); let cl = c.default_state !== 'expanded';
-      try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-      card.classList.toggle('col', cl);
-      R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
-    }
-    R.addEventListener('click', e => {
-      const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return; }
-      const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
-    });
+  _discover(h, c) { return discoverBat(h, c); }
+  _css() { return CSS + CSS2 + SLZB_CSS + BAT_CSS; }
+  _ids(r) { return r.map(x => x.id); }
+  _title() { return this._c.name || 'Piles'; }
+  _click(e) {
+    const m = e.target.closest && e.target.closest('[data-h]'); if (m) { this._hist(m.dataset.h); return true; }
+    return false;
   }
   _pill(icon, label, val, color, attr) {
     return `<span class="pill" style="--c:${color}" ${attr || ''}><ha-icon icon="${icon}"></ha-icon>${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b></span>`;
   }
   _rows() {
     const S = this._hass.states;
-    return this._L.map(x => ({id: x.id, name: x.name, p: numOf(S[x.id])}));
+    return this._r.map(x => ({id: x.id, name: x.name, p: numOf(S[x.id])}));
   }
   _update() {
     const c = this._c, R = this.shadowRoot, set = (el, html) => { if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; };
@@ -293,12 +293,10 @@ class NeonBatteryCard extends HTMLElement {
     histDialog(this, r.name, [{label: r.name, color: P.green, fmt: v => fr(v, 0) + ' %', spec: {entities: [id], agg: 'avg', conv: pn}}], 0);
   }
 }
+Object.assign(NeonBatteryCard, {DEF: {accent: 'cyan', low_threshold: 30, warn_threshold: 50}, KEY: 'nbat', KEYN: 'bat', ICON: 'mdi:battery-heart-variant', TITLE: 'Piles'});
 const numOf = s => { if (!s || s.state === 'unavailable' || s.state === 'unknown') return NaN; return parseFloat(s.state); };
 const pn = v => { const x = parseFloat(v); return isNaN(x) ? NaN : x; };
 
-const TXT = {text:{}};
-const SEL = arr2 => ({select:{mode:'dropdown', options:arr2.map(a => ({value:a[0], label:a[1]}))}});
-const MAIN_KEYS = ['name','icon','subtitle','accent','entities','platform','model','name_filter','strip','exclude','low_threshold','warn_threshold','collapsible','default_state'];
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent',
   entities:'Capteurs de pile (vide = détection par les filtres)', platform:'Filtre : intégration (ex. matter, mqtt)', model:'Filtre : modèle d’appareil (expression régulière)',
@@ -319,38 +317,8 @@ const MAIN = [
 const DFLT = {accent:'cyan', default_state:'collapsed', low_threshold:30, warn_threshold:50};
 const TRUEDEF = ['collapsible'];
 
-class NeonBatteryCardEditor extends HTMLElement {
-  setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
-  _data() {
-    const c = this._config, d = {};
-    MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    Object.keys(DFLT).forEach(k => { if (d[k] === undefined) d[k] = DFLT[k]; });
-    TRUEDEF.forEach(k => { if (d[k] === undefined) d[k] = true; });
-    return d;
-  }
-  _changed(v) {
-    const c = Object.assign({}, this._config);
-    MAIN_KEYS.forEach(k => {
-      const x = v[k];
-      if (x === undefined || x === null || x === '' || (Array.isArray(x) && !x.length) || (TRUEDEF.indexOf(k) >= 0 && x) || (k in DFLT && x === DFLT[k])) delete c[k]; else c[k] = x;
-    });
-    this._fire(c);
-  }
-  _render() {
-    if (!this._config) return;
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const f = document.createElement('ha-form');
-    f.hass = this._hass; f.data = this._data(); f.schema = MAIN;
-    f.computeLabel = s => LABELS[s.name] || s.name;
-    f.addEventListener('value-changed', e => { e.stopPropagation(); this._changed(Object.assign(this._data(), e.detail.value)); });
-    root.appendChild(f);
-    this.appendChild(root);
-  }
-}
+class NeonBatteryCardEditor extends NeonAppEditor {}
+NeonBatteryCardEditor.S = {schema: MAIN, labels: LABELS, dflt: DFLT, truedef: TRUEDEF};
 customElements.define('neonart-battery-card', NeonBatteryCard);
 customElements.define('neonart-battery-card-editor', NeonBatteryCardEditor);
 window.customCards = window.customCards || [];

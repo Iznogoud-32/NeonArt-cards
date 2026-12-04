@@ -20,11 +20,12 @@ class NeonAppBase extends HTMLElement {
       const st = h.states || {}, objs = this._ids(r).map(i => st[i]);
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
-    } catch (err) {
-      console.error(this.localName + ':', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">' + this.localName + ' : ' + esc(err && err.message || err) + '</ha-card>';
-      this._built = false;
-    }
+    } catch (err) { this._fail(err); }
+  }
+  _fail(err) {
+    console.error(this.localName + ':', err);
+    this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">' + this.localName + ' : ' + esc(err && err.message || err) + '</ha-card>';
+    this._built = false;
   }
   disconnectedCallback() { clearInterval(this._imgT); }
   getCardSize() { return 5; }
