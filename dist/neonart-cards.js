@@ -139,18 +139,6 @@ const histDialog = (card, title, tabs, idx) => {
   document.body.appendChild(host); load();
 };
 const moreInfo = (el, entityId) => { if (entityId) el.dispatchEvent(new CustomEvent('hass-more-info', {bubbles: true, composed: true, detail: {entityId}})); };
-const EDITOR_CSS = `.hx-up{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hx-up button{cursor:pointer;border:1px solid var(--primary-color);background:transparent;color:var(--primary-color);border-radius:8px;padding:8px 12px;font:inherit}.hx-up span{font-size:12px;color:var(--secondary-text-color)}.hx-ed{display:block}.hx-ed ha-form{display:block;margin-bottom:6px}`;
-const numOf = s => { if (!s || s.state === 'unavailable' || s.state === 'unknown') return NaN; return parseFloat(s.state); };
-const CNF_CSS = `
-.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,12,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);font-family:var(--primary-font-family,system-ui,sans-serif)}
-.dlg{width:min(380px,100%);padding:18px;border-radius:18px;color:#dce9f6;background:linear-gradient(158deg,rgba(15,21,36,.98),rgba(7,10,18,.99));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);box-shadow:0 20px 60px rgba(0,0,0,.7),0 0 30px color-mix(in srgb,var(--c) 20%,transparent)}
-.dt{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#eaf7ff;margin-bottom:8px}
-.dm{font-size:13px;color:#b9cde0;line-height:1.45;margin-bottom:16px}
-.dm b{color:var(--c)}
-.bt{display:flex;gap:8px;justify-content:flex-end}
-.bt button{cursor:pointer;padding:8px 16px;border-radius:10px;font:inherit;font-size:12.5px;font-weight:700;color:#cfe3f5;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
-.bt button.ok{color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-color:color-mix(in srgb,var(--c) 55%,transparent)}
-`;
 class NeonAppBase extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   setConfig(config) {
@@ -248,6 +236,7 @@ const baseSchema = (entSel, extra) => [
   {type:'grid', name:'', schema:[{name:'show_image_collapsed', selector:{boolean:{}}}, {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])}]}
 ], extra || []);
 const keysOf = sc => { const o = []; sc.forEach(x => x.type === 'grid' ? x.schema.forEach(y => o.push(y.name)) : o.push(x.name)); return o; };
+const EDITOR_CSS = `.hx-up{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hx-up button{cursor:pointer;border:1px solid var(--primary-color);background:transparent;color:var(--primary-color);border-radius:8px;padding:8px 12px;font:inherit}.hx-up span{font-size:12px;color:var(--secondary-text-color)}.hx-ed{display:block}.hx-ed ha-form{display:block;margin-bottom:6px}`;
 class NeonAppEditor extends HTMLElement {
   setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
   set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
@@ -296,6 +285,17 @@ class NeonAppEditor extends HTMLElement {
   }
 }
 const APP_DFLT = {photo_bg:'dark', product_height:120, default_state:'collapsed', show_image_collapsed:false};
+const numOf = s => { if (!s || s.state === 'unavailable' || s.state === 'unknown') return NaN; return parseFloat(s.state); };
+const CNF_CSS = `
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,12,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);font-family:var(--primary-font-family,system-ui,sans-serif)}
+.dlg{width:min(380px,100%);padding:18px;border-radius:18px;color:#dce9f6;background:linear-gradient(158deg,rgba(15,21,36,.98),rgba(7,10,18,.99));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);box-shadow:0 20px 60px rgba(0,0,0,.7),0 0 30px color-mix(in srgb,var(--c) 20%,transparent)}
+.dt{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#eaf7ff;margin-bottom:8px}
+.dm{font-size:13px;color:#b9cde0;line-height:1.45;margin-bottom:16px}
+.dm b{color:var(--c)}
+.bt{display:flex;gap:8px;justify-content:flex-end}
+.bt button{cursor:pointer;padding:8px 16px;border-radius:10px;font:inherit;font-size:12.5px;font-weight:700;color:#cfe3f5;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.bt button.ok{color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-color:color-mix(in srgb,var(--c) 55%,transparent)}
+`;
 const MAIN = [
   {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
   {name:'subtitle', selector:TXT},
@@ -1487,8 +1487,7 @@ const detectPorts = (states, p) => {
   Object.keys(states || {}).forEach(k => { const m = re.exec(k); if (m) max = Math.max(max, +m[1]); });
   return max;
 };
-class HestiaSwitchCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); }
+class HestiaSwitchCard extends NeonAppBase {
   static getStubConfig(hass) {
     let e = '';
     Object.keys((hass && hass.states) || {}).some(k => /^binary_sensor\..+_port_1_status$/.test(k) && (e = k));
@@ -1500,11 +1499,12 @@ class HestiaSwitchCard extends HTMLElement {
     if (!config) throw new Error('Configuration manquante');
     const prefix = config.prefix || prefixOf(config.entity);
     if (!prefix) throw new Error('Choisis un capteur de port du switch (entity) ou renseigne prefix');
-    this._c = Object.assign({accent: 'cyan', image_height: 150, layout: 'dual', blink: 'always', rate_unit: 'mbit', show_list: true}, config, {prefix});
+    super.setConfig(Object.assign({}, config, {prefix}));
     if (!this._c.product_image && config.image) this._c.product_image = config.image;
     if (!config.product_height && config.image_height) this._c.product_height = config.image_height;
-    this._built = false; this._objs = null; this._dn = 0; this._tried = false; this.shadowRoot.innerHTML = '';
+    this._dn = 0; this._tried = false;
   }
+  /* nombre de ports détecté (ou imposé) : reconstruction quand il change */
   set hass(h) {
     this._hass = h;
     if (!this._c) return;
@@ -1515,24 +1515,22 @@ class HestiaSwitchCard extends HTMLElement {
       if (!this._built || n !== this._n) { this._n = n; this._build(); this._built = true; this._objs = null; }
       const st = h.states || {};
       if (this._c.uptime_entity && !this._upT) this._upT = setInterval(() => { try { if (this._built) this._update(); } catch (e) {} }, 60000);
-      const objs = this._ids.map(i => [st[i.st], st[i.sp], st[i.rx], st[i.tx]]).reduce((a, b) => a.concat(b), []).concat([st[this._c.firmware_entity || 'sensor.' + this._c.prefix + '_switch_firmware'], st[this._c.uptime_entity]]);
+      const objs = this._pids.map(i => [st[i.st], st[i.sp], st[i.rx], st[i.tx]]).reduce((a, b) => a.concat(b), []).concat([st[this._c.firmware_entity || 'sensor.' + this._c.prefix + '_switch_firmware'], st[this._c.uptime_entity]]);
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
-    } catch (err) {
-      console.error('neonart-switch-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-switch-card : ' + String(err && err.message || err).replace(/</g, '&lt;') + '</ha-card>';
-      this._built = false; this._tried = true; this._dn = this._c.ports || 0;
-    }
+    } catch (err) { this._fail(err); this._tried = true; this._dn = this._c.ports || 0; }
   }
-  disconnectedCallback() { clearInterval(this._imgT); clearInterval(this._upT); this._upT = null; }
+  disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._upT); this._upT = null; }
   getCardSize() { return 3 + Math.ceil((this._n || 8) / 2); }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
+  _css() { return CSS; }
+  _ckey() { return 'hsc:' + this._c.prefix; }
+  _title() { return this._c.name || 'Switch'; }
 
   _label(n) { const l = (this._c.labels || {})[n] || (this._c.labels || {})[String(n)]; return l ? String(l) : ''; }
 
   _build() {
     const c = this._c, R = this.shadowRoot, n = this._n || 0;
-    this._ids = []; for (let i = 1; i <= n; i++) this._ids.push(portIds(c.prefix, i));
+    this._pids = []; for (let i = 1; i <= n; i++) this._pids.push(portIds(c.prefix, i));
     const cols = c.layout === 'single' ? n : Math.ceil(n / 2);
     let face = '', list = '';
     for (let i = 1; i <= n; i++) {
@@ -1541,21 +1539,15 @@ class HestiaSwitchCard extends HTMLElement {
         <div class="rt d"><div><ha-icon icon="mdi:arrow-down"></ha-icon><span class="v">—</span><small></small></div><s><i></i></s></div>
         <div class="rt u"><div><ha-icon icon="mdi:arrow-up"></ha-icon><span class="v">—</span><small></small></div><s><i></i></s></div></div>`;
     }
-    R.innerHTML = `<style>${FS(CSS)}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.image_height) || 150}px;--ip:${esc(c.image_position || '50% 50%')}">
+    R.innerHTML = `<style>${FS(this._css())}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.image_height) || 150}px;--ip:${esc(c.image_position || '50% 50%')}">
       <div class="hero${c.collapsible ? ' clk' : ''}" data-hero><div class="bg np" data-bg></div><div class="shade"></div>
         <div class="top"><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:switch')}"></ha-icon></div>
-          <div class="tx"><div class="ttl">${esc(c.name || 'Switch')}</div><div class="sub">${esc(c.subtitle || '')}</div></div>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
+          <div class="tx"><div class="ttl">${esc(this._title())}</div><div class="sub">${esc(c.subtitle || '')}</div></div>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
       </div>
       <div class="body">${c.product_image ? `<div class="prod${c.photo_bg === 'dark' ? ' dk' : ''}" style="--ph:${Number(c.product_height) || 140}px"><img data-prod alt=""></div>` : ''}<div class="env" data-env></div>${n ? `<div class="face" data-face style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${c.layout === 'single' ? 1 : 2},auto)">${face}</div><div class="leg"><span style="--c:${SPD.blue}"><i></i>10G</span><span style="--c:${SPD.purple}"><i></i>5G</span><span style="--c:${SPD.yellow}"><i></i>2,5G</span><span style="--c:${SPD.green}"><i></i>1G</span><span style="--c:${SPD.amber}"><i></i>≤ 100M</span></div>` : '<div class="empty">Aucun port trouvé pour ce préfixe.</div>'}
         ${n && c.show_list !== false ? `<div class="list" data-list>${list}</div>` : ''}</div></ha-card>`;
     if (c.product_image) loadImg(this, c.product_image, u => { R.querySelector('[data-prod]').src = u; });
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) {
-      const key = 'hsc:' + c.prefix; let col = c.default_state !== 'expanded';
-      try { const v = localStorage.getItem(key); if (v !== null) col = v === '1'; } catch (e) {}
-      card.classList.toggle('col', col); card.classList.toggle('sic', !!c.show_image_collapsed);
-      R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
-    }
+    if (c.collapsible) this._collapse(R.querySelector('ha-card'), R.querySelector('[data-hero]'));
     R.querySelector('[data-env]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._pill(p.dataset.k); } });
     R.querySelectorAll('[data-p],[data-r]').forEach(el => el.addEventListener('click', () => this._chart(+(el.dataset.p || el.dataset.r))));
   }
@@ -1564,7 +1556,7 @@ class HestiaSwitchCard extends HTMLElement {
     const h = this._hass, c = this._c, R = this.shadowRoot, mode = c.rate_unit === 'mbyte' ? 'mbyte' : 'mbit';
     const num = s => { if (!s || s.state === 'unavailable' || s.state === 'unknown') return NaN; return parseFloat(s.state); };
     let up = 0, totD = 0, totU = 0;
-    this._ids.forEach((id, i) => {
+    this._pids.forEach((id, i) => {
       const n = i + 1, st = h.states[id.st], sp = h.states[id.sp];
       const rxS = h.states[c.swap_updown ? id.tx : id.rx], txS = h.states[c.swap_updown ? id.rx : id.tx];
       const spd = sp ? toMbit(num(sp), (sp.attributes && sp.attributes.unit_of_measurement) || 'Mbit/s') : NaN;
@@ -1612,11 +1604,11 @@ class HestiaSwitchCard extends HTMLElement {
     const c = this._c, h = this._hass, mode = c.rate_unit === 'mbyte' ? 'mbyte' : 'mbit';
     if (k === 'fw') return moreInfo(this, c.firmware_entity || 'sensor.' + c.prefix + '_switch_firmware');
     if (k === 'upt') return moreInfo(this, c.uptime_entity);
-    const swap = !!c.swap_updown, rate = key => ({entities: this._ids.map(i => i[key]).filter(e => h.states[e]), agg: 'sum',
+    const swap = !!c.swap_updown, rate = key => ({entities: this._pids.map(i => i[key]).filter(e => h.states[e]), agg: 'sum',
       conv: (v, e) => { const s = h.states[e], f = UNIT_BPS[(s && s.attributes.unit_of_measurement) || 'MB/s']; const x = parseFloat(v); return isNaN(x) ? NaN : x * (f === undefined ? 1e6 : f); }});
     const fmt = v => { const f = fmtRate(v, mode); return f.v + ' ' + f.u; };
     histDialog(this, c.name || 'Switch', [
-      {label: 'Ports connectés', color: P.green, fmt: v => fr(v, 0) + ' ports', spec: {entities: this._ids.map(i => i.st).filter(e => h.states[e]), agg: 'sum', conv: v => v === 'on' ? 1 : v === 'off' ? 0 : NaN}},
+      {label: 'Ports connectés', color: P.green, fmt: v => fr(v, 0) + ' ports', spec: {entities: this._pids.map(i => i.st).filter(e => h.states[e]), agg: 'sum', conv: v => v === 'on' ? 1 : v === 'off' ? 0 : NaN}},
       {label: 'Débit ↓ total', color: P.cyan, fmt, spec: rate(swap ? 'tx' : 'rx')},
       {label: 'Débit ↑ total', color: P.magenta, fmt, spec: rate(swap ? 'rx' : 'tx')}
     ], {ports: 0, down: 1, up: 2}[k]);
@@ -1647,7 +1639,7 @@ class HestiaSwitchCard extends HTMLElement {
     return out;
   }
   _chart(n) {
-    const c = this._c, id = this._ids[n - 1]; if (!id) return;
+    const c = this._c, id = this._pids[n - 1]; if (!id) return;
     const swap = !!c.swap_updown, eD = swap ? id.tx : id.rx, eU = swap ? id.rx : id.tx, mode = c.rate_unit === 'mbyte' ? 'mbyte' : 'mbit';
     const st = {hours: 1, req: 0};
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;z-index:9999';
@@ -1710,8 +1702,6 @@ class HestiaSwitchCard extends HTMLElement {
     root.querySelector('.stats').innerHTML = tile('Max ↓', Math.max.apply(null, D), P.cyan) + tile('Moy. ↓', avg(D), P.cyan) + tile('Max ↑', Math.max.apply(null, U), P.magenta) + tile('Moy. ↑', avg(U), P.magenta);
   }
 }
-const SEL = (arr) => ({select:{mode:'dropdown', options:arr.map(a => ({value:a[0], label:a[1]}))}});
-const MAIN_KEYS = ['name','icon','subtitle','accent','entity','ports','layout','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','blink','rate_unit','swap_updown','show_list','hide_down','show_firmware','firmware_entity','uptime_entity'];
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', image:'Photo du switch (chemin /local/…, URL ou média)', image_height:'Hauteur de la photo', accent:'Couleur d’accent',
   entity:'Un capteur d’un port du switch (détecte le préfixe)', ports:'Nombre de ports (vide = auto)', layout:'Disposition de la façade',
@@ -1744,60 +1734,23 @@ const MAIN = [
   {name:'firmware_entity', selector:{entity:{domain:'sensor'}}},
   {name:'uptime_entity', selector:{entity:{domain:'sensor'}}}
 ];
-class HestiaSwitchCardEditor extends HTMLElement {
-  setConfig(c) {
-    const same = JSON.stringify(c) === this._last;
-    this._config = c;
-    if (!same || !this._rendered) this._render();
-  }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
+class HestiaSwitchCardEditor extends NeonAppEditor {
   _count() {
     const c = this._config, p = c.prefix || prefixOf(c.entity);
     return c.ports || (p && this._hass ? detectPorts(this._hass.states, p) : 0) || 16;
   }
-  _data() {
-    const c = this._config, d = {};
-    MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    ['accent', 'layout', 'blink', 'rate_unit'].forEach((k, i) => { if (d[k] === undefined) d[k] = ['cyan', 'dual', 'always', 'mbit'][i]; });
-    if (d.product_height === undefined) d.product_height = 140;
-    if (d.default_state === undefined) d.default_state = 'collapsed';
-    if (d.photo_bg === undefined) d.photo_bg = 'light';
-    if (d.show_list === undefined) d.show_list = true;
-    if (d.show_firmware === undefined) d.show_firmware = true;
-    d.labels = Object.assign({}, c.labels || {});
-    return d;
+  /* noms des ports : section repliable « labels », une ligne par port détecté */
+  _spec() {
+    const n = this._config ? this._count() : 0, lab = [], labels = Object.assign({}, LABELS);
+    for (let i = 1; i <= n; i++) { lab.push({name: String(i), selector: TXT}); labels[String(i)] = 'Port ' + i; }
+    return {schema: MAIN.concat([{type: 'expandable', name: 'labels', title: LABELS.labels, schema: lab}]), labels,
+      dflt: {accent: 'cyan', layout: 'dual', blink: 'always', rate_unit: 'mbit', product_height: 140, photo_bg: 'light', default_state: 'collapsed', swap_updown: false, hide_down: false, show_image_collapsed: false},
+      truedef: ['collapsible', 'show_list', 'show_firmware'], upload: 'Envoyer l’image du switch…'};
   }
-  _changed(v) {
-    const c = Object.assign({}, this._config);
-    MAIN_KEYS.forEach(k => {
-      const x = v[k];
-      const dflt = {layout:'dual', blink:'always', rate_unit:'mbit', product_height:140, photo_bg:'light', default_state:'collapsed', accent:'cyan'};
-      if (x === undefined || x === null || x === '' || ((k === 'swap_updown' || k === 'hide_down' || k === 'collapsible' || k === 'show_image_collapsed') && !x) || ((k === 'show_list' || k === 'show_firmware') && x) || (k in dflt && x === dflt[k])) delete c[k]; else c[k] = x;
-    });
+  _data() { const d = super._data(); d.labels = Object.assign({}, this._config.labels || {}); return d; }
+  _post(v, c) {
     const lab = {}; Object.keys(v.labels || {}).forEach(k => { if (String(v.labels[k] || '').trim()) lab[k] = String(v.labels[k]).trim(); });
     if (Object.keys(lab).length) c.labels = lab; else delete c.labels;
-    this._fire(c);
-  }
-  _render() {
-    if (!this._config) return;
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const n = this._count(), lab = [];
-    for (let i = 1; i <= n; i++) lab.push({name:String(i), selector:TXT});
-    const cut = MAIN.findIndex(x => x.name === 'product_image') + 1;
-    const mk = schema => {
-      const f = document.createElement('ha-form');
-      f.hass = this._hass; f.data = this._data(); f.schema = schema;
-      f.computeLabel = s => LABELS[s.name] || (/^\d+$/.test(s.name) ? 'Port ' + s.name : s.name);
-      f.addEventListener('value-changed', e => { e.stopPropagation(); this._changed(Object.assign(this._data(), e.detail.value)); });
-      return f;
-    };
-    root.appendChild(mk(MAIN.slice(0, cut)));
-    root.appendChild(uploadRow(this, 'Envoyer l’image du switch…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
-    root.appendChild(mk(MAIN.slice(cut).concat([{type:'expandable', name:'labels', title:LABELS.labels, schema:lab}])));
-    this.appendChild(root);
   }
 }
 customElements.define('neonart-switch-card', HestiaSwitchCard);
