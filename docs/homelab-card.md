@@ -21,7 +21,8 @@ Dépôt personnalisé, catégorie *Dashboard*, puis ajoute la carte `Neon Homela
 | `name`, `subtitle`, `icon`, `accent` | | En-tête et couleur |
 | `product_image`, `product_height` | | Photo du serveur |
 | `collapsible`, `default_state` | true | Repliable par clic sur l’en-tête (`expanded` ou `collapsed` au départ) |
-| `node` | auto | Nom du nœud Proxmox |
+| `node_name` | nom du nœud | Nom affiché pour l'hôte (par exemple « Gaïa ») |
+| `node` | auto | Nœud Proxmox à suivre, s'il y en a plusieurs (nom du nœud dans Proxmox) |
 | `show_node_actions` | true | Boutons de l'hôte |
 | `show_backup` | true | Ligne sauvegardes |
 | `temp_entity`, `net_rx`, `net_tx` | | Capteurs optionnels pour l'hôte (sinon débit = somme des invités) |

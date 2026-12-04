@@ -1,4 +1,4 @@
-/* NeonArt Cards 1.0.1 — cartes Lovelace néon pour Home Assistant — MIT
+/* NeonArt Cards 1.0.2 — cartes Lovelace néon pour Home Assistant — MIT
  * Fichier généré par build.js à partir de src/ : ne pas modifier directement. */
 (() => {
 /* ===== socle commun ===== */
@@ -1989,7 +1989,7 @@ class HestiaHomelabCard extends NeonAppBase {
     const tabs = l.map(i => ({label: i.name, color: i.color, fmt: v => fr(v, Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2) + (i.u ? ' ' + i.u : ''), spec: {entities: [i.id], agg: 'avg', conv: x => { const y = parseFloat(x); return isNaN(y) ? NaN : y; }}}));
     if (tabs.length) histDialog(this, this._c.name || 'Homelab', tabs, Math.max(0, l.findIndex(i => i.id === id)));
   }
-  _gname(g) { const o = (this._c.guests || {})[g.vmid]; return (o && o.name) || g.name; }
+  _gname(g) { if (g.kind === 'node') return this._c.node_name || g.name; const o = (this._c.guests || {})[g.vmid]; return (o && o.name) || g.name; }
   _visible() {
     const c = this._c, hid = c.hidden_guests || [], st = this._hass.states;
     return this._dsc.guests.filter(g => hid.indexOf(String(g.vmid)) < 0 && !(c.hide_stopped && !this._running(g)));
@@ -2179,7 +2179,7 @@ class HestiaHomelabCard extends NeonAppBase {
 }
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', product_image:'Photo du serveur (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo', show_image_collapsed:'Image visible quand la carte est repliée',
-  collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', node:'Nom du nœud Proxmox (auto si vide)', show_node_actions:'Boutons redémarrer / arrêter l’hôte', show_backup:'Afficher les sauvegardes', show_storages:'Afficher les stockages',
+  collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', node_name:'Nom affiché de l’hôte', node:'Nœud Proxmox à suivre (vide = le premier trouvé)', show_node_actions:'Boutons redémarrer / arrêter l’hôte', show_backup:'Afficher les sauvegardes', show_storages:'Afficher les stockages',
   temp_entity:'Capteur de température CPU (optionnel)', sensors:'Capteurs supplémentaires : température, énergie, puissance… (clic = historique)', net_rx:'Capteur débit entrant de l’hôte (optionnel)', net_tx:'Capteur débit sortant de l’hôte (optionnel)',
   show_guests:'Afficher les VM / conteneurs', hide_stopped:'Masquer les machines arrêtées', sort:'Tri des machines', stop_mode:'Type d’arrêt', confirm_actions:'Demander confirmation avant redémarrer / arrêter', hidden_guests:'Machines masquées', guests:'Noms personnalisés'
 };
@@ -2188,7 +2188,7 @@ const MAIN2 = [
   {name:'photo_bg', selector:SEL([['light','Clair (photo sur fond blanc)'],['dark','Sombre (PNG transparent)']])},
   {name:'show_image_collapsed', selector:{boolean:{}}},
   {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])},
-  {name:'node', selector:TXT},
+  {type:'grid', name:'', schema:[{name:'node_name', selector:TXT}, {name:'node', selector:TXT}]},
   {type:'grid', name:'', schema:[{name:'show_node_actions', selector:{boolean:{}}}, {name:'show_backup', selector:{boolean:{}}}]},
   {name:'show_storages', selector:{boolean:{}}},
   {name:'temp_entity', selector:{entity:{domain:'sensor'}}},

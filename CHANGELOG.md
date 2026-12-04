@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.2 — 2026-12-04
+- Homelab : nouvelle option `node_name` (« Nom affiché de l’hôte ») pour renommer le nœud Proxmox à l’écran. L’option `node` reste le choix du nœud à suivre ; son libellé dans l’éditeur le précise désormais.
+
 ## 1.0.1 — 2026-12-04
 - Switch : les LED des ports clignotent de nouveau (valeurs par défaut perdues lors du passage à la base commune : clignotement, disposition sur deux rangées, unité des débits, hauteur de l’image).
 - Homelab : valeurs par défaut rétablies (liste des machines, boutons de l’hôte, confirmation avant action) et mémorisation du repli corrigée.
