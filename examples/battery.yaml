@@ -1,0 +1,16 @@
+# Piles des détecteurs d'ouverture (Matter, IKEA MYGGBETT)
+type: custom:neon-battery-card
+name: Piles des ouvrants
+subtitle: Détecteurs portes & fenêtres · Matter
+icon: mdi:window-closed-variant
+platform: matter
+model: MYGGBETT
+strip: '^Fenêtre\s+'
+---
+# Piles de l'alarme Somfy Protect (via MQTT)
+type: custom:neon-battery-card
+name: Piles de l'alarme
+accent: magenta
+platform: mqtt
+model: 'Myfox|IntelliTag|Key Fob'
+low_threshold: 30

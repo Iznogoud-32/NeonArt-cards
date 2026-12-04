@@ -1,0 +1,9 @@
+type: custom:neon-printer-card
+name: Imprimante
+subtitle: Canon MG3600 · IPP
+grid_options:
+  columns: 24
+  rows: auto
+# entity: sensor.canon_mg3600_series   # auto-détecté (intégration IPP)
+# low_threshold: 15
+# product_image: media-source://media_source/local/imprimante.png

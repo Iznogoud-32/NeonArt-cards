@@ -1,0 +1,6 @@
+type: custom:neon-homelab-card
+name: Homelab
+sensors:
+  - sensor.cellier_bloc_rack_puissance
+  - sensor.cellier_bloc_rack_energie_corrige
+  - sensor.cellier_bloc_rack_tension

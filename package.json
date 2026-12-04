@@ -1,0 +1,19 @@
+{
+  "name": "hestia-neon-cards",
+  "version": "1.0.0",
+  "description": "Cartes Lovelace néon pour Home Assistant (tableau de bord Hestia)",
+  "main": "dist/hestia-neon-cards.js",
+  "scripts": {
+    "build": "node build.js",
+    "build:test": "node build.js --test",
+    "check": "node build.js && node test/smoke.js"
+  },
+  "author": "Iznogoud-32",
+  "license": "MIT",
+  "devDependencies": {
+    "acorn": "^8.19.0",
+    "acorn-walk": "^8.3.5",
+    "terser": "^5.51.4"
+  },
+  "private": true
+}

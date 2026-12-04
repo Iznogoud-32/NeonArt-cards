@@ -1,0 +1,4 @@
+type: custom:neon-vacuum-card
+name: Aspirateur robot
+# entity: …   # auto-détecté
+# product_image: media-source://media_source/local/vacuum.png

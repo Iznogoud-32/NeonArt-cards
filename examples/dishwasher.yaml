@@ -1,0 +1,4 @@
+type: custom:neon-dishwasher-card
+name: Lave-vaisselle
+# entity: …   # auto-détecté
+# product_image: media-source://media_source/local/dishwasher.png

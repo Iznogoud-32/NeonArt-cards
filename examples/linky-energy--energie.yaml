@@ -1,0 +1,22 @@
+- type: custom:neon-linky-card
+  name: Compteur
+  subtitle: Linky · abonnement 9 kVA
+  hours: 12
+- type: custom:neon-energy-cost-card
+  name: Consommation
+  price_hp: 0.2142
+  price_hc: 0.1589
+  days: 14
+- type: custom:neon-power-rank-card
+  name: Consommateurs
+  total_entity: sensor.zlinky_sinsts
+  top: 8
+  items:
+    - entity: sensor.piscine_electrolyseur_puissance
+      name: Pompe piscine
+      icon: mdi:pool
+      energy: sensor.shellyproem50_441d6474fd54_energy_meter_0_energie
+    - entity: sensor.cellier_bloc_cellier_puissance
+      name: Frigo cellier
+      icon: mdi:fridge
+      energy: sensor.cellier_bloc_cellier_energie

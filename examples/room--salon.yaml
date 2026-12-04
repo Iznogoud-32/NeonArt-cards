@@ -1,0 +1,34 @@
+type: custom:neon-room-card
+name: Salon
+icon: mdi:sofa
+image: /local/rooms/salon.jpg
+image_entity: light.plafonnier_salon      # la photo passe en N&B quand elle est éteinte
+accent: cyan
+temp_sensor: sensor.salon_temperature
+humid_sensor: sensor.salon_humidity
+air:
+  pm25: sensor.salon_pm25
+  voc: sensor.salon_voc_index
+  co2:
+    entity: sensor.salon_co2
+    t: [800, 1000, 1500]                    # seuils Bon / Moyen / Médiocre (au-delà : Mauvais)
+    max: 2000
+lights:
+  - entity: light.plafonnier_salon
+    name: Plafonnier
+    icon: mdi:ceiling-light-outline
+  - light.lampadaire
+covers:
+  - entity: cover.volet_salon
+    name: Volet
+openings:
+  - entity: binary_sensor.fenetre_salon_gauche
+    name: Fenêtre gauche
+    type: window                            # window | door | garage_door
+  - binary_sensor.porte_fenetre_salon
+alarm_panel: alarm_control_panel.alarmo
+alarm_sensors:
+  - entity: binary_sensor.baie_salon_motion
+    name: Baie
+collapsible: true
+default_state: expanded

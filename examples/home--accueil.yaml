@@ -1,0 +1,19 @@
+- type: custom:neon-home-hero-card
+  family: famille Arteta
+- type: custom:neon-family-card
+  persons: [person.joaquim, person.capucine]
+- type: custom:neon-home-summary-card
+  shortcuts:
+    - entity: switch.abris_trotinettes_trottinette_nolhan
+      name: Trottinette
+      icon: mdi:scooter-electric
+- type: custom:neon-notifications-card
+  notices:
+    - entity: input_boolean.courrier_present
+      state: "on"
+      text: Du courrier dans la boîte
+      sub: déposé à {time}
+      icon: mdi:mailbox-up
+      color: amber
+      button: Relevé
+      service: input_boolean.turn_off
