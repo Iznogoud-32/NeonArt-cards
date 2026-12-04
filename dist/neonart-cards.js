@@ -5002,6 +5002,9 @@ const EN_CSS = `
 .rk .r.off{opacity:.45}
 .rk .r.un>ha-icon,.rk .r.un .v b{color:#7b8ba0}
 .col .rk .r.x{display:none}
+.col .rk{gap:0}
+.col .rk .r{padding:3px 6px}
+.col .rk .r s,.col .rk .r .v small{display:none}
 `;
 const pn2 = v => { const x = parseFloat(v); return isNaN(x) ? NaN : x; };
 class NeonEnBase extends NeonPoolBase {
