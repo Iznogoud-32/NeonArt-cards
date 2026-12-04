@@ -1,6 +1,6 @@
-/* Neon AdGuard Card — monitoring AdGuard Home (DNS, blocage, protections) — MIT */
+/* NeonArt AdGuard Card — monitoring AdGuard Home (DNS, blocage, protections) — MIT */
 (() => {
-if (customElements.get('neon-adguard-card')) return;
+if (customElements.get('neonart-adguard-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -224,7 +224,7 @@ const ACT = {protection:['mdi:shield-check', P.green, 'Protection'], filtering:[
 class NeonAdguardCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig(hass) { const r = hass && discoverAdg(hass, {}); return {name: 'AdGuard Home', entity: r && r.queries || ''}; }
-  static getConfigElement() { return document.createElement('neon-adguard-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-adguard-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     this._c = Object.assign({accent: 'green', collapsible: true, show_toggles: true, show_extra: true, confirm_actions: true}, config);
@@ -242,8 +242,8 @@ class NeonAdguardCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('neon-adguard-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-adguard-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-adguard-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-adguard-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -412,8 +412,8 @@ class NeonAdguardCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neon-adguard-card', NeonAdguardCard);
-customElements.define('neon-adguard-card-editor', NeonAdguardCardEditor);
+customElements.define('neonart-adguard-card', NeonAdguardCard);
+customElements.define('neonart-adguard-card-editor', NeonAdguardCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neon-adguard-card', name: 'Neon AdGuard Card', description: 'AdGuard Home : requêtes DNS, taux de blocage, interrupteurs de protection, version'});
+window.customCards.push({type: 'neonart-adguard-card', name: 'NeonArt AdGuard Card', description: 'AdGuard Home : requêtes DNS, taux de blocage, interrupteurs de protection, version'});
 })();

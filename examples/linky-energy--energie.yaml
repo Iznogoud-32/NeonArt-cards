@@ -1,13 +1,13 @@
-- type: custom:neon-linky-card
+- type: custom:neonart-linky-card
   name: Compteur
   subtitle: Linky · abonnement 9 kVA
   hours: 12
-- type: custom:neon-energy-cost-card
+- type: custom:neonart-energy-cost-card
   name: Consommation
   price_hp: 0.2142
   price_hc: 0.1589
   days: 14
-- type: custom:neon-power-rank-card
+- type: custom:neonart-power-rank-card
   name: Consommateurs
   total_entity: sensor.zlinky_sinsts
   top: 8

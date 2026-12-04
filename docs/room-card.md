@@ -1,4 +1,4 @@
-> Cette carte fait partie de **Hestia Neon Cards** : elle s’installe avec le fichier unique `hestia-neon-cards.js` (voir le [README](../README.md)). Les instructions d’installation séparée ci-dessous ne s’appliquent plus.
+> Cette carte fait partie de **NeonArt Cards** : elle s’installe avec le fichier unique `neonart-cards.js`, sous le nom `neonart-…` (voir le [README](../README.md)). Les instructions d’installation séparée ci-dessous ne s’appliquent plus.
 
 # Neon Room Card
 
@@ -24,12 +24,12 @@ et l'alarme. Entièrement configurable avec l'éditeur visuel, sans YAML.
 2. Dépôt : l'URL GitHub de ce projet, catégorie **Dashboard** (plugin).
 3. Installer **Neon Room Card**, puis recharger le navigateur (Ctrl+Maj+R).
 
-La ressource `/local/community/neon-room-card/neon-room-card.js` est enregistrée automatiquement.
+La ressource `/local/community/neonart-room-card/neonart-room-card.js` est enregistrée automatiquement.
 
 ### Installation manuelle
 
-Copier `dist/neon-room-card.js` dans `/config/www/`, puis ajouter la ressource
-`/local/neon-room-card.js` (type **Module JavaScript**) dans *Réglages → Tableaux de bord → Ressources*.
+Copier `dist/neonart-room-card.js` dans `/config/www/`, puis ajouter la ressource
+`/local/neonart-room-card.js` (type **Module JavaScript**) dans *Réglages → Tableaux de bord → Ressources*.
 
 ## Utilisation
 

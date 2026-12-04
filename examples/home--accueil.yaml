@@ -1,13 +1,13 @@
-- type: custom:neon-home-hero-card
+- type: custom:neonart-home-hero-card
   family: famille Arteta
-- type: custom:neon-family-card
+- type: custom:neonart-family-card
   persons: [person.joaquim, person.capucine]
-- type: custom:neon-home-summary-card
+- type: custom:neonart-home-summary-card
   shortcuts:
     - entity: switch.abris_trotinettes_trottinette_nolhan
       name: Trottinette
       icon: mdi:scooter-electric
-- type: custom:neon-notifications-card
+- type: custom:neonart-notifications-card
   notices:
     - entity: input_boolean.courrier_present
       state: "on"

@@ -399,11 +399,11 @@ class NSplit extends A {
   getCardSize(){ return 2; }
 }
 
-const R=[['neon-header',NHeader,'En-tête de panneau'],['neon-clock',NClock,'Bandeau titre + horloge'],
- ['neon-tile',NTile,'Tuile KPI'],['neon-gauge',NGauge,'Jauge circulaire'],['neon-graph',NGraph,'Courbe sparkline'],
- ['neon-bar',NBar,'Barre de progression'],['neon-row',NRow,'Ligne clé / valeur'],['neon-service',NService,'Ligne de service'],
- ['neon-stat',NStat,'Tuile de statistique énergie'],['neon-stat-chart',NStatChart,'Histogramme quotidien'],
- ['neon-split',NSplit,'Répartition HP / HC']];
+const R=[['neonart-header',NHeader,'En-tête de panneau'],['neonart-clock',NClock,'Bandeau titre + horloge'],
+ ['neonart-tile',NTile,'Tuile KPI'],['neonart-gauge',NGauge,'Jauge circulaire'],['neonart-graph',NGraph,'Courbe sparkline'],
+ ['neonart-bar',NBar,'Barre de progression'],['neonart-row',NRow,'Ligne clé / valeur'],['neonart-service',NService,'Ligne de service'],
+ ['neonart-stat',NStat,'Tuile de statistique énergie'],['neonart-stat-chart',NStatChart,'Histogramme quotidien'],
+ ['neonart-split',NSplit,'Répartition HP / HC']];
 window.customCards=window.customCards||[];
 R.forEach(([n,k,d])=>{ if(!customElements.get(n)){ customElements.define(n,k); window.customCards.push({type:n,name:n,description:d}); } });
 })();

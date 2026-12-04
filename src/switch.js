@@ -1,6 +1,6 @@
-/* Hestia Switch Card — monitoring d'un switch réseau (ports, vitesse, débits) — MIT */
+/* NeonArt Switch Card — monitoring d'un switch réseau (ports, vitesse, débits) — MIT */
 (() => {
-if (customElements.get('neon-switch-card')) return;
+if (customElements.get('neonart-switch-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -275,7 +275,7 @@ class HestiaSwitchCard extends HTMLElement {
     Object.keys((hass && hass.states) || {}).some(k => /^binary_sensor\..+_port_1_status$/.test(k) && (e = k));
     return {name: 'Switch réseau', entity: e};
   }
-  static getConfigElement() { return document.createElement('neon-switch-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-switch-card-editor'); }
 
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
@@ -300,8 +300,8 @@ class HestiaSwitchCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('hestia-switch-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">hestia-switch-card : ' + String(err && err.message || err).replace(/</g, '&lt;') + '</ha-card>';
+      console.error('neonart-switch-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-switch-card : ' + String(err && err.message || err).replace(/</g, '&lt;') + '</ha-card>';
       this._built = false; this._tried = true; this._dn = this._c.ports || 0;
     }
   }
@@ -604,8 +604,8 @@ class HestiaSwitchCardEditor extends HTMLElement {
   }
 }
 
-customElements.define('neon-switch-card', HestiaSwitchCard); customElements.define('hestia-switch-card', class extends HestiaSwitchCard {});
-customElements.define('neon-switch-card-editor', HestiaSwitchCardEditor);
+customElements.define('neonart-switch-card', HestiaSwitchCard);
+customElements.define('neonart-switch-card-editor', HestiaSwitchCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neon-switch-card', name: 'Neon Switch Card', description: 'Monitoring d’un switch réseau : photo, LED de ports (vitesse), débits ↓/↑, historique'});
+window.customCards.push({type: 'neonart-switch-card', name: 'NeonArt Switch Card', description: 'Monitoring d’un switch réseau : photo, LED de ports (vitesse), débits ↓/↑, historique'});
 })();

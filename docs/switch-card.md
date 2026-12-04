@@ -1,4 +1,4 @@
-> Cette carte fait partie de **Hestia Neon Cards** : elle s’installe avec le fichier unique `hestia-neon-cards.js` (voir le [README](../README.md)). Les instructions d’installation séparée ci-dessous ne s’appliquent plus.
+> Cette carte fait partie de **NeonArt Cards** : elle s’installe avec le fichier unique `neonart-cards.js`, sous le nom `neonart-…` (voir le [README](../README.md)). Les instructions d’installation séparée ci-dessous ne s’appliquent plus.
 
 # Neon Switch Card
 
@@ -15,8 +15,8 @@ avec éditeur visuel complet.
 
 ## Installation
 
-HACS / Marketplace : dépôt personnalisé, catégorie *Dashboard* (plugin). Manuelle : copier `dist/neon-switch-card.js`
-dans `/config/www/` et l'ajouter en ressource `module` (`/local/neon-switch-card.js`).
+HACS / Marketplace : dépôt personnalisé, catégorie *Dashboard* (plugin). Manuelle : copier `dist/neonart-switch-card.js`
+dans `/config/www/` et l'ajouter en ressource `module` (`/local/neonart-switch-card.js`).
 
 ## Configuration
 

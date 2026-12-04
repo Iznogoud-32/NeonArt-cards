@@ -1,6 +1,6 @@
-/* Neon Pool Cards — filtration, analyse de l'eau, consommation, robinet — MIT */
+/* NeonArt Pool Cards — filtration, analyse de l'eau, consommation, robinet — MIT */
 (() => {
-if (customElements.get('neon-pool-filtration-card')) return;
+if (customElements.get('neonart-pool-filtration-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -479,7 +479,7 @@ class NeonPoolBase extends NeonAppBase {
 /* ---------- filtration ---------- */
 class NeonPoolFiltrationCard extends NeonPoolBase {
   static getStubConfig() { return {name: 'Filtration'}; }
-  static getConfigElement() { return document.createElement('neon-pool-filtration-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-pool-filtration-card-editor'); }
   _discover(h, c) {
     const r = cfgEnts(h, c, {entity: 'switch.piscine_pompe', power_entity: '', temperature_entity: 'sensor.piscine_temperature_eau', restart_entity: ''});
     if (!r.T.entity || !h.states[r.T.entity]) return null;
@@ -538,10 +538,10 @@ NeonPoolFiltrationCardEditor.S = {schema: baseSchema({domain: ['switch', 'input_
   {type:'grid', name:'', schema:[{name:'power_entity', selector:{entity:{domain:'sensor', device_class:'power'}}}, {name:'temperature_entity', selector:{entity:{domain:'sensor'}}}]},
   {type:'grid', name:'', schema:[{name:'target_hours', selector:{number:{min:0, max:24, step:0.5, mode:'box', unit_of_measurement:'h'}}}, {name:'min_power', selector:{number:{min:0, max:500, step:5, mode:'box', unit_of_measurement:'W'}}}]}
 ]), labels: {entity:'Interrupteur de la pompe', power_entity:'Capteur de puissance (auto si vide)', temperature_entity:'Température de l’eau', target_hours:'Objectif quotidien (0 = température / 2)', min_power:'Puissance minimale en marche'}, dflt: Object.assign({accent: 'cyan'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neon-pool-filtration-card', NeonPoolFiltrationCard);
-customElements.define('neon-pool-filtration-card-editor', NeonPoolFiltrationCardEditor);
+customElements.define('neonart-pool-filtration-card', NeonPoolFiltrationCard);
+customElements.define('neonart-pool-filtration-card-editor', NeonPoolFiltrationCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neon-pool-filtration-card', name: 'Neon Pool Filtration Card', description: 'Filtration de piscine : marche/arrêt, temps du jour, objectif selon la température'});
+window.customCards.push({type: 'neonart-pool-filtration-card', name: 'NeonArt Pool Filtration Card', description: 'Filtration de piscine : marche/arrêt, temps du jour, objectif selon la température'});
 /* ---------- analyse de l'eau ---------- */
 /* [clé, libellé, icône, unité, échelle min, max, zone idéale, zone tolérée, décimales] */
 const PW_DEF = [
@@ -554,7 +554,7 @@ const PW_DEF = [
 const PW_DFLT = {temperature_entity: 'sensor.piscine_temperature_eau', ph_entity: 'sensor.piscine_ph', chlorine_entity: 'sensor.piscine_chlore_libre', orp_entity: 'sensor.piscine_redox', salt_entity: ''};
 class NeonPoolWaterCard extends NeonPoolBase {
   static getStubConfig() { return {name: 'Analyse de l’eau'}; }
-  static getConfigElement() { return document.createElement('neon-pool-water-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-pool-water-card-editor'); }
   _discover(h, c) { const r = cfgEnts(h, c, PW_DFLT); r.name = 'Analyse de l’eau'; return r; }
   _update() {
     const T = this._r.T, rows = PW_DEF.filter(d => T[d[0]]).map(d => ({d, id: T[d[0]], s: this._s(d[0]), v: num(this._s(d[0]))}));
@@ -598,13 +598,13 @@ NeonPoolWaterCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x => 
   {type:'grid', name:'', schema:[{name:'chlorine_entity', selector:PW_SEL}, {name:'orp_entity', selector:PW_SEL}]},
   {name:'salt_entity', selector:PW_SEL}
 ]), labels: {temperature_entity:'Température de l’eau', ph_entity:'pH', chlorine_entity:'Chlore libre', orp_entity:'Redox (ORP)', salt_entity:'Sel (électrolyseur)'}, dflt: Object.assign({accent: 'blue'}, APP_DFLT, PW_DFLT), truedef: ['collapsible']};
-customElements.define('neon-pool-water-card', NeonPoolWaterCard);
-customElements.define('neon-pool-water-card-editor', NeonPoolWaterCardEditor);
-window.customCards.push({type: 'neon-pool-water-card', name: 'Neon Pool Water Card', description: 'Analyse de l’eau de piscine : température, pH, chlore, redox, sel, avec zones idéales et conseils'});
+customElements.define('neonart-pool-water-card', NeonPoolWaterCard);
+customElements.define('neonart-pool-water-card-editor', NeonPoolWaterCardEditor);
+window.customCards.push({type: 'neonart-pool-water-card', name: 'NeonArt Pool Water Card', description: 'Analyse de l’eau de piscine : température, pH, chlore, redox, sel, avec zones idéales et conseils'});
 /* ---------- consommation électrique ---------- */
 class NeonEnergyCard extends NeonPoolBase {
   static getStubConfig() { return {name: 'Consommation'}; }
-  static getConfigElement() { return document.createElement('neon-energy-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-energy-card-editor'); }
   _discover(h, c) {
     const r = cfgEnts(h, c, {power_entity: '', energy_entity: '', switch_entity: ''});
     if (!r.T.power_entity && !r.T.energy_entity) return null;
@@ -614,7 +614,7 @@ class NeonEnergyCard extends NeonPoolBase {
     const id = this._r.T.energy_entity; if (!id || this._busy) return;
     const days = Number(this._c.days) || 14; this._busy = true;
     Promise.all([statChange(this._hass, id, 'day'), statChange(this._hass, id, 'week'), statChange(this._hass, id, 'month'), statChange(this._hass, id, 'year'), statDaily(this._hass, id, days)])
-      .then(v => { this._st4 = v; this._busy = false; this._update(); }).catch(e => { console.warn('neon-energy-card', e); this._busy = false; });
+      .then(v => { this._st4 = v; this._busy = false; this._update(); }).catch(e => { console.warn('neonart-energy-card', e); this._busy = false; });
   }
   _update() {
     const c = this._c, T = this._r.T, price = Number(c.price) || 0;
@@ -680,15 +680,15 @@ NeonEnergyCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x => x.n
   {name:'switch_entity', selector:{entity:{domain:['switch', 'input_boolean']}}},
   {type:'grid', name:'', schema:[{name:'price', selector:{number:{min:0, max:2, step:0.0001, mode:'box', unit_of_measurement:'€/kWh'}}}, {name:'days', selector:{number:{min:7, max:31, step:1, mode:'box', unit_of_measurement:'j'}}}]}
 ]), labels: {power_entity:'Puissance (W)', energy_entity:'Énergie (kWh, compteur)', switch_entity:'Interrupteur de l’appareil (facultatif)', price:'Prix du kWh (facultatif)', days:'Jours affichés'}, dflt: Object.assign({accent: 'amber', days: 14}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neon-energy-card', NeonEnergyCard);
-customElements.define('neon-energy-card-editor', NeonEnergyCardEditor);
-window.customCards.push({type: 'neon-energy-card', name: 'Neon Energy Card', description: 'Consommation électrique : puissance, jour / semaine / mois / année, histogramme quotidien, coût'});
+customElements.define('neonart-energy-card', NeonEnergyCard);
+customElements.define('neonart-energy-card-editor', NeonEnergyCardEditor);
+window.customCards.push({type: 'neonart-energy-card', name: 'NeonArt Energy Card', description: 'Consommation électrique : puissance, jour / semaine / mois / année, histogramme quotidien, coût'});
 /* ---------- robinet d'irrigation (vanne Zigbee : Sonoff SWV, etc.) ---------- */
 const PV_KEYS = ['irrigation_duration','irrigation_amount','irrigation_mode','battery','valve_abnormal_state','real_time_irrigation_duration','real_time_irrigation_volume','hour_irrigation_volume','hour_irrigation_duration','actual_irrigation_amount','rain_delay_end_datetime','child_lock','water_flow_unit'];
 const PV_DUR = [5, 10, 15, 30, 60], PV_VOL = [10, 20, 50, 100, 200];
 class NeonValveCard extends NeonPoolBase {
   static getStubConfig() { return {name: 'Robinet'}; }
-  static getConfigElement() { return document.createElement('neon-valve-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-valve-card-editor'); }
   _discover(h, c) {
     const E = h.entities || {}, S = h.states || {};
     let id = c.entity || '';
@@ -762,7 +762,7 @@ class NeonValveCard extends NeonPoolBase {
       if (this._pv != null && T[nk] && num(this._s(nk)) !== this._pv) await h.callService('number', 'set_value', {entity_id: T[nk], value: this._pv});
       await h.callService(dom, dom === 'valve' ? 'open_valve' : 'turn_on', {entity_id: id});
       this._pm = null; this._pv = null;
-    } catch (e) { console.error('neon-valve-card', e); }
+    } catch (e) { console.error('neonart-valve-card', e); }
   }
 }
 NeonValveCard.DEF = {accent: 'green'};
@@ -770,7 +770,7 @@ NeonValveCard.ICON = 'mdi:water-pump'; NeonValveCard.TITLE = 'Robinet'; NeonValv
 NeonValveCard.EMPTY = 'Vanne introuvable : choisis l’interrupteur ou la vanne dans l’éditeur.';
 class NeonValveCardEditor extends NeonAppEditor {}
 NeonValveCardEditor.S = {schema: baseSchema({domain: ['switch', 'valve']}), labels: {entity: 'Vanne / interrupteur du robinet'}, dflt: Object.assign({accent: 'green'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neon-valve-card', NeonValveCard);
-customElements.define('neon-valve-card-editor', NeonValveCardEditor);
-window.customCards.push({type: 'neon-valve-card', name: 'Neon Valve Card', description: 'Robinet d’irrigation : ouverture avec durée ou volume, suivi, pile, anomalies'});
+customElements.define('neonart-valve-card', NeonValveCard);
+customElements.define('neonart-valve-card-editor', NeonValveCardEditor);
+window.customCards.push({type: 'neonart-valve-card', name: 'NeonArt Valve Card', description: 'Robinet d’irrigation : ouverture avec durée ou volume, suivi, pile, anomalies'});
 })();

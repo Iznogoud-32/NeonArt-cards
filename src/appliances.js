@@ -1,6 +1,6 @@
-/* Neon Appliance Cards — lave-vaisselle, lave-linge, aspirateur robot — MIT */
+/* NeonArt Appliance Cards — lave-vaisselle, lave-linge, aspirateur robot — MIT */
 (() => {
-if (customElements.get('neon-dishwasher-card')) return;
+if (customElements.get('neonart-dishwasher-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -296,7 +296,7 @@ const DW_REFILL = ['fill_salt','rinse_aid_refill','auto_dose_refill'];
 const DW_MAINT = ['alarm_clean_the_filters','alarm_run_selfcleaning'];
 class NeonDishwasherCard extends NeonAppBase {
   static getStubConfig() { return {name: 'Lave-vaisselle'}; }
-  static getConfigElement() { return document.createElement('neon-dishwasher-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-dishwasher-card-editor'); }
   _discover(h, c) {
     const E = h.entities || {}, plat = c.platform || 'connectlife';
     let did = c.entity && E[c.entity] ? E[c.entity].device_id : '';
@@ -364,15 +364,15 @@ NeonDishwasherCard.ICON = 'mdi:dishwasher'; NeonDishwasherCard.TITLE = 'Lave-vai
 NeonDishwasherCard.EMPTY = 'Lave-vaisselle introuvable : choisis une entité de l’intégration ConnectLife dans l’éditeur.';
 class NeonDishwasherCardEditor extends NeonAppEditor {}
 NeonDishwasherCardEditor.S = {schema: baseSchema({integration: 'connectlife'}), labels: {}, dflt: Object.assign({accent: 'cyan'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neon-dishwasher-card', NeonDishwasherCard);
-customElements.define('neon-dishwasher-card-editor', NeonDishwasherCardEditor);
+customElements.define('neonart-dishwasher-card', NeonDishwasherCard);
+customElements.define('neonart-dishwasher-card-editor', NeonDishwasherCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neon-dishwasher-card', name: 'Neon Dishwasher Card', description: 'Lave-vaisselle : cycle, temps restant, alertes sel / rinçage, consommation'});
+window.customCards.push({type: 'neonart-dishwasher-card', name: 'NeonArt Dishwasher Card', description: 'Lave-vaisselle : cycle, temps restant, alertes sel / rinçage, consommation'});
 /* lave-linge Haier / Candy (intégration hOn) : entités repérées par la fin de leur identifiant */
 const WM_KEYS = ['program_name','mode','temperature','start_time','end_time','remaining_time','dry_level','program_code','program_phase','mean_water_consumption','total_electricity_used','total_wash_cycle','total_water_used','estimated_weight','current_water_used','error','current_electricity_used','spin_speed','paused','status','door_status','door_lock','child_lock','remote_control','detergent_level','softener_weight','detergent_weight','remaining_rinse_iterations','steam','night_wash','energy_saving','total_programs','current_wash_cycle'];
 class NeonWasherCard extends NeonAppBase {
   static getStubConfig() { return {name: 'Lave-linge'}; }
-  static getConfigElement() { return document.createElement('neon-washer-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-washer-card-editor'); }
   _discover(h, c) {
     const E = h.entities || {}, plat = c.platform || 'hon';
     let did = c.entity && E[c.entity] ? E[c.entity].device_id : '';
@@ -439,10 +439,10 @@ NeonWasherCard.ICON = 'mdi:washing-machine'; NeonWasherCard.TITLE = 'Lave-linge'
 NeonWasherCard.EMPTY = 'Lave-linge introuvable : choisis une entité de l’intégration hOn dans l’éditeur.';
 class NeonWasherCardEditor extends NeonAppEditor {}
 NeonWasherCardEditor.S = {schema: baseSchema({integration: 'hon'}), labels: {}, dflt: Object.assign({accent: 'blue'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neon-washer-card', NeonWasherCard);
-customElements.define('neon-washer-card-editor', NeonWasherCardEditor);
+customElements.define('neonart-washer-card', NeonWasherCard);
+customElements.define('neonart-washer-card-editor', NeonWasherCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neon-washer-card', name: 'Neon Washer Card', description: 'Lave-linge : cycle, temps restant, porte, lessive, consommation'});
+window.customCards.push({type: 'neonart-washer-card', name: 'NeonArt Washer Card', description: 'Lave-linge : cycle, temps restant, porte, lessive, consommation'});
 /* aspirateur robot (Dreame, et entité vacuum générique) */
 const VC_CONS = [['main_brush_left','main_brush_time_left','Brosse principale','mdi:brush'],['side_brush_left','side_brush_time_left','Brosse latérale','mdi:pinwheel-outline'],['filter_left','filter_time_left','Filtre','mdi:air-filter'],['sensor_dirty_left','sensor_dirty_time_left','Capteurs','mdi:eye-outline']];
 const VC_TANKS = [['clean_water_tank_status','Réservoir d’eau propre'],['dirty_water_tank_status','Réservoir d’eau sale'],['dust_bag_status','Sac à poussière'],['detergent_status','Détergent'],['mop_pad','Serpillières']];
@@ -539,7 +539,7 @@ const vcStartDialog = card => {
 };
 class NeonVacuumCard extends NeonAppBase {
   static getStubConfig() { return {name: 'Aspirateur'}; }
-  static getConfigElement() { return document.createElement('neon-vacuum-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-vacuum-card-editor'); }
   _discover(h, c) {
     const E = h.entities || {}, S = h.states || {};
     let vac = c.entity && c.entity.split('.')[0] === 'vacuum' ? c.entity : '';
@@ -626,8 +626,8 @@ NeonVacuumCardEditor.S = {schema: baseSchema({domain: 'vacuum'}, [
   {name:'map_entity', selector:{entity:{domain:'camera'}}},
   {name:'start_dialog', selector:{boolean:{}}}
 ]), labels: {start_dialog:'Demander les options (pièces, mode…) avant de démarrer', entity:'Aspirateur (entité vacuum, auto si vide)', show_map:'Afficher la carte', consumable_threshold:'Seuil consommables (%)', map_entity:'Caméra de la carte (auto si vide)'}, dflt: Object.assign({accent: 'green', consumable_threshold: 10}, APP_DFLT), truedef: ['collapsible','show_map','start_dialog']};
-customElements.define('neon-vacuum-card', NeonVacuumCard);
-customElements.define('neon-vacuum-card-editor', NeonVacuumCardEditor);
+customElements.define('neonart-vacuum-card', NeonVacuumCard);
+customElements.define('neonart-vacuum-card-editor', NeonVacuumCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neon-vacuum-card', name: 'Neon Vacuum Card', description: 'Aspirateur robot : état, batterie, nettoyage, base, consommables, carte'});
+window.customCards.push({type: 'neonart-vacuum-card', name: 'NeonArt Vacuum Card', description: 'Aspirateur robot : état, batterie, nettoyage, base, consommables, carte'});
 })();

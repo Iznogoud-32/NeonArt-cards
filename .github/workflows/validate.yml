@@ -17,7 +17,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: dist/ doit être à jour
-        run: git diff --exit-code -- dist/hestia-neon-cards.js
+        run: git diff --exit-code -- dist/neonart-cards.js
       - run: node test/smoke.js
   hacs:
     name: Validation HACS

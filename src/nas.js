@@ -1,6 +1,6 @@
-/* Neon NAS Card — monitoring NAS ReadyNAS (volume, disques, système) — MIT */
+/* NeonArt NAS Card — monitoring NAS ReadyNAS (volume, disques, système) — MIT */
 (() => {
-if (customElements.get('neon-nas-card')) return;
+if (customElements.get('neonart-nas-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -285,7 +285,7 @@ const FANL = {quiet:'Silencieux', cool:'Frais', balanced:'Équilibré', normal:'
 class NeonNasCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig() { return {name: 'NAS'}; }
-  static getConfigElement() { return document.createElement('neon-nas-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-nas-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     this._c = Object.assign({accent: 'cyan', collapsible: true, show_disks: true, show_system: true, show_actions: true}, config);
@@ -303,8 +303,8 @@ class NeonNasCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('neon-nas-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-nas-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-nas-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-nas-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -584,8 +584,8 @@ class NeonNasCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neon-nas-card', NeonNasCard);
-customElements.define('neon-nas-card-editor', NeonNasCardEditor);
+customElements.define('neonart-nas-card', NeonNasCard);
+customElements.define('neonart-nas-card-editor', NeonNasCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neon-nas-card', name: 'Neon NAS Card', description: 'NAS Netgear ReadyNAS : volume, disques, alertes, CPU, mémoire, réseau (SNMP)'});
+window.customCards.push({type: 'neonart-nas-card', name: 'NeonArt NAS Card', description: 'NAS Netgear ReadyNAS : volume, disques, alertes, CPU, mémoire, réseau (SNMP)'});
 })();

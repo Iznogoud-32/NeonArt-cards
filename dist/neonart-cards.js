@@ -1,4 +1,4 @@
-/* Hestia Neon Cards 1.0.0 — cartes Lovelace néon pour Home Assistant — MIT
+/* NeonArt Cards 1.0.0 — cartes Lovelace néon pour Home Assistant — MIT
  * Fichier généré par build.js à partir de src/ : ne pas modifier directement. */
 (() => {
 /* ===== socle commun ===== */
@@ -842,18 +842,18 @@ class NSplit extends A {
   _update(){}
   getCardSize(){ return 2; }
 }
-const R=[['neonx-header',NHeader,'En-tête de panneau'],['neonx-clock',NClock,'Bandeau titre + horloge'],
- ['neonx-tile',NTile,'Tuile KPI'],['neonx-gauge',NGauge,'Jauge circulaire'],['neonx-graph',NGraph,'Courbe sparkline'],
- ['neonx-bar',NBar,'Barre de progression'],['neonx-row',NRow,'Ligne clé / valeur'],['neonx-service',NService,'Ligne de service'],
- ['neonx-stat',NStat,'Tuile de statistique énergie'],['neonx-stat-chart',NStatChart,'Histogramme quotidien'],
- ['neonx-split',NSplit,'Répartition HP / HC']];
+const R=[['neonart-header',NHeader,'En-tête de panneau'],['neonart-clock',NClock,'Bandeau titre + horloge'],
+ ['neonart-tile',NTile,'Tuile KPI'],['neonart-gauge',NGauge,'Jauge circulaire'],['neonart-graph',NGraph,'Courbe sparkline'],
+ ['neonart-bar',NBar,'Barre de progression'],['neonart-row',NRow,'Ligne clé / valeur'],['neonart-service',NService,'Ligne de service'],
+ ['neonart-stat',NStat,'Tuile de statistique énergie'],['neonart-stat-chart',NStatChart,'Histogramme quotidien'],
+ ['neonart-split',NSplit,'Répartition HP / HC']];
 window.customCards=window.customCards||[];
 R.forEach(([n,k,d])=>{ if(!customElements.get(n)){ customElements.define(n,k); window.customCards.push({type:n,name:n,description:d}); } });
-})(); } catch (e) { console.error('hestia-neon-cards [primitives]', e); }
+})(); } catch (e) { console.error('neonart-cards [primitives]', e); }
 
 /* ===== room ===== */
 try { (() => {
-if (customElements.get('neonx-room-card')) return;
+if (customElements.get('neonart-room-card')) return;
 const ent = e => (typeof e === 'string') ? {entity: e} : Object.assign({}, e || {});
 const uniq = a => { const s = new Set(); return a.filter(o => o.entity && !s.has(o.entity) && s.add(o.entity)); };
 const LV = [{k:'Bon', c:P.green}, {k:'Moyen', c:P.amber}, {k:'Médiocre', c:P.magenta}, {k:'Mauvais', c:P.red}];
@@ -1040,7 +1040,7 @@ class HestiaRoomCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); this._built = false; }
 
   static getStubConfig() { return {name: 'Pièce', icon: 'mdi:sofa', lights: [], covers: [], openings: [], alarm_sensors: []}; }
-  static getConfigElement() { return document.createElement('neonx-room-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-room-card-editor'); }
 
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
@@ -1579,16 +1579,15 @@ class HestiaRoomCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neonx-room-card', HestiaRoomCard);
-customElements.define('hestiax-room-card', class extends HestiaRoomCard {});
-customElements.define('neonx-room-card-editor', HestiaRoomCardEditor);
+customElements.define('neonart-room-card', HestiaRoomCard);
+customElements.define('neonart-room-card-editor', HestiaRoomCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonx-room-card', name: 'Neon Room Card', description: 'Carte pièce néon : photo, éclairage, volets, ouvrants, alarme, température, humidité, qualité de l’air'});
-})(); } catch (e) { console.error('hestia-neon-cards [room]', e); }
+window.customCards.push({type: 'neonart-room-card', name: 'NeonArt Room Card', description: 'Carte pièce néon : photo, éclairage, volets, ouvrants, alarme, température, humidité, qualité de l’air'});
+})(); } catch (e) { console.error('neonart-cards [room]', e); }
 
-/* ===== switch — Hestia Switch Card — monitoring d'un switch réseau (ports, vitesse, débits) ===== */
+/* ===== switch — NeonArt Switch Card — monitoring d'un switch réseau (ports, vitesse, débits) ===== */
 try { (() => {
-if (customElements.get('neonx-switch-card')) return;
+if (customElements.get('neonart-switch-card')) return;
 const toBps = (v, unit) => { const f = UNIT_BPS[unit]; return v * (f === undefined ? 1e6 : f); };
 const toMbit = (v, unit) => toBps(v, unit) * 8 / 1e6;
 const UN = {mbit:['bit/s', 'kbit/s', 'Mbit/s', 'Gbit/s'], mbyte:['B/s', 'kB/s', 'MB/s', 'GB/s']};
@@ -1732,7 +1731,7 @@ class HestiaSwitchCard extends HTMLElement {
     Object.keys((hass && hass.states) || {}).some(k => /^binary_sensor\..+_port_1_status$/.test(k) && (e = k));
     return {name: 'Switch réseau', entity: e};
   }
-  static getConfigElement() { return document.createElement('neonx-switch-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-switch-card-editor'); }
 
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
@@ -1757,8 +1756,8 @@ class HestiaSwitchCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('hestia-switch-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">hestia-switch-card : ' + String(err && err.message || err).replace(/</g, '&lt;') + '</ha-card>';
+      console.error('neonart-switch-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-switch-card : ' + String(err && err.message || err).replace(/</g, '&lt;') + '</ha-card>';
       this._built = false; this._tried = true; this._dn = this._c.ports || 0;
     }
   }
@@ -2038,16 +2037,15 @@ class HestiaSwitchCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neonx-switch-card', HestiaSwitchCard);
-customElements.define('hestiax-switch-card', class extends HestiaSwitchCard {});
-customElements.define('neonx-switch-card-editor', HestiaSwitchCardEditor);
+customElements.define('neonart-switch-card', HestiaSwitchCard);
+customElements.define('neonart-switch-card-editor', HestiaSwitchCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonx-switch-card', name: 'Neon Switch Card', description: 'Monitoring d’un switch réseau : photo, LED de ports (vitesse), débits ↓/↑, historique'});
-})(); } catch (e) { console.error('hestia-neon-cards [switch]', e); }
+window.customCards.push({type: 'neonart-switch-card', name: 'NeonArt Switch Card', description: 'Monitoring d’un switch réseau : photo, LED de ports (vitesse), débits ↓/↑, historique'});
+})(); } catch (e) { console.error('neonart-cards [switch]', e); }
 
-/* ===== homelab — Hestia Homelab Card — monitoring Proxmox (hôte, VM, conteneurs) ===== */
+/* ===== homelab — NeonArt Homelab Card — monitoring Proxmox (hôte, VM, conteneurs) ===== */
 try { (() => {
-if (customElements.get('neonx-homelab-card')) return;
+if (customElements.get('neonart-homelab-card')) return;
 const histDialog = (card, title, tabs, idx) => {
   const accent = col(card._c && card._c.accent), st = {idx: idx || 0, hours: 24, req: 0};
   const host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;z-index:9999';
@@ -2268,7 +2266,7 @@ const ACT = {
 class HestiaHomelabCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); this._nr = {}; }
   static getStubConfig() { return {name: 'Homelab'}; }
-  static getConfigElement() { return document.createElement('neonx-homelab-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-homelab-card-editor'); }
 
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
@@ -2289,8 +2287,8 @@ class HestiaHomelabCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('hestia-homelab-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">hestia-homelab-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-homelab-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-homelab-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -2600,16 +2598,15 @@ class HestiaHomelabCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neonx-homelab-card', HestiaHomelabCard);
-customElements.define('hestiax-homelab-card', class extends HestiaHomelabCard {});
-customElements.define('neonx-homelab-card-editor', HestiaHomelabCardEditor);
+customElements.define('neonart-homelab-card', HestiaHomelabCard);
+customElements.define('neonart-homelab-card-editor', HestiaHomelabCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonx-homelab-card', name: 'Neon Homelab Card', description: 'Monitoring Proxmox : hôte (CPU, RAM, disque, sauvegardes, réseau), VM/CT avec actions, photo du serveur'});
-})(); } catch (e) { console.error('hestia-neon-cards [homelab]', e); }
+window.customCards.push({type: 'neonart-homelab-card', name: 'NeonArt Homelab Card', description: 'Monitoring Proxmox : hôte (CPU, RAM, disque, sauvegardes, réseau), VM/CT avec actions, photo du serveur'});
+})(); } catch (e) { console.error('neonart-cards [homelab]', e); }
 
-/* ===== router — Hestia Router Card — monitoring routeur / Freebox (WAN, LAN, débits, températures) ===== */
+/* ===== router — NeonArt Router Card — monitoring routeur / Freebox (WAN, LAN, débits, températures) ===== */
 try { (() => {
-if (customElements.get('neonx-router-card')) return;
+if (customElements.get('neonart-router-card')) return;
 const CSS = `
 :host{display:block}
 *{box-sizing:border-box}
@@ -2753,7 +2750,7 @@ const ACT = {
 class HestiaRouterCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); this._pk = {}; }
   static getStubConfig(hass) { const r = hass && discoverRouter(hass, {}); return {name: 'Routeur', entity: r ? r.tracker : ''}; }
-  static getConfigElement() { return document.createElement('neonx-router-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-router-card-editor'); }
 
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
@@ -2773,8 +2770,8 @@ class HestiaRouterCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('hestia-router-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">hestia-router-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-router-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-router-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -2998,16 +2995,15 @@ class HestiaRouterCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neonx-router-card', HestiaRouterCard);
-customElements.define('hestiax-router-card', class extends HestiaRouterCard {});
-customElements.define('neonx-router-card-editor', HestiaRouterCardEditor);
+customElements.define('neonart-router-card', HestiaRouterCard);
+customElements.define('neonart-router-card-editor', HestiaRouterCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonx-router-card', name: 'Neon Router Card', description: 'Routeur / Freebox : WAN, débits, appareils, températures, ventilation, redémarrage, photo'});
-})(); } catch (e) { console.error('hestia-neon-cards [router]', e); }
+window.customCards.push({type: 'neonart-router-card', name: 'NeonArt Router Card', description: 'Routeur / Freebox : WAN, débits, appareils, températures, ventilation, redémarrage, photo'});
+})(); } catch (e) { console.error('neonart-cards [router]', e); }
 
-/* ===== slzb — Neon SLZB Card — passerelle SMLIGHT SLZB (1 ou 2 puces Zigbee/Thread) ===== */
+/* ===== slzb — NeonArt SLZB Card — passerelle SMLIGHT SLZB (1 ou 2 puces Zigbee/Thread) ===== */
 try { (() => {
-if (customElements.get('neonx-slzb-card')) return;
+if (customElements.get('neonart-slzb-card')) return;
 const histDialog = (card, title, tabs, idx) => {
   const accent = col(card._c && card._c.accent), st = {idx: idx || 0, hours: 24, req: 0};
   const host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;z-index:9999';
@@ -3144,7 +3140,7 @@ const ACT = {core:{icon:'mdi:restart', c:P.amber}, zb:{icon:'mdi:restart', c:P.a
 class NeonSlzbCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig(hass) { const r = hass && discoverSlzb(hass, {}); return {name: 'SLZB', entity: r && r.core_t || ''}; }
-  static getConfigElement() { return document.createElement('neonx-slzb-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-slzb-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     this._c = Object.assign({accent: 'green', collapsible: true, show_core: true, show_radios: true, show_leds: true, confirm_actions: true}, config);
@@ -3162,8 +3158,8 @@ class NeonSlzbCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('neon-slzb-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-slzb-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-slzb-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-slzb-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -3319,15 +3315,15 @@ class NeonSlzbCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neonx-slzb-card', NeonSlzbCard);
-customElements.define('neonx-slzb-card-editor', NeonSlzbCardEditor);
+customElements.define('neonart-slzb-card', NeonSlzbCard);
+customElements.define('neonart-slzb-card-editor', NeonSlzbCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonx-slzb-card', name: 'Neon SLZB Card', description: 'Passerelle SMLIGHT SLZB : réseau, puces Zigbee/Thread, températures, firmware, redémarrage, photo'});
-})(); } catch (e) { console.error('hestia-neon-cards [slzb]', e); }
+window.customCards.push({type: 'neonart-slzb-card', name: 'NeonArt SLZB Card', description: 'Passerelle SMLIGHT SLZB : réseau, puces Zigbee/Thread, températures, firmware, redémarrage, photo'});
+})(); } catch (e) { console.error('neonart-cards [slzb]', e); }
 
-/* ===== adguard — Neon AdGuard Card — monitoring AdGuard Home (DNS, blocage, protections) ===== */
+/* ===== adguard — NeonArt AdGuard Card — monitoring AdGuard Home (DNS, blocage, protections) ===== */
 try { (() => {
-if (customElements.get('neonx-adguard-card')) return;
+if (customElements.get('neonart-adguard-card')) return;
 const CSS = `
 :host{display:block}
 *{box-sizing:border-box}
@@ -3412,7 +3408,7 @@ const ACT = {protection:['mdi:shield-check', P.green, 'Protection'], filtering:[
 class NeonAdguardCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig(hass) { const r = hass && discoverAdg(hass, {}); return {name: 'AdGuard Home', entity: r && r.queries || ''}; }
-  static getConfigElement() { return document.createElement('neonx-adguard-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-adguard-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     this._c = Object.assign({accent: 'green', collapsible: true, show_toggles: true, show_extra: true, confirm_actions: true}, config);
@@ -3430,8 +3426,8 @@ class NeonAdguardCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('neon-adguard-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-adguard-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-adguard-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-adguard-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -3577,15 +3573,15 @@ class NeonAdguardCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neonx-adguard-card', NeonAdguardCard);
-customElements.define('neonx-adguard-card-editor', NeonAdguardCardEditor);
+customElements.define('neonart-adguard-card', NeonAdguardCard);
+customElements.define('neonart-adguard-card-editor', NeonAdguardCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonx-adguard-card', name: 'Neon AdGuard Card', description: 'AdGuard Home : requêtes DNS, taux de blocage, interrupteurs de protection, version'});
-})(); } catch (e) { console.error('hestia-neon-cards [adguard]', e); }
+window.customCards.push({type: 'neonart-adguard-card', name: 'NeonArt AdGuard Card', description: 'AdGuard Home : requêtes DNS, taux de blocage, interrupteurs de protection, version'});
+})(); } catch (e) { console.error('neonart-cards [adguard]', e); }
 
-/* ===== wifi-mesh — Neon Wi-Fi Mesh Card — monitoring réseau Wi-Fi mesh TP-Link Deco ===== */
+/* ===== wifi-mesh — NeonArt Wi-Fi Mesh Card — monitoring réseau Wi-Fi mesh TP-Link Deco ===== */
 try { (() => {
-if (customElements.get('neonx-wifi-mesh-card')) return;
+if (customElements.get('neonart-wifi-mesh-card')) return;
 const CSS = `
 :host{display:block}
 *{box-sizing:border-box}
@@ -3718,7 +3714,7 @@ const ACT = {refresh:['mdi:refresh', P.cyan, 'Actualiser'], polling:['mdi:timer-
 class NeonWifiMeshCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig() { return {name: 'Wi-Fi Mesh'}; }
-  static getConfigElement() { return document.createElement('neonx-wifi-mesh-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-wifi-mesh-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     this._c = Object.assign({accent: 'cyan', collapsible: true, show_decos: true, show_bands: true, show_networks: true, show_actions: true, clients_count: 5}, config);
@@ -3736,8 +3732,8 @@ class NeonWifiMeshCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('neon-wifi-mesh-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-wifi-mesh-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-wifi-mesh-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-wifi-mesh-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -3914,15 +3910,15 @@ class NeonWifiMeshCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neonx-wifi-mesh-card', NeonWifiMeshCard);
-customElements.define('neonx-wifi-mesh-card-editor', NeonWifiMeshCardEditor);
+customElements.define('neonart-wifi-mesh-card', NeonWifiMeshCard);
+customElements.define('neonart-wifi-mesh-card-editor', NeonWifiMeshCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonx-wifi-mesh-card', name: 'Neon Wi-Fi Mesh Card', description: 'Wi-Fi mesh TP-Link Deco : clients, débits, Decos, bandes, réseaux invités/IoT'});
-})(); } catch (e) { console.error('hestia-neon-cards [wifi-mesh]', e); }
+window.customCards.push({type: 'neonart-wifi-mesh-card', name: 'NeonArt Wi-Fi Mesh Card', description: 'Wi-Fi mesh TP-Link Deco : clients, débits, Decos, bandes, réseaux invités/IoT'});
+})(); } catch (e) { console.error('neonart-cards [wifi-mesh]', e); }
 
-/* ===== nas — Neon NAS Card — monitoring NAS ReadyNAS (volume, disques, système) ===== */
+/* ===== nas — NeonArt NAS Card — monitoring NAS ReadyNAS (volume, disques, système) ===== */
 try { (() => {
-if (customElements.get('neonx-nas-card')) return;
+if (customElements.get('neonart-nas-card')) return;
 const histSeries = async (hass, spec, hours) => {
   const end = Date.now(), start = end - hours * 3600e3, N = 240, w = (end - start) / N, out = new Array(N).fill(0); let n = 0;
   const r = await hass.callWS({type:'history/history_during_period', start_time:new Date(start).toISOString(), end_time:new Date(end).toISOString(),
@@ -4122,7 +4118,7 @@ const FANL = {quiet:'Silencieux', cool:'Frais', balanced:'Équilibré', normal:'
 class NeonNasCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig() { return {name: 'NAS'}; }
-  static getConfigElement() { return document.createElement('neonx-nas-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-nas-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     this._c = Object.assign({accent: 'cyan', collapsible: true, show_disks: true, show_system: true, show_actions: true}, config);
@@ -4140,8 +4136,8 @@ class NeonNasCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('neon-nas-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-nas-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-nas-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-nas-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -4399,15 +4395,15 @@ class NeonNasCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neonx-nas-card', NeonNasCard);
-customElements.define('neonx-nas-card-editor', NeonNasCardEditor);
+customElements.define('neonart-nas-card', NeonNasCard);
+customElements.define('neonart-nas-card-editor', NeonNasCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonx-nas-card', name: 'Neon NAS Card', description: 'NAS Netgear ReadyNAS : volume, disques, alertes, CPU, mémoire, réseau (SNMP)'});
-})(); } catch (e) { console.error('hestia-neon-cards [nas]', e); }
+window.customCards.push({type: 'neonart-nas-card', name: 'NeonArt NAS Card', description: 'NAS Netgear ReadyNAS : volume, disques, alertes, CPU, mémoire, réseau (SNMP)'});
+})(); } catch (e) { console.error('neonart-cards [nas]', e); }
 
-/* ===== printer — Neon Printer Card — imprimante IPP (état, niveaux d'encre, informations) ===== */
+/* ===== printer — NeonArt Printer Card — imprimante IPP (état, niveaux d'encre, informations) ===== */
 try { (() => {
-if (customElements.get('neonx-printer-card')) return;
+if (customElements.get('neonart-printer-card')) return;
 const CSS = `
 :host{display:block}
 *{box-sizing:border-box}
@@ -4581,7 +4577,7 @@ const discoverPrn = (hass, cfg) => {
 class NeonPrinterCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig(hass) { const r = hass && discoverPrn(hass, {}); return {name: 'Imprimante', entity: r && r.main || ''}; }
-  static getConfigElement() { return document.createElement('neonx-printer-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-printer-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     this._c = Object.assign({accent: 'cyan', collapsible: true, low_threshold: 15}, config);
@@ -4599,8 +4595,8 @@ class NeonPrinterCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('neon-printer-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-printer-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-printer-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-printer-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -4740,15 +4736,15 @@ class NeonPrinterCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neonx-printer-card', NeonPrinterCard);
-customElements.define('neonx-printer-card-editor', NeonPrinterCardEditor);
+customElements.define('neonart-printer-card', NeonPrinterCard);
+customElements.define('neonart-printer-card-editor', NeonPrinterCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonx-printer-card', name: 'Neon Printer Card', description: 'Imprimante (IPP) : état, niveaux d\'encre, informations'});
-})(); } catch (e) { console.error('hestia-neon-cards [printer]', e); }
+window.customCards.push({type: 'neonart-printer-card', name: 'NeonArt Printer Card', description: 'Imprimante (IPP) : état, niveaux d\'encre, informations'});
+})(); } catch (e) { console.error('neonart-cards [printer]', e); }
 
-/* ===== unavailable — Neon Unavailable Card — appareils domotiques indisponibles ===== */
+/* ===== unavailable — NeonArt Unavailable Card — appareils domotiques indisponibles ===== */
 try { (() => {
-if (customElements.get('neonx-unavailable-card')) return;
+if (customElements.get('neonart-unavailable-card')) return;
 const CSS = `
 :host{display:block}
 *{box-sizing:border-box}
@@ -4854,7 +4850,7 @@ const scanUna = (hass, c) => {
 class NeonUnavailableCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig() { return {name: 'Capteurs indisponibles'}; }
-  static getConfigElement() { return document.createElement('neonx-unavailable-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-unavailable-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     this._c = Object.assign({accent: 'magenta', collapsible: true, include_diagnostic: true}, config);
@@ -4869,8 +4865,8 @@ class NeonUnavailableCard extends HTMLElement {
       if (k === this._k) return;
       this._k = k; this._r = r; this._update();
     } catch (err) {
-      console.error('neon-unavailable-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-unavailable-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-unavailable-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-unavailable-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -4969,15 +4965,15 @@ class NeonUnavailableCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neonx-unavailable-card', NeonUnavailableCard);
-customElements.define('neonx-unavailable-card-editor', NeonUnavailableCardEditor);
+customElements.define('neonart-unavailable-card', NeonUnavailableCard);
+customElements.define('neonart-unavailable-card-editor', NeonUnavailableCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonx-unavailable-card', name: 'Neon Unavailable Card', description: 'Appareils domotiques indisponibles, par intégration'});
-})(); } catch (e) { console.error('hestia-neon-cards [unavailable]', e); }
+window.customCards.push({type: 'neonart-unavailable-card', name: 'NeonArt Unavailable Card', description: 'Appareils domotiques indisponibles, par intégration'});
+})(); } catch (e) { console.error('neonart-cards [unavailable]', e); }
 
-/* ===== battery — Neon Battery Card — suivi des piles (niveaux, alertes, historique) ===== */
+/* ===== battery — NeonArt Battery Card — suivi des piles (niveaux, alertes, historique) ===== */
 try { (() => {
-if (customElements.get('neonx-battery-card')) return;
+if (customElements.get('neonart-battery-card')) return;
 const CSS = `
 :host{display:block}
 *{box-sizing:border-box}
@@ -5076,7 +5072,7 @@ const discoverBat = (hass, c) => {
 class NeonBatteryCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig() { return {name: 'Piles', platform: 'matter'}; }
-  static getConfigElement() { return document.createElement('neonx-battery-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-battery-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     this._c = Object.assign({accent: 'cyan', collapsible: true, low_threshold: 30, warn_threshold: 50}, config);
@@ -5093,8 +5089,8 @@ class NeonBatteryCard extends HTMLElement {
       if (this._objs && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('neon-battery-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-battery-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-battery-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-battery-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -5204,15 +5200,15 @@ class NeonBatteryCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neonx-battery-card', NeonBatteryCard);
-customElements.define('neonx-battery-card-editor', NeonBatteryCardEditor);
+customElements.define('neonart-battery-card', NeonBatteryCard);
+customElements.define('neonart-battery-card-editor', NeonBatteryCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonx-battery-card', name: 'Neon Battery Card', description: 'Suivi des piles : niveaux, alertes, historique'});
-})(); } catch (e) { console.error('hestia-neon-cards [battery]', e); }
+window.customCards.push({type: 'neonart-battery-card', name: 'NeonArt Battery Card', description: 'Suivi des piles : niveaux, alertes, historique'});
+})(); } catch (e) { console.error('neonart-cards [battery]', e); }
 
-/* ===== appliances — Neon Appliance Cards — lave-vaisselle, lave-linge, aspirateur robot ===== */
+/* ===== appliances — NeonArt Appliance Cards — lave-vaisselle, lave-linge, aspirateur robot ===== */
 try { (() => {
-if (customElements.get('neonx-dishwasher-card')) return;
+if (customElements.get('neonart-dishwasher-card')) return;
 const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
 const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
 const baseSchema = (entSel, extra) => [
@@ -5228,7 +5224,7 @@ const DW_REFILL = ['fill_salt','rinse_aid_refill','auto_dose_refill'];
 const DW_MAINT = ['alarm_clean_the_filters','alarm_run_selfcleaning'];
 class NeonDishwasherCard extends NeonAppBase {
   static getStubConfig() { return {name: 'Lave-vaisselle'}; }
-  static getConfigElement() { return document.createElement('neonx-dishwasher-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-dishwasher-card-editor'); }
   _discover(h, c) {
     const E = h.entities || {}, plat = c.platform || 'connectlife';
     let did = c.entity && E[c.entity] ? E[c.entity].device_id : '';
@@ -5298,14 +5294,14 @@ NeonDishwasherCard.KEY = 'ndw';
 NeonDishwasherCard.EMPTY = 'Lave-vaisselle introuvable : choisis une entité de l’intégration ConnectLife dans l’éditeur.';
 class NeonDishwasherCardEditor extends NeonAppEditor {}
 NeonDishwasherCardEditor.S = {schema: baseSchema({integration: 'connectlife'}), labels: {}, dflt: Object.assign({accent: 'cyan'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-dishwasher-card', NeonDishwasherCard);
-customElements.define('neonx-dishwasher-card-editor', NeonDishwasherCardEditor);
+customElements.define('neonart-dishwasher-card', NeonDishwasherCard);
+customElements.define('neonart-dishwasher-card-editor', NeonDishwasherCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonx-dishwasher-card', name: 'Neon Dishwasher Card', description: 'Lave-vaisselle : cycle, temps restant, alertes sel / rinçage, consommation'});
+window.customCards.push({type: 'neonart-dishwasher-card', name: 'NeonArt Dishwasher Card', description: 'Lave-vaisselle : cycle, temps restant, alertes sel / rinçage, consommation'});
 const WM_KEYS = ['program_name','mode','temperature','start_time','end_time','remaining_time','dry_level','program_code','program_phase','mean_water_consumption','total_electricity_used','total_wash_cycle','total_water_used','estimated_weight','current_water_used','error','current_electricity_used','spin_speed','paused','status','door_status','door_lock','child_lock','remote_control','detergent_level','softener_weight','detergent_weight','remaining_rinse_iterations','steam','night_wash','energy_saving','total_programs','current_wash_cycle'];
 class NeonWasherCard extends NeonAppBase {
   static getStubConfig() { return {name: 'Lave-linge'}; }
-  static getConfigElement() { return document.createElement('neonx-washer-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-washer-card-editor'); }
   _discover(h, c) {
     const E = h.entities || {}, plat = c.platform || 'hon';
     let did = c.entity && E[c.entity] ? E[c.entity].device_id : '';
@@ -5374,10 +5370,10 @@ NeonWasherCard.KEY = 'nwm';
 NeonWasherCard.EMPTY = 'Lave-linge introuvable : choisis une entité de l’intégration hOn dans l’éditeur.';
 class NeonWasherCardEditor extends NeonAppEditor {}
 NeonWasherCardEditor.S = {schema: baseSchema({integration: 'hon'}), labels: {}, dflt: Object.assign({accent: 'blue'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-washer-card', NeonWasherCard);
-customElements.define('neonx-washer-card-editor', NeonWasherCardEditor);
+customElements.define('neonart-washer-card', NeonWasherCard);
+customElements.define('neonart-washer-card-editor', NeonWasherCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonx-washer-card', name: 'Neon Washer Card', description: 'Lave-linge : cycle, temps restant, porte, lessive, consommation'});
+window.customCards.push({type: 'neonart-washer-card', name: 'NeonArt Washer Card', description: 'Lave-linge : cycle, temps restant, porte, lessive, consommation'});
 const VC_CONS = [['main_brush_left','main_brush_time_left','Brosse principale','mdi:brush'],['side_brush_left','side_brush_time_left','Brosse latérale','mdi:pinwheel-outline'],['filter_left','filter_time_left','Filtre','mdi:air-filter'],['sensor_dirty_left','sensor_dirty_time_left','Capteurs','mdi:eye-outline']];
 const VC_TANKS = [['clean_water_tank_status','Réservoir d’eau propre'],['dirty_water_tank_status','Réservoir d’eau sale'],['dust_bag_status','Sac à poussière'],['detergent_status','Détergent'],['mop_pad','Serpillières']];
 const VC_DLG_CSS = `
@@ -5472,7 +5468,7 @@ const vcStartDialog = card => {
 };
 class NeonVacuumCard extends NeonAppBase {
   static getStubConfig() { return {name: 'Aspirateur'}; }
-  static getConfigElement() { return document.createElement('neonx-vacuum-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-vacuum-card-editor'); }
   _discover(h, c) {
     const E = h.entities || {}, S = h.states || {};
     let vac = c.entity && c.entity.split('.')[0] === 'vacuum' ? c.entity : '';
@@ -5561,15 +5557,15 @@ NeonVacuumCardEditor.S = {schema: baseSchema({domain: 'vacuum'}, [
   {name:'map_entity', selector:{entity:{domain:'camera'}}},
   {name:'start_dialog', selector:{boolean:{}}}
 ]), labels: {start_dialog:'Demander les options (pièces, mode…) avant de démarrer', entity:'Aspirateur (entité vacuum, auto si vide)', show_map:'Afficher la carte', consumable_threshold:'Seuil consommables (%)', map_entity:'Caméra de la carte (auto si vide)'}, dflt: Object.assign({accent: 'green', consumable_threshold: 10}, APP_DFLT), truedef: ['collapsible','show_map','start_dialog']};
-customElements.define('neonx-vacuum-card', NeonVacuumCard);
-customElements.define('neonx-vacuum-card-editor', NeonVacuumCardEditor);
+customElements.define('neonart-vacuum-card', NeonVacuumCard);
+customElements.define('neonart-vacuum-card-editor', NeonVacuumCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonx-vacuum-card', name: 'Neon Vacuum Card', description: 'Aspirateur robot : état, batterie, nettoyage, base, consommables, carte'});
-})(); } catch (e) { console.error('hestia-neon-cards [appliances]', e); }
+window.customCards.push({type: 'neonart-vacuum-card', name: 'NeonArt Vacuum Card', description: 'Aspirateur robot : état, batterie, nettoyage, base, consommables, carte'});
+})(); } catch (e) { console.error('neonart-cards [appliances]', e); }
 
-/* ===== pool — Neon Pool Cards — filtration, analyse de l'eau, consommation, robinet ===== */
+/* ===== pool — NeonArt Pool Cards — filtration, analyse de l'eau, consommation, robinet ===== */
 try { (() => {
-if (customElements.get('neonx-pool-filtration-card')) return;
+if (customElements.get('neonart-pool-filtration-card')) return;
 const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
 const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
 const baseSchema = (entSel, extra) => [
@@ -5583,7 +5579,7 @@ const baseSchema = (entSel, extra) => [
 ], extra || []);
 class NeonPoolFiltrationCard extends NeonPoolBase {
   static getStubConfig() { return {name: 'Filtration'}; }
-  static getConfigElement() { return document.createElement('neonx-pool-filtration-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-pool-filtration-card-editor'); }
   _discover(h, c) {
     const r = cfgEnts(h, c, {entity: 'switch.piscine_pompe', power_entity: '', temperature_entity: 'sensor.piscine_temperature_eau', restart_entity: ''});
     if (!r.T.entity || !h.states[r.T.entity]) return null;
@@ -5644,10 +5640,10 @@ NeonPoolFiltrationCardEditor.S = {schema: baseSchema({domain: ['switch', 'input_
   {type:'grid', name:'', schema:[{name:'power_entity', selector:{entity:{domain:'sensor', device_class:'power'}}}, {name:'temperature_entity', selector:{entity:{domain:'sensor'}}}]},
   {type:'grid', name:'', schema:[{name:'target_hours', selector:{number:{min:0, max:24, step:0.5, mode:'box', unit_of_measurement:'h'}}}, {name:'min_power', selector:{number:{min:0, max:500, step:5, mode:'box', unit_of_measurement:'W'}}}]}
 ]), labels: {entity:'Interrupteur de la pompe', power_entity:'Capteur de puissance (auto si vide)', temperature_entity:'Température de l’eau', target_hours:'Objectif quotidien (0 = température / 2)', min_power:'Puissance minimale en marche'}, dflt: Object.assign({accent: 'cyan'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-pool-filtration-card', NeonPoolFiltrationCard);
-customElements.define('neonx-pool-filtration-card-editor', NeonPoolFiltrationCardEditor);
+customElements.define('neonart-pool-filtration-card', NeonPoolFiltrationCard);
+customElements.define('neonart-pool-filtration-card-editor', NeonPoolFiltrationCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonx-pool-filtration-card', name: 'Neon Pool Filtration Card', description: 'Filtration de piscine : marche/arrêt, temps du jour, objectif selon la température'});
+window.customCards.push({type: 'neonart-pool-filtration-card', name: 'NeonArt Pool Filtration Card', description: 'Filtration de piscine : marche/arrêt, temps du jour, objectif selon la température'});
 const PW_DEF = [
   ['temperature_entity', 'Température', 'mdi:pool-thermometer', '°C', 0, 35, [24, 29], [18, 32], 1],
   ['ph_entity', 'pH', 'mdi:ph', '', 6.4, 8.4, [7.0, 7.6], [6.8, 7.8], 2],
@@ -5658,7 +5654,7 @@ const PW_DEF = [
 const PW_DFLT = {temperature_entity: 'sensor.piscine_temperature_eau', ph_entity: 'sensor.piscine_ph', chlorine_entity: 'sensor.piscine_chlore_libre', orp_entity: 'sensor.piscine_redox', salt_entity: ''};
 class NeonPoolWaterCard extends NeonPoolBase {
   static getStubConfig() { return {name: 'Analyse de l’eau'}; }
-  static getConfigElement() { return document.createElement('neonx-pool-water-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-pool-water-card-editor'); }
   _discover(h, c) { const r = cfgEnts(h, c, PW_DFLT); r.name = 'Analyse de l’eau'; return r; }
   _update() {
     const T = this._r.T, rows = PW_DEF.filter(d => T[d[0]]).map(d => ({d, id: T[d[0]], s: this._s(d[0]), v: num(this._s(d[0]))}));
@@ -5704,12 +5700,12 @@ NeonPoolWaterCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x => 
   {type:'grid', name:'', schema:[{name:'chlorine_entity', selector:PW_SEL}, {name:'orp_entity', selector:PW_SEL}]},
   {name:'salt_entity', selector:PW_SEL}
 ]), labels: {temperature_entity:'Température de l’eau', ph_entity:'pH', chlorine_entity:'Chlore libre', orp_entity:'Redox (ORP)', salt_entity:'Sel (électrolyseur)'}, dflt: Object.assign({accent: 'blue'}, APP_DFLT, PW_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-pool-water-card', NeonPoolWaterCard);
-customElements.define('neonx-pool-water-card-editor', NeonPoolWaterCardEditor);
-window.customCards.push({type: 'neonx-pool-water-card', name: 'Neon Pool Water Card', description: 'Analyse de l’eau de piscine : température, pH, chlore, redox, sel, avec zones idéales et conseils'});
+customElements.define('neonart-pool-water-card', NeonPoolWaterCard);
+customElements.define('neonart-pool-water-card-editor', NeonPoolWaterCardEditor);
+window.customCards.push({type: 'neonart-pool-water-card', name: 'NeonArt Pool Water Card', description: 'Analyse de l’eau de piscine : température, pH, chlore, redox, sel, avec zones idéales et conseils'});
 class NeonEnergyCard extends NeonPoolBase {
   static getStubConfig() { return {name: 'Consommation'}; }
-  static getConfigElement() { return document.createElement('neonx-energy-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-energy-card-editor'); }
   _discover(h, c) {
     const r = cfgEnts(h, c, {power_entity: '', energy_entity: '', switch_entity: ''});
     if (!r.T.power_entity && !r.T.energy_entity) return null;
@@ -5719,7 +5715,7 @@ class NeonEnergyCard extends NeonPoolBase {
     const id = this._r.T.energy_entity; if (!id || this._busy) return;
     const days = Number(this._c.days) || 14; this._busy = true;
     Promise.all([statChange(this._hass, id, 'day'), statChange(this._hass, id, 'week'), statChange(this._hass, id, 'month'), statChange(this._hass, id, 'year'), statDaily(this._hass, id, days)])
-      .then(v => { this._st4 = v; this._busy = false; this._update(); }).catch(e => { console.warn('neonx-energy-card', e); this._busy = false; });
+      .then(v => { this._st4 = v; this._busy = false; this._update(); }).catch(e => { console.warn('neonart-energy-card', e); this._busy = false; });
   }
   _update() {
     const c = this._c, T = this._r.T, price = Number(c.price) || 0;
@@ -5787,14 +5783,14 @@ NeonEnergyCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x => x.n
   {name:'switch_entity', selector:{entity:{domain:['switch', 'input_boolean']}}},
   {type:'grid', name:'', schema:[{name:'price', selector:{number:{min:0, max:2, step:0.0001, mode:'box', unit_of_measurement:'€/kWh'}}}, {name:'days', selector:{number:{min:7, max:31, step:1, mode:'box', unit_of_measurement:'j'}}}]}
 ]), labels: {power_entity:'Puissance (W)', energy_entity:'Énergie (kWh, compteur)', switch_entity:'Interrupteur de l’appareil (facultatif)', price:'Prix du kWh (facultatif)', days:'Jours affichés'}, dflt: Object.assign({accent: 'amber', days: 14}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-energy-card', NeonEnergyCard);
-customElements.define('neonx-energy-card-editor', NeonEnergyCardEditor);
-window.customCards.push({type: 'neonx-energy-card', name: 'Neon Energy Card', description: 'Consommation électrique : puissance, jour / semaine / mois / année, histogramme quotidien, coût'});
+customElements.define('neonart-energy-card', NeonEnergyCard);
+customElements.define('neonart-energy-card-editor', NeonEnergyCardEditor);
+window.customCards.push({type: 'neonart-energy-card', name: 'NeonArt Energy Card', description: 'Consommation électrique : puissance, jour / semaine / mois / année, histogramme quotidien, coût'});
 const PV_KEYS = ['irrigation_duration','irrigation_amount','irrigation_mode','battery','valve_abnormal_state','real_time_irrigation_duration','real_time_irrigation_volume','hour_irrigation_volume','hour_irrigation_duration','actual_irrigation_amount','rain_delay_end_datetime','child_lock','water_flow_unit'];
 const PV_DUR = [5, 10, 15, 30, 60], PV_VOL = [10, 20, 50, 100, 200];
 class NeonValveCard extends NeonPoolBase {
   static getStubConfig() { return {name: 'Robinet'}; }
-  static getConfigElement() { return document.createElement('neonx-valve-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-valve-card-editor'); }
   _discover(h, c) {
     const E = h.entities || {}, S = h.states || {};
     let id = c.entity || '';
@@ -5868,7 +5864,7 @@ class NeonValveCard extends NeonPoolBase {
       if (this._pv != null && T[nk] && num(this._s(nk)) !== this._pv) await h.callService('number', 'set_value', {entity_id: T[nk], value: this._pv});
       await h.callService(dom, dom === 'valve' ? 'open_valve' : 'turn_on', {entity_id: id});
       this._pm = null; this._pv = null;
-    } catch (e) { console.error('neonx-valve-card', e); }
+    } catch (e) { console.error('neonart-valve-card', e); }
   }
 }
 NeonValveCard.DEF = {accent: 'green'};
@@ -5878,14 +5874,14 @@ NeonValveCard.KEY = 'nvl';
 NeonValveCard.EMPTY = 'Vanne introuvable : choisis l’interrupteur ou la vanne dans l’éditeur.';
 class NeonValveCardEditor extends NeonAppEditor {}
 NeonValveCardEditor.S = {schema: baseSchema({domain: ['switch', 'valve']}), labels: {entity: 'Vanne / interrupteur du robinet'}, dflt: Object.assign({accent: 'green'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-valve-card', NeonValveCard);
-customElements.define('neonx-valve-card-editor', NeonValveCardEditor);
-window.customCards.push({type: 'neonx-valve-card', name: 'Neon Valve Card', description: 'Robinet d’irrigation : ouverture avec durée ou volume, suivi, pile, anomalies'});
-})(); } catch (e) { console.error('hestia-neon-cards [pool]', e); }
+customElements.define('neonart-valve-card', NeonValveCard);
+customElements.define('neonart-valve-card-editor', NeonValveCardEditor);
+window.customCards.push({type: 'neonart-valve-card', name: 'NeonArt Valve Card', description: 'Robinet d’irrigation : ouverture avec durée ou volume, suivi, pile, anomalies'});
+})(); } catch (e) { console.error('neonart-cards [pool]', e); }
 
-/* ===== energy — Neon Energy Cards — compteur Linky, consommation & coût, consommateurs ===== */
+/* ===== energy — NeonArt Energy Cards — compteur Linky, consommation & coût, consommateurs ===== */
 try { (() => {
-if (customElements.get('neonx-linky-card')) return;
+if (customElements.get('neonart-linky-card')) return;
 const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
 const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
 const baseSchema = (entSel, extra) => [
@@ -5938,7 +5934,7 @@ class NeonEnBase extends NeonPoolBase {
 const LK_DFLT = {power_entity: 'sensor.zlinky_sinsts', peak_entity: 'sensor.zlinky_smaxsn', voltage_entity: 'sensor.zlinky_urms1', current_entity: 'sensor.zlinky_irms1', tariff_entity: 'sensor.zlinky_current_price', subscribed_entity: 'sensor.zlinky_pref', hp_entity: 'sensor.zlinky_easf02', hc_entity: 'sensor.zlinky_easf01', total_entity: 'sensor.zlinky_east'};
 class NeonLinkyCard extends NeonEnBase {
   static getStubConfig() { return {name: 'Compteur'}; }
-  static getConfigElement() { return document.createElement('neonx-linky-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-linky-card-editor'); }
   _discover(h, c) { const r = cfgEnts(h, c, LK_DFLT); if (!r.T.power_entity) return null; r.name = 'Compteur'; return r; }
   _fetch() {
     if (this._busy) return; this._busy = true;
@@ -5994,9 +5990,9 @@ NeonLinkyCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x => x.na
   {type:'grid', name:'', schema:[{name:'hp_entity', selector:ES}, {name:'hc_entity', selector:ES}]},
   {type:'grid', name:'', schema:[{name:'total_entity', selector:ES}, {name:'hours', selector:{number:{min:1, max:48, step:1, mode:'box', unit_of_measurement:'h'}}}]}
 ]), labels: {power_entity:'Puissance apparente (VA)', peak_entity:'Pointe du jour', voltage_entity:'Tension', current_entity:'Courant', tariff_entity:'Période tarifaire', subscribed_entity:'Puissance souscrite (kVA)', hp_entity:'Index heures pleines', hc_entity:'Index heures creuses', total_entity:'Index total', hours:'Durée du graphique'}, dflt: Object.assign({accent: 'amber', hours: 12}, APP_DFLT, LK_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-linky-card', NeonLinkyCard);
-customElements.define('neonx-linky-card-editor', NeonLinkyCardEditor);
-window.customCards.push({type: 'neonx-linky-card', name: 'Neon Linky Card', description: 'Compteur Linky : puissance, charge, HP/HC, tension, courant, graphique, index'});
+customElements.define('neonart-linky-card', NeonLinkyCard);
+customElements.define('neonart-linky-card-editor', NeonLinkyCardEditor);
+window.customCards.push({type: 'neonart-linky-card', name: 'NeonArt Linky Card', description: 'Compteur Linky : puissance, charge, HP/HC, tension, courant, graphique, index'});
 const statDailyMulti = async (hass, ids, days) => {
   const s = midnight(); s.setDate(s.getDate() - days + 1);
   const r = await hass.callWS({type: 'recorder/statistics_during_period', start_time: s.toISOString(), statistic_ids: ids, period: 'day', types: ['change']});
@@ -6008,12 +6004,12 @@ const statDailyMulti = async (hass, ids, days) => {
 };
 class NeonEnergyCostCard extends NeonEnBase {
   static getStubConfig() { return {name: 'Consommation'}; }
-  static getConfigElement() { return document.createElement('neonx-energy-cost-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-energy-cost-card-editor'); }
   _discover(h, c) { const r = cfgEnts(h, c, {hp_entity: 'sensor.zlinky_easf02', hc_entity: 'sensor.zlinky_easf01'}); if (!r.T.hp_entity && !r.T.hc_entity) return null; r.name = 'Consommation'; return r; }
   _fetch() {
     if (this._busy) return; this._busy = true;
     const T = this._r.T, ids = [T.hp_entity, T.hc_entity].filter(Boolean);
-    statDailyMulti(this._hass, ids, 30).then(o => { this._D = {hp: T.hp_entity ? o[0] : null, hc: T.hc_entity ? o[T.hp_entity ? 1 : 0] : null}; this._busy = false; this._update(); }).catch(e => { console.warn('neonx-energy-cost-card', e); this._busy = false; });
+    statDailyMulti(this._hass, ids, 30).then(o => { this._D = {hp: T.hp_entity ? o[0] : null, hc: T.hc_entity ? o[T.hp_entity ? 1 : 0] : null}; this._busy = false; this._update(); }).catch(e => { console.warn('neonart-energy-cost-card', e); this._busy = false; });
   }
   _update() {
     const c = this._c, k = Math.floor(Date.now() / 300000);
@@ -6070,12 +6066,12 @@ NeonEnergyCostCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x =>
   {type:'grid', name:'', schema:[{name:'price_hp', selector:{number:{min:0, max:2, step:0.0001, mode:'box', unit_of_measurement:'€/kWh'}}}, {name:'price_hc', selector:{number:{min:0, max:2, step:0.0001, mode:'box', unit_of_measurement:'€/kWh'}}}]},
   {name:'days', selector:{number:{min:7, max:30, step:1, mode:'box', unit_of_measurement:'j'}}}
 ]), labels: {hp_entity:'Index heures pleines (kWh)', hc_entity:'Index heures creuses (kWh)', price_hp:'Prix HP', price_hc:'Prix HC', days:'Jours affichés'}, dflt: Object.assign({accent: 'amber', days: 14, hp_entity: 'sensor.zlinky_easf02', hc_entity: 'sensor.zlinky_easf01'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-energy-cost-card', NeonEnergyCostCard);
-customElements.define('neonx-energy-cost-card-editor', NeonEnergyCostCardEditor);
-window.customCards.push({type: 'neonx-energy-cost-card', name: 'Neon Energy Cost Card', description: 'Consommation et coût : jour, hier, 7 et 30 jours, histogramme HP/HC, répartition'});
+customElements.define('neonart-energy-cost-card', NeonEnergyCostCard);
+customElements.define('neonart-energy-cost-card-editor', NeonEnergyCostCardEditor);
+window.customCards.push({type: 'neonart-energy-cost-card', name: 'NeonArt Energy Cost Card', description: 'Consommation et coût : jour, hier, 7 et 30 jours, histogramme HP/HC, répartition'});
 class NeonPowerRankCard extends NeonEnBase {
   static getStubConfig() { return {name: 'Consommateurs', items: []}; }
-  static getConfigElement() { return document.createElement('neonx-power-rank-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-power-rank-card-editor'); }
   _discover(h, c) {
     const items = (c.items || []).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && x.entity);
     if (!items.length) return null;
@@ -6117,14 +6113,14 @@ NeonPowerRankCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x => 
   {name:'total_entity', selector:{entity:{domain:'sensor'}}},
   {type:'grid', name:'', schema:[{name:'top', selector:{number:{min:1, max:30, step:1, mode:'box'}}}, {name:'idle_power', selector:{number:{min:0, max:50, step:1, mode:'box', unit_of_measurement:'W'}}}]}
 ]), labels: {total_entity:'Puissance totale de la maison (pour le « non mesuré »)', top:'Lignes visibles carte repliée', idle_power:'En dessous : appareil considéré éteint'}, dflt: Object.assign({accent: 'cyan', top: 6, idle_power: 2}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-power-rank-card', NeonPowerRankCard);
-customElements.define('neonx-power-rank-card-editor', NeonPowerRankCardEditor);
-window.customCards.push({type: 'neonx-power-rank-card', name: 'Neon Power Rank Card', description: 'Consommateurs : classement des prises mesurées, kWh du jour, part non mesurée'});
-})(); } catch (e) { console.error('hestia-neon-cards [energy]', e); }
+customElements.define('neonart-power-rank-card', NeonPowerRankCard);
+customElements.define('neonart-power-rank-card-editor', NeonPowerRankCardEditor);
+window.customCards.push({type: 'neonart-power-rank-card', name: 'NeonArt Power Rank Card', description: 'Consommateurs : classement des prises mesurées, kWh du jour, part non mesurée'});
+})(); } catch (e) { console.error('neonart-cards [energy]', e); }
 
-/* ===== climate — Neon Climate Cards — météo, qualité de l'air, pollens, air intérieur, pièces, climatisation ===== */
+/* ===== climate — NeonArt Climate Cards — météo, qualité de l'air, pollens, air intérieur, pièces, climatisation ===== */
 try { (() => {
-if (customElements.get('neonx-weather-card')) return;
+if (customElements.get('neonart-weather-card')) return;
 const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
 const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
 const baseSchema = (entSel, extra) => [
@@ -6252,7 +6248,7 @@ const RAIN = t => /forte/i.test(t) ? '#2a5cff' : /mod/i.test(t) ? P.blue : /faib
 const WXD = {entity: 'weather.meteo_france_prevision_isle_jourdain_l_isle_jourdain', temperature_entity: 'sensor.ilisle54_temperature', humidity_entity: 'sensor.ilisle54_relative_humidity', wind_entity: 'sensor.ilisle54_wind_speed', gust_entity: 'sensor.ilisle54_wind_gust', wind_dir_entity: 'sensor.ilisle54_wind_direction_degrees', pressure_entity: 'sensor.ilisle54_pressure', uv_entity: 'sensor.ilisle54_uv_index', rain_today_entity: 'sensor.ilisle54_precipitation_today', rain_rate_entity: 'sensor.ilisle54_precipitation_rate', dewpoint_entity: 'sensor.ilisle54_dewpoint', solar_entity: 'sensor.ilisle54_solar_radiation', cloud_entity: 'sensor.meteo_france_prevision_isle_jourdain_l_isle_jourdain_cloud_cover', alert_entity: 'sensor.meteo_france_prevision_isle_jourdain_32_weather_alert', next_rain_entity: 'sensor.meteo_france_prevision_isle_jourdain_l_isle_jourdain_next_rain', sun_entity: 'sun.sun'};
 class NeonWeatherCard extends NeonClBase {
   static getStubConfig() { return {name: 'Météo'}; }
-  static getConfigElement() { return document.createElement('neonx-weather-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-weather-card-editor'); }
   _discover(h, c) { const r = cfgEnts(h, c, WXD); if (!r.T.entity || !h.states[r.T.entity]) return null; r.name = 'Météo'; return r; }
   disconnectedCallback() { super.disconnectedCallback(); this._unsub(); this._subId = null; }
   _unsub() { (this._us || []).forEach(u => { try { u(); } catch (e) {} }); this._us = []; }
@@ -6340,9 +6336,9 @@ NeonWeatherCardEditor.S = {schema: baseSchema({domain: 'weather'}).concat([
   {type: 'grid', name: '', schema: [{name: 'alert_entity', selector: SE}, {name: 'next_rain_entity', selector: SE}]},
   {type: 'grid', name: '', schema: [{name: 'sun_entity', selector: {entity: {domain: 'sun'}}}, {name: 'days', selector: {number: {min: 3, max: 14, step: 1, mode: 'box', unit_of_measurement: 'j'}}}]}
 ]), labels: {entity: 'Prévisions (weather)', place: 'Lieu affiché', temperature_entity: 'Température (station)', humidity_entity: 'Humidité', wind_entity: 'Vent', gust_entity: 'Rafales', wind_dir_entity: 'Direction du vent (°)', pressure_entity: 'Pression', uv_entity: 'Indice UV', rain_today_entity: 'Pluie du jour', rain_rate_entity: 'Intensité de pluie', dewpoint_entity: 'Point de rosée', solar_entity: 'Rayonnement solaire', cloud_entity: 'Couverture nuageuse', alert_entity: 'Vigilance', next_rain_entity: 'Pluie dans l’heure', sun_entity: 'Soleil', days: 'Jours de prévision'}, dflt: Object.assign({accent: 'cyan', days: 7}, APP_DFLT, WXD), truedef: ['collapsible']};
-customElements.define('neonx-weather-card', NeonWeatherCard);
-customElements.define('neonx-weather-card-editor', NeonWeatherCardEditor);
-window.customCards.push({type: 'neonx-weather-card', name: 'Neon Weather Card', description: 'Météo : conditions actuelles (station locale), vigilance, pluie dans l’heure, 24 h, prévisions sur plusieurs jours'});
+customElements.define('neonart-weather-card', NeonWeatherCard);
+customElements.define('neonart-weather-card-editor', NeonWeatherCardEditor);
+window.customCards.push({type: 'neonart-weather-card', name: 'NeonArt Weather Card', description: 'Météo : conditions actuelles (station locale), vigilance, pluie dans l’heure, 24 h, prévisions sur plusieurs jours'});
 const LV = ['', P.cyan, P.green, '#f0e641', P.red, '#d0306a', P.purple];
 const AQ_L = ['—', 'Bon', 'Moyen', 'Dégradé', 'Mauvais', 'Très mauvais', 'Extrême'];
 const PO_L = ['—', 'Très faible', 'Faible', 'Modéré', 'Élevé', 'Très élevé', 'Extrême'];
@@ -6371,7 +6367,7 @@ class NeonAtmoBase extends NeonClBase {
 }
 class NeonAirQualityCard extends NeonAtmoBase {
   static getStubConfig() { return {name: 'Air extérieur', zone: 'l_isle_jourdain'}; }
-  static getConfigElement() { return document.createElement('neonx-air-quality-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-air-quality-card-editor'); }
 }
 NeonAirQualityCard.GLOBAL = 'qualite_globale';
 NeonAirQualityCard.ITEMS = AQ_ITEMS;
@@ -6385,7 +6381,7 @@ NeonAirQualityCard.KEY = 'naq';
 NeonAirQualityCard.EMPTY = 'Aucun capteur Atmo France trouvé pour cette zone (ex. l_isle_jourdain).';
 class NeonPollenCard extends NeonAtmoBase {
   static getStubConfig() { return {name: 'Pollens', zone: 'l_isle_jourdain'}; }
-  static getConfigElement() { return document.createElement('neonx-pollen-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-pollen-card-editor'); }
 }
 NeonPollenCard.GLOBAL = 'qualite_globale_pollen';
 NeonPollenCard.ITEMS = PO_ITEMS;
@@ -6402,12 +6398,12 @@ class NeonAirQualityCardEditor extends NeonAppEditor {}
 NeonAirQualityCardEditor.S = ATMO_S('green');
 class NeonPollenCardEditor extends NeonAppEditor {}
 NeonPollenCardEditor.S = ATMO_S('amber');
-customElements.define('neonx-air-quality-card', NeonAirQualityCard);
-customElements.define('neonx-air-quality-card-editor', NeonAirQualityCardEditor);
-customElements.define('neonx-pollen-card', NeonPollenCard);
-customElements.define('neonx-pollen-card-editor', NeonPollenCardEditor);
-window.customCards.push({type: 'neonx-air-quality-card', name: 'Neon Air Quality Card', description: 'Qualité de l’air extérieur Atmo France : indice du jour et du lendemain, polluants'});
-window.customCards.push({type: 'neonx-pollen-card', name: 'Neon Pollen Card', description: 'Pollens Atmo France : niveau global, niveau et concentration par taxon, lendemain'});
+customElements.define('neonart-air-quality-card', NeonAirQualityCard);
+customElements.define('neonart-air-quality-card-editor', NeonAirQualityCardEditor);
+customElements.define('neonart-pollen-card', NeonPollenCard);
+customElements.define('neonart-pollen-card-editor', NeonPollenCardEditor);
+window.customCards.push({type: 'neonart-air-quality-card', name: 'NeonArt Air Quality Card', description: 'Qualité de l’air extérieur Atmo France : indice du jour et du lendemain, polluants'});
+window.customCards.push({type: 'neonart-pollen-card', name: 'NeonArt Pollen Card', description: 'Pollens Atmo France : niveau global, niveau et concentration par taxon, lendemain'});
 const IAD = {pm25_entity: 'sensor.air_quality_sensor_pm25', voc_entity: 'sensor.air_quality_sensor_voc_index', temperature_entity: 'sensor.air_quality_sensor_temperature', humidity_entity: 'sensor.air_quality_sensor_humidity', co2_entity: ''};
 const pmQ = v => isNaN(v) ? [0, '—'] : v <= 10 ? [1, 'Bon'] : v <= 25 ? [2, 'Moyen'] : v <= 50 ? [3, 'Dégradé'] : [4, 'Mauvais'];
 const vocQ = v => isNaN(v) ? [0, '—'] : v < 150 ? [1, 'Bon'] : v < 250 ? [2, 'Moyen'] : v < 400 ? [3, 'Dégradé'] : [4, 'Mauvais'];
@@ -6420,7 +6416,7 @@ const ring = (key, v, max, q, label, unit, d) => {
 };
 class NeonIndoorAirCard extends NeonClBase {
   static getStubConfig() { return {name: 'Air intérieur'}; }
-  static getConfigElement() { return document.createElement('neonx-indoor-air-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-indoor-air-card-editor'); }
   _discover(h, c) { const r = cfgEnts(h, c, IAD); if (!r.T.pm25_entity && !r.T.voc_entity && !r.T.co2_entity) return null; r.name = 'Air intérieur'; return r; }
   _update() {
     const T = this._r.T, pm = num(this._s('pm25_entity')), voc = num(this._s('voc_entity')), co2 = num(this._s('co2_entity')), t = num(this._s('temperature_entity')), hu = num(this._s('humidity_entity'));
@@ -6465,12 +6461,12 @@ NeonIndoorAirCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x => 
   {type: 'grid', name: '', schema: [{name: 'co2_entity', selector: SE}, {name: 'temperature_entity', selector: SE}]},
   {name: 'humidity_entity', selector: SE}
 ]), labels: {pm25_entity: 'Particules PM2.5', voc_entity: 'Indice COV', co2_entity: 'CO₂', temperature_entity: 'Température', humidity_entity: 'Humidité'}, dflt: Object.assign({accent: 'cyan'}, APP_DFLT, IAD), truedef: ['collapsible']};
-customElements.define('neonx-indoor-air-card', NeonIndoorAirCard);
-customElements.define('neonx-indoor-air-card-editor', NeonIndoorAirCardEditor);
-window.customCards.push({type: 'neonx-indoor-air-card', name: 'Neon Indoor Air Card', description: 'Air intérieur : PM2.5, COV, CO₂, température et humidité avec conseils'});
+customElements.define('neonart-indoor-air-card', NeonIndoorAirCard);
+customElements.define('neonart-indoor-air-card-editor', NeonIndoorAirCardEditor);
+window.customCards.push({type: 'neonart-indoor-air-card', name: 'NeonArt Indoor Air Card', description: 'Air intérieur : PM2.5, COV, CO₂, température et humidité avec conseils'});
 class NeonRoomsClimateCard extends NeonClBase {
   static getStubConfig() { return {name: 'Pièces', rooms: []}; }
-  static getConfigElement() { return document.createElement('neonx-rooms-climate-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-rooms-climate-card-editor'); }
   _discover(h, c) {
     const rooms = (c.rooms || []).filter(x => x && x.temperature); if (!rooms.length) return null;
     const all = []; rooms.forEach(x => { all.push(x.temperature); if (x.humidity) all.push(x.humidity); });
@@ -6535,16 +6531,16 @@ NeonRoomsClimateCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x 
   {name: 'outdoor_entity', selector: SE},
   {type: 'grid', name: '', schema: [{name: 'comfort_min', selector: {number: {min: 10, max: 30, step: 0.5, mode: 'box', unit_of_measurement: '°C'}}}, {name: 'comfort_max', selector: {number: {min: 10, max: 35, step: 0.5, mode: 'box', unit_of_measurement: '°C'}}}]}
 ]), labels: {outdoor_entity: 'Température extérieure', comfort_min: 'Confort : minimum', comfort_max: 'Confort : maximum'}, dflt: Object.assign({accent: 'amber', comfort_min: 19, comfort_max: 24}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-rooms-climate-card', NeonRoomsClimateCard);
-customElements.define('neonx-rooms-climate-card-editor', NeonRoomsClimateCardEditor);
-window.customCards.push({type: 'neonx-rooms-climate-card', name: 'Neon Rooms Climate Card', description: 'Températures et humidité par pièce : moyenne, écart avec l’extérieur, courbe et extrêmes sur 24 h'});
+customElements.define('neonart-rooms-climate-card', NeonRoomsClimateCard);
+customElements.define('neonart-rooms-climate-card-editor', NeonRoomsClimateCardEditor);
+window.customCards.push({type: 'neonart-rooms-climate-card', name: 'NeonArt Rooms Climate Card', description: 'Températures et humidité par pièce : moyenne, écart avec l’extérieur, courbe et extrêmes sur 24 h'});
 const HVAC = {off: ['Arrêt', 'mdi:power', P.grey], cool: ['Froid', 'mdi:snowflake', P.cyan], heat: ['Chaud', 'mdi:fire', P.amber], dry: ['Déshu.', 'mdi:water-percent', P.blue], fan_only: ['Ventil.', 'mdi:fan', P.green], auto: ['Auto', 'mdi:thermostat-auto', P.purple], heat_cool: ['Auto', 'mdi:sun-snowflake-variant', P.purple]};
 const ACT = {cooling: ['Refroidit', P.cyan], heating: ['Chauffe', P.amber], drying: ['Déshumidifie', P.blue], fan: ['Ventile', P.green], idle: ['En veille', P.purple], off: ['À l’arrêt', P.grey], preheating: ['Préchauffe', P.amber], defrosting: ['Dégivrage', P.cyan]};
 const FAN = {auto: 'Auto', low: 'Faible', medium: 'Moyen', middle: 'Moyen', high: 'Fort', strong: 'Fort', quiet: 'Silence', silent: 'Silence', turbo: 'Turbo', on: 'On', off: 'Off'};
 const SWING = {off: 'Fixe', on: 'Oscillation', vertical: 'Vertical', horizontal: 'Horizontal', both: 'Les deux'};
 class NeonAcCard extends NeonClBase {
   static getStubConfig() { return {name: 'Climatisation', entity: 'climate.climatiseur_2'}; }
-  static getConfigElement() { return document.createElement('neonx-ac-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-ac-card-editor'); }
   _discover(h, c) { const id = c.entity || 'climate.climatiseur_2'; if (!h.states[id]) return null; return {T: {entity: id}, all: [id], name: 'Climatisation'}; }
   _update() {
     const s = this._s('entity'), A = s.attributes || {}, on = sok(s) && s.state !== 'off';
@@ -6580,14 +6576,14 @@ NeonAcCard.KEY = 'nac';
 NeonAcCard.EMPTY = 'Climatiseur introuvable : l’entité n’existe pas ou son intégration est désactivée.';
 class NeonAcCardEditor extends NeonAppEditor {}
 NeonAcCardEditor.S = {schema: baseSchema({domain: 'climate'}).concat([{name: 'step', selector: {number: {min: 0.1, max: 2, step: 0.1, mode: 'box', unit_of_measurement: '°C'}}}]), labels: {entity: 'Climatiseur', step: 'Pas de réglage (si non fourni)'}, dflt: Object.assign({accent: 'blue'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-ac-card', NeonAcCard);
-customElements.define('neonx-ac-card-editor', NeonAcCardEditor);
-window.customCards.push({type: 'neonx-ac-card', name: 'Neon AC Card', description: 'Climatisation : consigne, modes, ventilation, volets'});
-})(); } catch (e) { console.error('hestia-neon-cards [climate]', e); }
+customElements.define('neonart-ac-card', NeonAcCard);
+customElements.define('neonart-ac-card-editor', NeonAcCardEditor);
+window.customCards.push({type: 'neonart-ac-card', name: 'NeonArt AC Card', description: 'Climatisation : consigne, modes, ventilation, volets'});
+})(); } catch (e) { console.error('neonart-cards [climate]', e); }
 
-/* ===== security — Neon Security Cards — alarme, ouvertures, caméras, risques, journal ===== */
+/* ===== security — NeonArt Security Cards — alarme, ouvertures, caméras, risques, journal ===== */
 try { (() => {
-if (customElements.get('neonx-alarm-card')) return;
+if (customElements.get('neonart-alarm-card')) return;
 const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
 const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
 const baseSchema = (entSel, extra) => [
@@ -6691,7 +6687,7 @@ const ALD = {entity: 'alarm_control_panel.somfy_home_alarm_maison', siren_entity
 const ALX = [{entity: 'switch.sirene_interieure_sound_enabled', name: 'Sirène intérieure · son', icon: 'mdi:volume-high'}, {entity: 'switch.sirene_interieure_light_enabled', name: 'Sirène intérieure · flash', icon: 'mdi:alarm-light'}, {entity: 'switch.sirene_exterieure_sound_enabled', name: 'Sirène extérieure · son', icon: 'mdi:volume-high'}, {entity: 'switch.sirene_exterieure_light_enabled', name: 'Sirène extérieure · flash', icon: 'mdi:alarm-light'}];
 class NeonAlarmCard extends NeonScBase {
   static getStubConfig() { return {name: 'Alarme'}; }
-  static getConfigElement() { return document.createElement('neonx-alarm-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-alarm-card-editor'); }
   _discover(h, c) {
     const r = cfgEnts(h, c, ALD); if (!r.T.entity || !h.states[r.T.entity]) return null;
     r.ex = (c.extra_entities || ALX).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && h.states[x.entity]);
@@ -6754,12 +6750,12 @@ NeonAlarmCardEditor.S = {schema: baseSchema({domain: 'alarm_control_panel'}).con
   {type: 'grid', name: '', schema: [{name: 'siren_entity', selector: SE2('switch')}, {name: 'sos_entity', selector: SE2('button')}]},
   {type: 'grid', name: '', schema: [{name: 'check_openings', selector: {boolean: {}}}, {name: 'strip', selector: {text: {}}}]}
 ]), labels: {entity: 'Centrale d’alarme', siren_entity: 'Sirène (interrupteur)', sos_entity: 'Bouton SOS', check_openings: 'Prévenir si une ouverture est ouverte', strip: 'Préfixe à retirer des noms'}, dflt: Object.assign({accent: 'magenta', check_openings: true}, APP_DFLT, ALD), truedef: ['collapsible']};
-customElements.define('neonx-alarm-card', NeonAlarmCard);
-customElements.define('neonx-alarm-card-editor', NeonAlarmCardEditor);
-window.customCards.push({type: 'neonx-alarm-card', name: 'Neon Alarm Card', description: 'Alarme : état, armement/désarmement avec clavier, ouvertures restées ouvertes, sirènes, SOS'});
+customElements.define('neonart-alarm-card', NeonAlarmCard);
+customElements.define('neonart-alarm-card-editor', NeonAlarmCardEditor);
+window.customCards.push({type: 'neonart-alarm-card', name: 'NeonArt Alarm Card', description: 'Alarme : état, armement/désarmement avec clavier, ouvertures restées ouvertes, sirènes, SOS'});
 class NeonOpeningsCard extends NeonScBase {
   static getStubConfig() { return {name: 'Ouvertures'}; }
-  static getConfigElement() { return document.createElement('neonx-openings-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-openings-card-editor'); }
   _discover(h, c) { const L = openList(h, c); if (!L.length) return null; return {T: {}, all: L.map(x => x.entity), L, name: 'Ouvertures'}; }
   _update() {
     const h = this._hass, c = this._c, strip = c.strip === undefined ? '^Fenêtre\\s+' : c.strip;
@@ -6788,13 +6784,13 @@ NeonOpeningsCardEditor.S = {schema: baseSchema({domain: 'binary_sensor'}).filter
   {name: 'entities', selector: {entity: {multiple: true, domain: 'binary_sensor'}}},
   {type: 'grid', name: '', schema: [{name: 'strip', selector: {text: {}}}, {name: 'exclude', selector: {text: {}}}]}
 ]), labels: {entities: 'Capteurs (vide = détection automatique)', strip: 'Préfixe à retirer des noms', exclude: 'Exclure (expression régulière)'}, dflt: Object.assign({accent: 'cyan'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-openings-card', NeonOpeningsCard);
-customElements.define('neonx-openings-card-editor', NeonOpeningsCardEditor);
-window.customCards.push({type: 'neonx-openings-card', name: 'Neon Openings Card', description: 'Portes et fenêtres : ouvertes en premier, depuis quand, synthèse portes/fenêtres'});
+customElements.define('neonart-openings-card', NeonOpeningsCard);
+customElements.define('neonart-openings-card-editor', NeonOpeningsCardEditor);
+window.customCards.push({type: 'neonart-openings-card', name: 'NeonArt Openings Card', description: 'Portes et fenêtres : ouvertes en premier, depuis quand, synthèse portes/fenêtres'});
 const DET = {off: 'Désactivée', low: 'Faible', normal: 'Normale', medium: 'Moyenne', high: 'Élevée'};
 class NeonCameraCard extends NeonScBase {
   static getStubConfig() { return {name: 'Caméra'}; }
-  static getConfigElement() { return document.createElement('neonx-camera-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-camera-card-editor'); }
   _discover(h, c) {
     const id = c.entity; if (!id || !h.states[id]) return null;
     const E = h.entities || {}, did = E[id] && E[id].device_id, sib = did ? Object.keys(E).filter(e => E[e].device_id === did && h.states[e]) : [];
@@ -6868,14 +6864,14 @@ NeonCameraCardEditor.S = {schema: baseSchema({domain: 'camera'}).concat([
   {type: 'grid', name: '', schema: [{name: 'siren_entity', selector: SE2('siren')}, {name: 'ding_entity', selector: SE2('event')}]},
   {name: 'battery_entity', selector: SE2('sensor')}
 ]), labels: {entity: 'Caméra (flux)', image_entity: 'Caméra pour l’aperçu', refresh: 'Rafraîchissement', privacy_entity: 'Mode privé', motion_entity: 'Détecteur de mouvement', detection_entity: 'Sensibilité de détection', motion_switch_entity: 'Détection (interrupteur)', siren_entity: 'Sirène', ding_entity: 'Sonnette (événement)', battery_entity: 'Batterie'}, dflt: Object.assign({accent: 'cyan', refresh: 10}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-camera-card', NeonCameraCard);
-customElements.define('neonx-camera-card-editor', NeonCameraCardEditor);
-window.customCards.push({type: 'neonx-camera-card', name: 'Neon Camera Card', description: 'Caméra : aperçu rafraîchi, mode privé, détection, sirène, dernier mouvement, sonnette'});
+customElements.define('neonart-camera-card', NeonCameraCard);
+customElements.define('neonart-camera-card-editor', NeonCameraCardEditor);
+window.customCards.push({type: 'neonart-camera-card', name: 'NeonArt Camera Card', description: 'Caméra : aperçu rafraîchi, mode privé, détection, sirène, dernier mouvement, sonnette'});
 const HZ = {smoke: ['Fumée', 'mdi:smoke', 'FUMÉE'], carbon_monoxide: ['Monoxyde de carbone', 'mdi:molecule-co', 'CO !'], heat: ['Chaleur', 'mdi:thermometer-alert', 'CHALEUR'], moisture: ['Fuite d’eau', 'mdi:water-alert', 'FUITE'], gas: ['Gaz', 'mdi:gas-cylinder', 'GAZ'], safety: ['Sécurité', 'mdi:alert', 'ALERTE'], problem: ['Problème', 'mdi:alert-circle', 'PROBLÈME']};
 const HZD = [{entity: 'binary_sensor.nest_protect_living_room_smoke_status', name: 'Fumée', sub: 'Nest Protect · salon'}, {entity: 'binary_sensor.nest_protect_living_room_co_status', name: 'Monoxyde de carbone', sub: 'Nest Protect · salon'}, {entity: 'binary_sensor.nest_protect_living_room_heat_status', name: 'Chaleur', sub: 'Nest Protect · salon', icon: 'mdi:thermometer-alert'}, {entity: 'binary_sensor.cellier_detecteur_fuite_fuite_d_eau', name: 'Fuite d’eau', sub: 'Cellier'}];
 class NeonHazardCard extends NeonScBase {
   static getStubConfig() { return {name: 'Risques'}; }
-  static getConfigElement() { return document.createElement('neonx-hazard-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-hazard-card-editor'); }
   _discover(h, c) {
     const L = (c.items || HZD).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && x.entity && h.states[x.entity]); if (!L.length) return null;
     const r = cfgEnts(h, c, {battery_entity: 'sensor.nest_protect_living_room_battery_level', replace_entity: 'sensor.nest_protect_living_room_replace_by', removed_entity: 'binary_sensor.nest_protect_living_room_removed_from_base'});
@@ -6906,13 +6902,13 @@ NeonHazardCardEditor.S = {schema: baseSchema({domain: 'binary_sensor'}).filter(x
   {type: 'grid', name: '', schema: [{name: 'battery_entity', selector: SE2('sensor')}, {name: 'replace_entity', selector: SE2('sensor')}]},
   {name: 'removed_entity', selector: SE2('binary_sensor')}
 ]), labels: {battery_entity: 'Pile du détecteur', replace_entity: 'Date de remplacement', removed_entity: 'Retiré du support'}, dflt: Object.assign({accent: 'amber'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-hazard-card', NeonHazardCard);
-customElements.define('neonx-hazard-card-editor', NeonHazardCardEditor);
-window.customCards.push({type: 'neonx-hazard-card', name: 'Neon Hazard Card', description: 'Risques domestiques : fumée, CO, chaleur, fuite d’eau, pile et remplacement du détecteur'});
+customElements.define('neonart-hazard-card', NeonHazardCard);
+customElements.define('neonart-hazard-card-editor', NeonHazardCardEditor);
+window.customCards.push({type: 'neonart-hazard-card', name: 'NeonArt Hazard Card', description: 'Risques domestiques : fumée, CO, chaleur, fuite d’eau, pile et remplacement du détecteur'});
 const LOGD = ['alarm_control_panel.somfy_home_alarm_maison', 'event.porte_d_entree_ding', 'binary_sensor.porte_d_entree_motion', 'binary_sensor.bureau_motion_sensor', 'binary_sensor.chambre_parentale_motion_sensor', 'binary_sensor.myggspray_wrlss_mtn_sensor_occupation'];
 class NeonSecurityLogCard extends NeonScBase {
   static getStubConfig() { return {name: 'Journal'}; }
-  static getConfigElement() { return document.createElement('neonx-security-log-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-security-log-card-editor'); }
   _discover(h, c) {
     const L = (c.entities || LOGD.concat(autoOpenings(h, c.exclude))).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && x.entity && h.states[x.entity]);
     if (!L.length) return null; const M = {}; L.forEach(x => { M[x.entity] = x; });
@@ -6969,14 +6965,14 @@ NeonSecurityLogCardEditor.S = {schema: baseSchema({domain: 'binary_sensor'}).fil
   {type: 'grid', name: '', schema: [{name: 'hours', selector: {number: {min: 1, max: 168, step: 1, mode: 'box', unit_of_measurement: 'h'}}}, {name: 'max', selector: {number: {min: 5, max: 100, step: 1, mode: 'box'}}}]},
   {name: 'top', selector: {number: {min: 1, max: 40, step: 1, mode: 'box'}}}
 ]), labels: {entities: 'Entités suivies (vide = alarme, sonnette, détecteurs, ouvertures)', hours: 'Période', max: 'Événements maximum', top: 'Lignes visibles carte repliée'}, dflt: Object.assign({accent: 'purple', hours: 24, max: 40, top: 8}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-security-log-card', NeonSecurityLogCard);
-customElements.define('neonx-security-log-card-editor', NeonSecurityLogCardEditor);
-window.customCards.push({type: 'neonx-security-log-card', name: 'Neon Security Log Card', description: 'Journal de sécurité : alarme, sonnette, présences et ouvertures des dernières heures'});
-})(); } catch (e) { console.error('hestia-neon-cards [security]', e); }
+customElements.define('neonart-security-log-card', NeonSecurityLogCard);
+customElements.define('neonart-security-log-card-editor', NeonSecurityLogCardEditor);
+window.customCards.push({type: 'neonart-security-log-card', name: 'NeonArt Security Log Card', description: 'Journal de sécurité : alarme, sonnette, présences et ouvertures des dernières heures'});
+})(); } catch (e) { console.error('neonart-cards [security]', e); }
 
-/* ===== home — Neon Home Cards — accueil : en-tête, famille, état de la maison, notifications ===== */
+/* ===== home — NeonArt Home Cards — accueil : en-tête, famille, état de la maison, notifications ===== */
 try { (() => {
-if (customElements.get('neonx-home-hero-card')) return;
+if (customElements.get('neonart-home-hero-card')) return;
 const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
 const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
 const baseSchema = (entSel, extra) => [
@@ -7036,12 +7032,12 @@ const HM_CSS = `
 class NeonHmBase extends NeonPoolBase {
   _build() { super._build(); const st = this.shadowRoot.querySelector('style'); if (st) st.textContent += FS(HM_CSS); }
 }
-const goto = p => { if (!p) return; history.pushState(null, '', p); window.dispatchEvent(new CustomEvent('location-changed', {detail: {replace: false}})); };
+const goto = p => { if (!p) return; if (p[0] !== '/') p = '/' + location.pathname.split('/')[1] + '/' + p; history.pushState(null, '', p); window.dispatchEvent(new CustomEvent('location-changed', {detail: {replace: false}})); };
 const isoWeek = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y) / 864e5 + 1) / 7); };
 const WXH = {'clear-night': ['Nuit claire', 'mdi:weather-night', P.purple], cloudy: ['Nuageux', 'mdi:weather-cloudy', '#93a9c0'], fog: ['Brouillard', 'mdi:weather-fog', '#a9b8c9'], hail: ['Grêle', 'mdi:weather-hail', P.cyan], lightning: ['Orage', 'mdi:weather-lightning', P.magenta], 'lightning-rainy': ['Orage', 'mdi:weather-lightning-rainy', P.magenta], partlycloudy: ['Éclaircies', 'mdi:weather-partly-cloudy', P.amber], pouring: ['Fortes pluies', 'mdi:weather-pouring', P.blue], rainy: ['Pluie', 'mdi:weather-rainy', P.blue], snowy: ['Neige', 'mdi:weather-snowy', '#cfefff'], 'snowy-rainy': ['Pluie et neige', 'mdi:weather-snowy-rainy', P.cyan], sunny: ['Ensoleillé', 'mdi:weather-sunny', P.amber], windy: ['Venteux', 'mdi:weather-windy', P.cyan], 'windy-variant': ['Venteux', 'mdi:weather-windy-variant', P.cyan], exceptional: ['Exceptionnel', 'mdi:alert-circle-outline', P.red]};
 class NeonHomeHeroCard extends NeonHmBase {
   static getStubConfig() { return {family: 'famille Arteta'}; }
-  static getConfigElement() { return document.createElement('neonx-home-hero-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-home-hero-card-editor'); }
   _discover(h, c) { const r = cfgEnts(h, c, {weather_entity: 'weather.meteo_france_prevision_isle_jourdain_l_isle_jourdain', temperature_entity: 'sensor.ilisle54_temperature'}); r.all = r.all.filter(id => h.states[id]); r.name = ''; return r; }
   _build() {
     super._build();
@@ -7058,7 +7054,7 @@ class NeonHomeHeroCard extends NeonHmBase {
     let t = num(this._s('temperature_entity')); if (isNaN(t) && w) t = parseFloat(w.attributes.temperature);
     const html = `<div class="hero"><span class="gr">${esc(gr)},</span><span class="fm">${esc(c.family || 'famille Arteta')}</span>
       <div class="row"><div><div class="tm">${d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}</div><div class="dt">${esc(d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}))}</div></div>
-      ${k ? `<div class="wx" style="--c:${k[2]}" data-nav="${esc(c.weather_path || '/hestia-3/climat')}"><ha-icon icon="${k[1]}"></ha-icon><div><b>${fr(t, 1)}°</b><small>${esc(k[0])}</small></div></div>` : ''}</div>
+      ${k ? `<div class="wx" style="--c:${k[2]}" data-nav="${esc(c.weather_path || 'climat')}"><ha-icon icon="${k[1]}"></ha-icon><div><b>${fr(t, 1)}°</b><small>${esc(k[0])}</small></div></div>` : ''}</div>
       <span class="wk">SEMAINE ${isoWeek(d)}</span></div>`;
     this._main(html);
   }
@@ -7068,13 +7064,13 @@ NeonHomeHeroCard.ICON = 'mdi:home';
 NeonHomeHeroCard.TITLE = '';
 NeonHomeHeroCard.KEY = 'nhh';
 class NeonHomeHeroCardEditor extends NeonAppEditor {}
-NeonHomeHeroCardEditor.S = {schema: [{name: 'family', selector: {text: {}}}, {name: 'accent', selector: ACCENTS}, {type: 'grid', name: '', schema: [{name: 'weather_entity', selector: {entity: {domain: 'weather'}}}, {name: 'temperature_entity', selector: {entity: {domain: 'sensor'}}}]}, {name: 'weather_path', selector: {text: {}}}], labels: {family: 'Nom de la famille', weather_entity: 'Météo', temperature_entity: 'Température extérieure', weather_path: 'Page ouverte au clic sur la météo'}, dflt: {accent: 'cyan', family: 'famille Arteta', weather_entity: 'weather.meteo_france_prevision_isle_jourdain_l_isle_jourdain', temperature_entity: 'sensor.ilisle54_temperature', weather_path: '/hestia-3/climat'}, truedef: []};
-customElements.define('neonx-home-hero-card', NeonHomeHeroCard);
-customElements.define('neonx-home-hero-card-editor', NeonHomeHeroCardEditor);
-window.customCards.push({type: 'neonx-home-hero-card', name: 'Neon Home Hero Card', description: 'Accueil : salutation, horloge, date, semaine, météo extérieure'});
+NeonHomeHeroCardEditor.S = {schema: [{name: 'family', selector: {text: {}}}, {name: 'accent', selector: ACCENTS}, {type: 'grid', name: '', schema: [{name: 'weather_entity', selector: {entity: {domain: 'weather'}}}, {name: 'temperature_entity', selector: {entity: {domain: 'sensor'}}}]}, {name: 'weather_path', selector: {text: {}}}], labels: {family: 'Nom de la famille', weather_entity: 'Météo', temperature_entity: 'Température extérieure', weather_path: 'Page ouverte au clic sur la météo'}, dflt: {accent: 'cyan', family: 'famille Arteta', weather_entity: 'weather.meteo_france_prevision_isle_jourdain_l_isle_jourdain', temperature_entity: 'sensor.ilisle54_temperature', weather_path: 'climat'}, truedef: []};
+customElements.define('neonart-home-hero-card', NeonHomeHeroCard);
+customElements.define('neonart-home-hero-card-editor', NeonHomeHeroCardEditor);
+window.customCards.push({type: 'neonart-home-hero-card', name: 'NeonArt Home Hero Card', description: 'Accueil : salutation, horloge, date, semaine, météo extérieure'});
 class NeonFamilyCard extends NeonHmBase {
   static getStubConfig() { return {name: 'Famille', persons: []}; }
-  static getConfigElement() { return document.createElement('neonx-family-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-family-card-editor'); }
   _discover(h, c) {
     let L = (c.persons && c.persons.length ? c.persons : Object.keys(h.states).filter(k => k.startsWith('person.')).sort()).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && h.states[x.entity]);
     if (!L.length) return null; return {T: {}, all: L.map(x => x.entity), L, name: 'Famille'};
@@ -7084,7 +7080,7 @@ class NeonFamilyCard extends NeonHmBase {
     const R = this._r.L.map(x => { const s = h.states[x.entity], st = s.state, home = st === 'home'; return {x, s, home, loc: home ? 'Maison' : st === 'not_home' ? 'Absent' : st === 'unknown' || st === 'unavailable' ? '—' : this._f(s), t: Date.parse(s.last_changed)}; });
     const n = R.filter(r => r.home).length;
     this._st(n === R.length ? 'Tout le monde' : n ? n + ' à la maison' : 'Personne', n === R.length ? P.green : n ? P.cyan : P.grey);
-    this._main(`<div class="fam">${R.map(r => { const col2 = r.home ? P.green : r.loc === 'Absent' ? P.grey : P.amber, pic = r.s.attributes.entity_picture; return `<div class="pp${r.home ? '' : ' away'}" style="--c:${col2}" data-nav="${esc(c.navigate || '/hestia-3/famille')}"><div class="av"${pic ? ` style="background-image:url('${esc(pic)}')"` : ''}>${pic ? '' : '<ha-icon icon="mdi:account"></ha-icon>'}<i></i></div><b>${esc(r.x.name || (r.s.attributes.friendly_name || '').split(' ')[0])}</b><small>${esc(r.loc)}</small></div>`; }).join('')}</div>`);
+    this._main(`<div class="fam">${R.map(r => { const col2 = r.home ? P.green : r.loc === 'Absent' ? P.grey : P.amber, pic = r.s.attributes.entity_picture; return `<div class="pp${r.home ? '' : ' away'}" style="--c:${col2}" data-nav="${esc(c.navigate || 'famille')}"><div class="av"${pic ? ` style="background-image:url('${esc(pic)}')"` : ''}>${pic ? '' : '<ha-icon icon="mdi:account"></ha-icon>'}<i></i></div><b>${esc(r.x.name || (r.s.attributes.friendly_name || '').split(' ')[0])}</b><small>${esc(r.loc)}</small></div>`; }).join('')}</div>`);
   }
 }
 NeonFamilyCard.DEF = {accent: 'cyan'};
@@ -7093,16 +7089,16 @@ NeonFamilyCard.TITLE = 'Famille';
 NeonFamilyCard.KEY = 'nfm';
 NeonFamilyCard.EMPTY = 'Aucune personne trouvée.';
 class NeonFamilyCardEditor extends NeonAppEditor {}
-NeonFamilyCardEditor.S = {schema: baseSchema({domain: 'person'}).filter(x => x.name !== 'entity').concat([{name: 'persons', selector: {entity: {multiple: true, domain: 'person'}}}, {name: 'navigate', selector: {text: {}}}]), labels: {persons: 'Personnes (vide = toutes)', navigate: 'Page ouverte au clic'}, dflt: Object.assign({accent: 'cyan', navigate: '/hestia-3/famille'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-family-card', NeonFamilyCard);
-customElements.define('neonx-family-card-editor', NeonFamilyCardEditor);
-window.customCards.push({type: 'neonx-family-card', name: 'Neon Family Card', description: 'Famille : présence de chacun, lieu, depuis quand'});
+NeonFamilyCardEditor.S = {schema: baseSchema({domain: 'person'}).filter(x => x.name !== 'entity').concat([{name: 'persons', selector: {entity: {multiple: true, domain: 'person'}}}, {name: 'navigate', selector: {text: {}}}]), labels: {persons: 'Personnes (vide = toutes)', navigate: 'Page ouverte au clic'}, dflt: Object.assign({accent: 'cyan', navigate: 'famille'}, APP_DFLT), truedef: ['collapsible']};
+customElements.define('neonart-family-card', NeonFamilyCard);
+customElements.define('neonart-family-card-editor', NeonFamilyCardEditor);
+window.customCards.push({type: 'neonart-family-card', name: 'NeonArt Family Card', description: 'Famille : présence de chacun, lieu, depuis quand'});
 const ALH = {disarmed: ['Désarmée', 'mdi:shield-off-outline', P.green], armed_away: ['Armée · absent', 'mdi:shield-lock', P.red], armed_home: ['Armée · présence', 'mdi:shield-home', P.amber], armed_night: ['Armée · partielle', 'mdi:shield-moon', P.purple], armed_vacation: ['Vacances', 'mdi:shield-airplane', P.red], arming: ['Armement…', 'mdi:shield-sync', P.amber], pending: ['Délai…', 'mdi:shield-alert', P.amber], triggered: ['ALARME !', 'mdi:shield-alert', P.red], disarming: ['Désarmement…', 'mdi:shield-sync', P.cyan]};
 const OPDC = ['door', 'window', 'garage_door', 'opening'];
 const HSD = {alarm_entity: 'alarm_control_panel.somfy_home_alarm_maison', power_entity: 'sensor.zlinky_sinsts', outdoor_entity: 'sensor.ilisle54_temperature'};
 class NeonHomeSummaryCard extends NeonHmBase {
   static getStubConfig() { return {name: 'Maison'}; }
-  static getConfigElement() { return document.createElement('neonx-home-summary-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-home-summary-card-editor'); }
   _discover(h, c) {
     const r = cfgEnts(h, c, HSD), S = h.states, ex = new RegExp(c.exclude || 'volet|dnd|shutter|_light$|lave|hublot|door_status|washer', 'i');
     r.op = Object.keys(S).filter(id => id.startsWith('binary_sensor.') && OPDC.indexOf(S[id].attributes.device_class) >= 0 && !ex.test(id + ' ' + (S[id].attributes.friendly_name || '')));
@@ -7117,14 +7113,14 @@ class NeonHomeSummaryCard extends NeonHmBase {
     const tiles = [];
     const tile = (k, icon, label, val, sub, color, nav, bar) => tiles.push(`<div class="st3" style="--c:${color}" ${nav ? `data-nav="${esc(nav)}"` : `data-a="${k}"`}><small><ha-icon icon="${icon}"></ha-icon>${esc(label)}</small><b>${val}</b><span>${sub}</span>${bar != null ? `<i class="bar" style="width:${clamp(bar, 0, 100).toFixed(1)}%"></i>` : ''}</div>`);
     const al = this._s('alarm_entity');
-    if (al) { const k = ALH[al.state] || [this._f(al), 'mdi:shield', P.grey]; tile('al', k[1], 'Alarme', esc(k[0]), 'depuis ' + ago2(Date.parse(al.last_changed)), k[2], path('alarm', '/hestia-3/securite')); }
+    if (al) { const k = ALH[al.state] || [this._f(al), 'mdi:shield', P.grey]; tile('al', k[1], 'Alarme', esc(k[0]), 'depuis ' + ago2(Date.parse(al.last_changed)), k[2], path('alarm', 'securite')); }
     const open = this._r.op.filter(id => S[id].state === 'on');
-    tile('op', open.length ? 'mdi:door-open' : 'mdi:door-closed-lock', 'Ouvertures', open.length ? open.length + ' ouverte' + (open.length > 1 ? 's' : '') : 'Tout fermé', open.length ? esc(open.map(id => (S[id].attributes.friendly_name || id).replace(/^Fenêtre\s+/i, '')).join(', ')) : this._r.op.length + ' capteurs', open.length ? P.amber : P.green, path('openings', '/hestia-3/securite'));
+    tile('op', open.length ? 'mdi:door-open' : 'mdi:door-closed-lock', 'Ouvertures', open.length ? open.length + ' ouverte' + (open.length > 1 ? 's' : '') : 'Tout fermé', open.length ? esc(open.map(id => (S[id].attributes.friendly_name || id).replace(/^Fenêtre\s+/i, '')).join(', ')) : this._r.op.length + ' capteurs', open.length ? P.amber : P.green, path('openings', 'securite'));
     const p = num(this._s('power_entity')), mx = Number(c.power_max) || 9000;
-    if (this._r.T.power_entity) tile('pw', 'mdi:flash', 'Puissance', fr(p, 0) + ' VA', fr(p / mx * 100, 0) + ' % de ' + fr(mx / 1000, 0) + ' kVA', p / mx < .5 ? P.green : p / mx < .8 ? P.amber : P.red, path('power', '/hestia-3/energie'), p / mx * 100);
+    if (this._r.T.power_entity) tile('pw', 'mdi:flash', 'Puissance', fr(p, 0) + ' VA', fr(p / mx * 100, 0) + ' % de ' + fr(mx / 1000, 0) + ' kVA', p / mx < .5 ? P.green : p / mx < .8 ? P.amber : P.red, path('power', 'energie'), p / mx * 100);
     const lon = this._r.li.filter(id => S[id].state === 'on');
     const ins = this._r.tp.map(id => num(S[id])).filter(v => !isNaN(v)), ti = ins.length ? ins.reduce((a, b) => a + b, 0) / ins.length : NaN, to = num(this._s('outdoor_entity'));
-    tile('tp', 'mdi:home-thermometer', 'Températures', fr(ti, 1) + '°', 'dehors ' + fr(to, 1) + '°', isNaN(ti) ? P.grey : ti < 19 ? P.cyan : ti <= 24 ? P.green : P.amber, path('climate', '/hestia-3/climat'));
+    tile('tp', 'mdi:home-thermometer', 'Températures', fr(ti, 1) + '°', 'dehors ' + fr(to, 1) + '°', isNaN(ti) ? P.grey : ti < 19 ? P.cyan : ti <= 24 ? P.green : P.amber, path('climate', 'climat'));
     const cop = this._r.cv.filter(id => /open|opening/.test(S[id].state));
     let html = `<div class="sg2">${tiles.join('')}</div>`;
     const ch = [];
@@ -7154,21 +7150,21 @@ NeonHomeSummaryCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x =
   {name: 'shortcuts', selector: {entity: {multiple: true}}},
   {name: 'exclude', selector: {text: {}}}
 ]), labels: {alarm_entity: 'Alarme', power_entity: 'Puissance du compteur', power_max: 'Puissance souscrite', outdoor_entity: 'Température extérieure', indoor: 'Températures intérieures', shortcuts: 'Raccourcis (interrupteurs)', exclude: 'Exclure (expression régulière)'}, dflt: Object.assign({accent: 'cyan', power_max: 9000}, APP_DFLT, HSD), truedef: ['collapsible']};
-customElements.define('neonx-home-summary-card', NeonHomeSummaryCard);
-customElements.define('neonx-home-summary-card-editor', NeonHomeSummaryCardEditor);
-window.customCards.push({type: 'neonx-home-summary-card', name: 'Neon Home Summary Card', description: 'État de la maison : alarme, ouvertures, puissance, lumières, températures, volets, raccourcis'});
+customElements.define('neonart-home-summary-card', NeonHomeSummaryCard);
+customElements.define('neonart-home-summary-card-editor', NeonHomeSummaryCardEditor);
+window.customCards.push({type: 'neonart-home-summary-card', name: 'NeonArt Home Summary Card', description: 'État de la maison : alarme, ouvertures, puissance, lumières, températures, volets, raccourcis'});
 const NTD = [
-  {entity: 'alarm_control_panel.somfy_home_alarm_maison', state: 'triggered', text: 'ALARME DÉCLENCHÉE', sub: 'depuis {ago}', icon: 'mdi:shield-alert', color: 'red', navigate: '/hestia-3/securite', pulse: true},
+  {entity: 'alarm_control_panel.somfy_home_alarm_maison', state: 'triggered', text: 'ALARME DÉCLENCHÉE', sub: 'depuis {ago}', icon: 'mdi:shield-alert', color: 'red', navigate: 'securite', pulse: true},
   {entity: 'input_boolean.courrier_present', state: 'on', text: 'Du courrier dans la boîte', sub: 'déposé à {time}', icon: 'mdi:mailbox-up', color: 'amber', button: 'Relevé', service: 'input_boolean.turn_off', pulse: true},
-  {entity: 'sensor.lave_linge_lave_linge_program_name', state_not: ['No program', 'unknown', 'unavailable'], text: 'Lave-linge : {state}', sub: 'reste {value:sensor.lave_linge_lave_linge_remaining_time} min', icon: 'mdi:washing-machine', color: 'cyan', navigate: '/hestia-3/entretien'},
-  {entity: 'sensor.cuisine_lave_vaisselle_temps_restant_du_programme_en_cours', state_not: ['unknown', 'unavailable', '0'], text: 'Lave-vaisselle en marche', sub: 'reste {state}', icon: 'mdi:dishwasher', color: 'cyan', navigate: '/hestia-3/entretien'},
-  {entity: 'vacuum.l10s_ultra_gen2', state: ['cleaning', 'returning', 'error'], text: 'Aspirateur : {state}', sub: 'depuis {ago}', icon: 'mdi:robot-vacuum', color: 'purple', navigate: '/hestia-3/entretien'},
-  {entity: 'binary_sensor.cellier_detecteur_fuite_fuite_d_eau', state: 'on', text: 'Fuite d’eau au cellier', sub: 'depuis {ago}', icon: 'mdi:water-alert', color: 'red', navigate: '/hestia-3/securite', pulse: true},
-  {entity: 'sensor.pile_la_plus_faible', below: 20, text: 'Pile faible : {state}', sub: 'voir les piles', icon: 'mdi:battery-alert-variant-outline', color: 'amber', navigate: '/hestia-3/domotique'}
+  {entity: 'sensor.lave_linge_lave_linge_program_name', state_not: ['No program', 'unknown', 'unavailable'], text: 'Lave-linge : {state}', sub: 'reste {value:sensor.lave_linge_lave_linge_remaining_time} min', icon: 'mdi:washing-machine', color: 'cyan', navigate: 'entretien'},
+  {entity: 'sensor.cuisine_lave_vaisselle_temps_restant_du_programme_en_cours', state_not: ['unknown', 'unavailable', '0'], text: 'Lave-vaisselle en marche', sub: 'reste {state}', icon: 'mdi:dishwasher', color: 'cyan', navigate: 'entretien'},
+  {entity: 'vacuum.l10s_ultra_gen2', state: ['cleaning', 'returning', 'error'], text: 'Aspirateur : {state}', sub: 'depuis {ago}', icon: 'mdi:robot-vacuum', color: 'purple', navigate: 'entretien'},
+  {entity: 'binary_sensor.cellier_detecteur_fuite_fuite_d_eau', state: 'on', text: 'Fuite d’eau au cellier', sub: 'depuis {ago}', icon: 'mdi:water-alert', color: 'red', navigate: 'securite', pulse: true},
+  {entity: 'sensor.pile_la_plus_faible', below: 20, text: 'Pile faible : {state}', sub: 'voir les piles', icon: 'mdi:battery-alert-variant-outline', color: 'amber', navigate: 'domotique'}
 ];
 class NeonNotificationsCard extends NeonHmBase {
   static getStubConfig() { return {name: 'Notifications'}; }
-  static getConfigElement() { return document.createElement('neonx-notifications-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-notifications-card-editor'); }
   _discover(h, c) {
     const L = (c.notices || NTD).filter(x => x && x.entity && h.states[x.entity]);
     const all = L.map(x => x.entity); L.forEach(x => { String(x.sub || '').replace(/\{value:([^}]+)\}/g, (m, id) => { if (h.states[id]) all.push(id); return m; }); });
@@ -7204,12 +7200,12 @@ NeonNotificationsCard.TITLE = 'Notifications';
 NeonNotificationsCard.KEY = 'nnt';
 class NeonNotificationsCardEditor extends NeonAppEditor {}
 NeonNotificationsCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x => x.name !== 'entity'), labels: {}, dflt: Object.assign({accent: 'amber'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neonx-notifications-card', NeonNotificationsCard);
-customElements.define('neonx-notifications-card-editor', NeonNotificationsCardEditor);
-window.customCards.push({type: 'neonx-notifications-card', name: 'Neon Notifications Card', description: 'Notifications : courrier, appareils en marche, alarme, fuite, piles faibles (règles configurables)'});
+customElements.define('neonart-notifications-card', NeonNotificationsCard);
+customElements.define('neonart-notifications-card-editor', NeonNotificationsCardEditor);
+window.customCards.push({type: 'neonart-notifications-card', name: 'NeonArt Notifications Card', description: 'Notifications : courrier, appareils en marche, alarme, fuite, piles faibles (règles configurables)'});
 [NeonHomeHeroCard, NeonFamilyCard, NeonHomeSummaryCard, NeonNotificationsCard].forEach(K => {
   const b = K.prototype._build;
   K.prototype._build = function () { b.call(this); if (!this._lisN) { this._lisN = true; this.shadowRoot.addEventListener('click', e => { const n = e.target.closest && e.target.closest('[data-nav]'); if (n && !(e.target.closest('[data-a]'))) goto(n.dataset.nav); }); } };
 });
-})(); } catch (e) { console.error('hestia-neon-cards [home]', e); }
+})(); } catch (e) { console.error('neonart-cards [home]', e); }
 })();

@@ -1,5 +1,5 @@
 (() => {
-if (customElements.get('neon-room-card')) return;
+if (customElements.get('neonart-room-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 /* tailles de police augmentées de deux crans (+2 px) */
 const FS = s => String(s).replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, (m, v) => 'font-size:' + (+v + 2) + 'px');
@@ -210,7 +210,7 @@ class HestiaRoomCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); this._built = false; }
 
   static getStubConfig() { return {name: 'Pièce', icon: 'mdi:sofa', lights: [], covers: [], openings: [], alarm_sensors: []}; }
-  static getConfigElement() { return document.createElement('neon-room-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-room-card-editor'); }
 
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
@@ -770,8 +770,8 @@ class HestiaRoomCardEditor extends HTMLElement {
   }
 }
 
-customElements.define('neon-room-card', HestiaRoomCard); customElements.define('hestia-room-card', class extends HestiaRoomCard {});
-customElements.define('neon-room-card-editor', HestiaRoomCardEditor);
+customElements.define('neonart-room-card', HestiaRoomCard);
+customElements.define('neonart-room-card-editor', HestiaRoomCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neon-room-card', name: 'Neon Room Card', description: 'Carte pièce néon : photo, éclairage, volets, ouvrants, alarme, température, humidité, qualité de l’air'});
+window.customCards.push({type: 'neonart-room-card', name: 'NeonArt Room Card', description: 'Carte pièce néon : photo, éclairage, volets, ouvrants, alarme, température, humidité, qualité de l’air'});
 })();

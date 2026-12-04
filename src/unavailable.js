@@ -1,6 +1,6 @@
-/* Neon Unavailable Card — appareils domotiques indisponibles — MIT */
+/* NeonArt Unavailable Card — appareils domotiques indisponibles — MIT */
 (() => {
-if (customElements.get('neon-unavailable-card')) return;
+if (customElements.get('neonart-unavailable-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -123,7 +123,7 @@ const scanUna = (hass, c) => {
 class NeonUnavailableCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig() { return {name: 'Capteurs indisponibles'}; }
-  static getConfigElement() { return document.createElement('neon-unavailable-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-unavailable-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     this._c = Object.assign({accent: 'magenta', collapsible: true, include_diagnostic: true}, config);
@@ -138,8 +138,8 @@ class NeonUnavailableCard extends HTMLElement {
       if (k === this._k) return;
       this._k = k; this._r = r; this._update();
     } catch (err) {
-      console.error('neon-unavailable-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-unavailable-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-unavailable-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-unavailable-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -241,8 +241,8 @@ class NeonUnavailableCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neon-unavailable-card', NeonUnavailableCard);
-customElements.define('neon-unavailable-card-editor', NeonUnavailableCardEditor);
+customElements.define('neonart-unavailable-card', NeonUnavailableCard);
+customElements.define('neonart-unavailable-card-editor', NeonUnavailableCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neon-unavailable-card', name: 'Neon Unavailable Card', description: 'Appareils domotiques indisponibles, par intégration'});
+window.customCards.push({type: 'neonart-unavailable-card', name: 'NeonArt Unavailable Card', description: 'Appareils domotiques indisponibles, par intégration'});
 })();

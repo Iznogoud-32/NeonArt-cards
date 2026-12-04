@@ -1,4 +1,4 @@
-type: custom:neon-washer-card
+type: custom:neonart-washer-card
 name: Lave-linge
 # entity: …   # auto-détecté
 # product_image: media-source://media_source/local/washer.png

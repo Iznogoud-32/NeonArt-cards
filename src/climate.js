@@ -1,6 +1,6 @@
-/* Neon Climate Cards — météo, qualité de l'air, pollens, air intérieur, pièces, climatisation — MIT */
+/* NeonArt Climate Cards — météo, qualité de l'air, pollens, air intérieur, pièces, climatisation — MIT */
 (() => {
-if (customElements.get('neon-weather-card')) return;
+if (customElements.get('neonart-weather-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -595,7 +595,7 @@ const RAIN = t => /forte/i.test(t) ? '#2a5cff' : /mod/i.test(t) ? P.blue : /faib
 const WXD = {entity: 'weather.meteo_france_prevision_isle_jourdain_l_isle_jourdain', temperature_entity: 'sensor.ilisle54_temperature', humidity_entity: 'sensor.ilisle54_relative_humidity', wind_entity: 'sensor.ilisle54_wind_speed', gust_entity: 'sensor.ilisle54_wind_gust', wind_dir_entity: 'sensor.ilisle54_wind_direction_degrees', pressure_entity: 'sensor.ilisle54_pressure', uv_entity: 'sensor.ilisle54_uv_index', rain_today_entity: 'sensor.ilisle54_precipitation_today', rain_rate_entity: 'sensor.ilisle54_precipitation_rate', dewpoint_entity: 'sensor.ilisle54_dewpoint', solar_entity: 'sensor.ilisle54_solar_radiation', cloud_entity: 'sensor.meteo_france_prevision_isle_jourdain_l_isle_jourdain_cloud_cover', alert_entity: 'sensor.meteo_france_prevision_isle_jourdain_32_weather_alert', next_rain_entity: 'sensor.meteo_france_prevision_isle_jourdain_l_isle_jourdain_next_rain', sun_entity: 'sun.sun'};
 class NeonWeatherCard extends NeonClBase {
   static getStubConfig() { return {name: 'Météo'}; }
-  static getConfigElement() { return document.createElement('neon-weather-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-weather-card-editor'); }
   _discover(h, c) { const r = cfgEnts(h, c, WXD); if (!r.T.entity || !h.states[r.T.entity]) return null; r.name = 'Météo'; return r; }
   disconnectedCallback() { super.disconnectedCallback(); this._unsub(); this._subId = null; }
   _unsub() { (this._us || []).forEach(u => { try { u(); } catch (e) {} }); this._us = []; }
@@ -681,9 +681,9 @@ NeonWeatherCardEditor.S = {schema: baseSchema({domain: 'weather'}).concat([
   {type: 'grid', name: '', schema: [{name: 'alert_entity', selector: SE}, {name: 'next_rain_entity', selector: SE}]},
   {type: 'grid', name: '', schema: [{name: 'sun_entity', selector: {entity: {domain: 'sun'}}}, {name: 'days', selector: {number: {min: 3, max: 14, step: 1, mode: 'box', unit_of_measurement: 'j'}}}]}
 ]), labels: {entity: 'Prévisions (weather)', place: 'Lieu affiché', temperature_entity: 'Température (station)', humidity_entity: 'Humidité', wind_entity: 'Vent', gust_entity: 'Rafales', wind_dir_entity: 'Direction du vent (°)', pressure_entity: 'Pression', uv_entity: 'Indice UV', rain_today_entity: 'Pluie du jour', rain_rate_entity: 'Intensité de pluie', dewpoint_entity: 'Point de rosée', solar_entity: 'Rayonnement solaire', cloud_entity: 'Couverture nuageuse', alert_entity: 'Vigilance', next_rain_entity: 'Pluie dans l’heure', sun_entity: 'Soleil', days: 'Jours de prévision'}, dflt: Object.assign({accent: 'cyan', days: 7}, APP_DFLT, WXD), truedef: ['collapsible']};
-customElements.define('neon-weather-card', NeonWeatherCard);
-customElements.define('neon-weather-card-editor', NeonWeatherCardEditor);
-window.customCards.push({type: 'neon-weather-card', name: 'Neon Weather Card', description: 'Météo : conditions actuelles (station locale), vigilance, pluie dans l’heure, 24 h, prévisions sur plusieurs jours'});
+customElements.define('neonart-weather-card', NeonWeatherCard);
+customElements.define('neonart-weather-card-editor', NeonWeatherCardEditor);
+window.customCards.push({type: 'neonart-weather-card', name: 'NeonArt Weather Card', description: 'Météo : conditions actuelles (station locale), vigilance, pluie dans l’heure, 24 h, prévisions sur plusieurs jours'});
 
 /* ---------- qualité de l'air extérieur & pollens (Atmo France) ---------- */
 const LV = ['', P.cyan, P.green, '#f0e641', P.red, '#d0306a', P.purple];
@@ -714,7 +714,7 @@ class NeonAtmoBase extends NeonClBase {
 }
 class NeonAirQualityCard extends NeonAtmoBase {
   static getStubConfig() { return {name: 'Air extérieur', zone: 'l_isle_jourdain'}; }
-  static getConfigElement() { return document.createElement('neon-air-quality-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-air-quality-card-editor'); }
 }
 NeonAirQualityCard.GLOBAL = 'qualite_globale'; NeonAirQualityCard.ITEMS = AQ_ITEMS; NeonAirQualityCard.LEVEL = k => k; NeonAirQualityCard.LABELS = AQ_L; NeonAirQualityCard.SORT = false;
 NeonAirQualityCard.DEF = {accent: 'green'};
@@ -722,7 +722,7 @@ NeonAirQualityCard.ICON = 'mdi:weather-dust'; NeonAirQualityCard.TITLE = 'Air ex
 NeonAirQualityCard.EMPTY = 'Aucun capteur Atmo France trouvé pour cette zone (ex. l_isle_jourdain).';
 class NeonPollenCard extends NeonAtmoBase {
   static getStubConfig() { return {name: 'Pollens', zone: 'l_isle_jourdain'}; }
-  static getConfigElement() { return document.createElement('neon-pollen-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-pollen-card-editor'); }
 }
 NeonPollenCard.GLOBAL = 'qualite_globale_pollen'; NeonPollenCard.ITEMS = PO_ITEMS; NeonPollenCard.LEVEL = k => 'niveau_' + k; NeonPollenCard.LABELS = PO_L; NeonPollenCard.SORT = true;
 NeonPollenCard.DEF = {accent: 'amber'};
@@ -733,12 +733,12 @@ class NeonAirQualityCardEditor extends NeonAppEditor {}
 NeonAirQualityCardEditor.S = ATMO_S('green');
 class NeonPollenCardEditor extends NeonAppEditor {}
 NeonPollenCardEditor.S = ATMO_S('amber');
-customElements.define('neon-air-quality-card', NeonAirQualityCard);
-customElements.define('neon-air-quality-card-editor', NeonAirQualityCardEditor);
-customElements.define('neon-pollen-card', NeonPollenCard);
-customElements.define('neon-pollen-card-editor', NeonPollenCardEditor);
-window.customCards.push({type: 'neon-air-quality-card', name: 'Neon Air Quality Card', description: 'Qualité de l’air extérieur Atmo France : indice du jour et du lendemain, polluants'});
-window.customCards.push({type: 'neon-pollen-card', name: 'Neon Pollen Card', description: 'Pollens Atmo France : niveau global, niveau et concentration par taxon, lendemain'});
+customElements.define('neonart-air-quality-card', NeonAirQualityCard);
+customElements.define('neonart-air-quality-card-editor', NeonAirQualityCardEditor);
+customElements.define('neonart-pollen-card', NeonPollenCard);
+customElements.define('neonart-pollen-card-editor', NeonPollenCardEditor);
+window.customCards.push({type: 'neonart-air-quality-card', name: 'NeonArt Air Quality Card', description: 'Qualité de l’air extérieur Atmo France : indice du jour et du lendemain, polluants'});
+window.customCards.push({type: 'neonart-pollen-card', name: 'NeonArt Pollen Card', description: 'Pollens Atmo France : niveau global, niveau et concentration par taxon, lendemain'});
 
 /* ---------- air intérieur ---------- */
 const IAD = {pm25_entity: 'sensor.air_quality_sensor_pm25', voc_entity: 'sensor.air_quality_sensor_voc_index', temperature_entity: 'sensor.air_quality_sensor_temperature', humidity_entity: 'sensor.air_quality_sensor_humidity', co2_entity: ''};
@@ -753,7 +753,7 @@ const ring = (key, v, max, q, label, unit, d) => {
 };
 class NeonIndoorAirCard extends NeonClBase {
   static getStubConfig() { return {name: 'Air intérieur'}; }
-  static getConfigElement() { return document.createElement('neon-indoor-air-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-indoor-air-card-editor'); }
   _discover(h, c) { const r = cfgEnts(h, c, IAD); if (!r.T.pm25_entity && !r.T.voc_entity && !r.T.co2_entity) return null; r.name = 'Air intérieur'; return r; }
   _update() {
     const T = this._r.T, pm = num(this._s('pm25_entity')), voc = num(this._s('voc_entity')), co2 = num(this._s('co2_entity')), t = num(this._s('temperature_entity')), hu = num(this._s('humidity_entity'));
@@ -796,14 +796,14 @@ NeonIndoorAirCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x => 
   {type: 'grid', name: '', schema: [{name: 'co2_entity', selector: SE}, {name: 'temperature_entity', selector: SE}]},
   {name: 'humidity_entity', selector: SE}
 ]), labels: {pm25_entity: 'Particules PM2.5', voc_entity: 'Indice COV', co2_entity: 'CO₂', temperature_entity: 'Température', humidity_entity: 'Humidité'}, dflt: Object.assign({accent: 'cyan'}, APP_DFLT, IAD), truedef: ['collapsible']};
-customElements.define('neon-indoor-air-card', NeonIndoorAirCard);
-customElements.define('neon-indoor-air-card-editor', NeonIndoorAirCardEditor);
-window.customCards.push({type: 'neon-indoor-air-card', name: 'Neon Indoor Air Card', description: 'Air intérieur : PM2.5, COV, CO₂, température et humidité avec conseils'});
+customElements.define('neonart-indoor-air-card', NeonIndoorAirCard);
+customElements.define('neonart-indoor-air-card-editor', NeonIndoorAirCardEditor);
+window.customCards.push({type: 'neonart-indoor-air-card', name: 'NeonArt Indoor Air Card', description: 'Air intérieur : PM2.5, COV, CO₂, température et humidité avec conseils'});
 
 /* ---------- températures par pièce ---------- */
 class NeonRoomsClimateCard extends NeonClBase {
   static getStubConfig() { return {name: 'Pièces', rooms: []}; }
-  static getConfigElement() { return document.createElement('neon-rooms-climate-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-rooms-climate-card-editor'); }
   _discover(h, c) {
     const rooms = (c.rooms || []).filter(x => x && x.temperature); if (!rooms.length) return null;
     const all = []; rooms.forEach(x => { all.push(x.temperature); if (x.humidity) all.push(x.humidity); });
@@ -866,9 +866,9 @@ NeonRoomsClimateCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x 
   {name: 'outdoor_entity', selector: SE},
   {type: 'grid', name: '', schema: [{name: 'comfort_min', selector: {number: {min: 10, max: 30, step: 0.5, mode: 'box', unit_of_measurement: '°C'}}}, {name: 'comfort_max', selector: {number: {min: 10, max: 35, step: 0.5, mode: 'box', unit_of_measurement: '°C'}}}]}
 ]), labels: {outdoor_entity: 'Température extérieure', comfort_min: 'Confort : minimum', comfort_max: 'Confort : maximum'}, dflt: Object.assign({accent: 'amber', comfort_min: 19, comfort_max: 24}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neon-rooms-climate-card', NeonRoomsClimateCard);
-customElements.define('neon-rooms-climate-card-editor', NeonRoomsClimateCardEditor);
-window.customCards.push({type: 'neon-rooms-climate-card', name: 'Neon Rooms Climate Card', description: 'Températures et humidité par pièce : moyenne, écart avec l’extérieur, courbe et extrêmes sur 24 h'});
+customElements.define('neonart-rooms-climate-card', NeonRoomsClimateCard);
+customElements.define('neonart-rooms-climate-card-editor', NeonRoomsClimateCardEditor);
+window.customCards.push({type: 'neonart-rooms-climate-card', name: 'NeonArt Rooms Climate Card', description: 'Températures et humidité par pièce : moyenne, écart avec l’extérieur, courbe et extrêmes sur 24 h'});
 
 /* ---------- climatisation ---------- */
 const HVAC = {off: ['Arrêt', 'mdi:power', P.grey], cool: ['Froid', 'mdi:snowflake', P.cyan], heat: ['Chaud', 'mdi:fire', P.amber], dry: ['Déshu.', 'mdi:water-percent', P.blue], fan_only: ['Ventil.', 'mdi:fan', P.green], auto: ['Auto', 'mdi:thermostat-auto', P.purple], heat_cool: ['Auto', 'mdi:sun-snowflake-variant', P.purple]};
@@ -877,7 +877,7 @@ const FAN = {auto: 'Auto', low: 'Faible', medium: 'Moyen', middle: 'Moyen', high
 const SWING = {off: 'Fixe', on: 'Oscillation', vertical: 'Vertical', horizontal: 'Horizontal', both: 'Les deux'};
 class NeonAcCard extends NeonClBase {
   static getStubConfig() { return {name: 'Climatisation', entity: 'climate.climatiseur_2'}; }
-  static getConfigElement() { return document.createElement('neon-ac-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-ac-card-editor'); }
   _discover(h, c) { const id = c.entity || 'climate.climatiseur_2'; if (!h.states[id]) return null; return {T: {entity: id}, all: [id], name: 'Climatisation'}; }
   _update() {
     const s = this._s('entity'), A = s.attributes || {}, on = sok(s) && s.state !== 'off';
@@ -911,7 +911,7 @@ NeonAcCard.ICON = 'mdi:air-conditioner'; NeonAcCard.TITLE = 'Climatisation'; Neo
 NeonAcCard.EMPTY = 'Climatiseur introuvable : l’entité n’existe pas ou son intégration est désactivée.';
 class NeonAcCardEditor extends NeonAppEditor {}
 NeonAcCardEditor.S = {schema: baseSchema({domain: 'climate'}).concat([{name: 'step', selector: {number: {min: 0.1, max: 2, step: 0.1, mode: 'box', unit_of_measurement: '°C'}}}]), labels: {entity: 'Climatiseur', step: 'Pas de réglage (si non fourni)'}, dflt: Object.assign({accent: 'blue'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neon-ac-card', NeonAcCard);
-customElements.define('neon-ac-card-editor', NeonAcCardEditor);
-window.customCards.push({type: 'neon-ac-card', name: 'Neon AC Card', description: 'Climatisation : consigne, modes, ventilation, volets'});
+customElements.define('neonart-ac-card', NeonAcCard);
+customElements.define('neonart-ac-card-editor', NeonAcCardEditor);
+window.customCards.push({type: 'neonart-ac-card', name: 'NeonArt AC Card', description: 'Climatisation : consigne, modes, ventilation, volets'});
 })();

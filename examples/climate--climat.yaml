@@ -1,12 +1,12 @@
-- type: custom:neon-weather-card
+- type: custom:neonart-weather-card
   entity: weather.meteo_france_prevision_isle_jourdain_l_isle_jourdain
   days: 7
-- type: custom:neon-air-quality-card
+- type: custom:neonart-air-quality-card
   zone: l_isle_jourdain
-- type: custom:neon-pollen-card
+- type: custom:neonart-pollen-card
   zone: l_isle_jourdain
-- type: custom:neon-indoor-air-card
-- type: custom:neon-rooms-climate-card
+- type: custom:neonart-indoor-air-card
+- type: custom:neonart-rooms-climate-card
   outdoor_entity: sensor.ilisle54_temperature
   rooms:
     - name: Séjour
@@ -16,5 +16,5 @@
     - name: Bureau
       icon: mdi:desk
       temperature: sensor.bureau_temperature
-- type: custom:neon-ac-card
+- type: custom:neonart-ac-card
   entity: climate.climatiseur_2

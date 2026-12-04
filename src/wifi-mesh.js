@@ -1,6 +1,6 @@
-/* Neon Wi-Fi Mesh Card — monitoring réseau Wi-Fi mesh TP-Link Deco — MIT */
+/* NeonArt Wi-Fi Mesh Card — monitoring réseau Wi-Fi mesh TP-Link Deco — MIT */
 (() => {
-if (customElements.get('neon-wifi-mesh-card')) return;
+if (customElements.get('neonart-wifi-mesh-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -262,7 +262,7 @@ const ACT = {refresh:['mdi:refresh', P.cyan, 'Actualiser'], polling:['mdi:timer-
 class NeonWifiMeshCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig() { return {name: 'Wi-Fi Mesh'}; }
-  static getConfigElement() { return document.createElement('neon-wifi-mesh-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-wifi-mesh-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     this._c = Object.assign({accent: 'cyan', collapsible: true, show_decos: true, show_bands: true, show_networks: true, show_actions: true, clients_count: 5}, config);
@@ -280,8 +280,8 @@ class NeonWifiMeshCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('neon-wifi-mesh-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-wifi-mesh-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-wifi-mesh-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-wifi-mesh-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -486,8 +486,8 @@ class NeonWifiMeshCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neon-wifi-mesh-card', NeonWifiMeshCard);
-customElements.define('neon-wifi-mesh-card-editor', NeonWifiMeshCardEditor);
+customElements.define('neonart-wifi-mesh-card', NeonWifiMeshCard);
+customElements.define('neonart-wifi-mesh-card-editor', NeonWifiMeshCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neon-wifi-mesh-card', name: 'Neon Wi-Fi Mesh Card', description: 'Wi-Fi mesh TP-Link Deco : clients, débits, Decos, bandes, réseaux invités/IoT'});
+window.customCards.push({type: 'neonart-wifi-mesh-card', name: 'NeonArt Wi-Fi Mesh Card', description: 'Wi-Fi mesh TP-Link Deco : clients, débits, Decos, bandes, réseaux invités/IoT'});
 })();

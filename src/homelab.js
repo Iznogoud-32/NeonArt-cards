@@ -1,6 +1,6 @@
-/* Hestia Homelab Card — monitoring Proxmox (hôte, VM, conteneurs) — MIT */
+/* NeonArt Homelab Card — monitoring Proxmox (hôte, VM, conteneurs) — MIT */
 (() => {
-if (customElements.get('neon-homelab-card')) return;
+if (customElements.get('neonart-homelab-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -333,7 +333,7 @@ const ACT = {
 class HestiaHomelabCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); this._nr = {}; }
   static getStubConfig() { return {name: 'Homelab'}; }
-  static getConfigElement() { return document.createElement('neon-homelab-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-homelab-card-editor'); }
 
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
@@ -354,8 +354,8 @@ class HestiaHomelabCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('hestia-homelab-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">hestia-homelab-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-homelab-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-homelab-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -695,8 +695,8 @@ class HestiaHomelabCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neon-homelab-card', HestiaHomelabCard); customElements.define('hestia-homelab-card', class extends HestiaHomelabCard {});
-customElements.define('neon-homelab-card-editor', HestiaHomelabCardEditor);
+customElements.define('neonart-homelab-card', HestiaHomelabCard);
+customElements.define('neonart-homelab-card-editor', HestiaHomelabCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neon-homelab-card', name: 'Neon Homelab Card', description: 'Monitoring Proxmox : hôte (CPU, RAM, disque, sauvegardes, réseau), VM/CT avec actions, photo du serveur'});
+window.customCards.push({type: 'neonart-homelab-card', name: 'NeonArt Homelab Card', description: 'Monitoring Proxmox : hôte (CPU, RAM, disque, sauvegardes, réseau), VM/CT avec actions, photo du serveur'});
 })();

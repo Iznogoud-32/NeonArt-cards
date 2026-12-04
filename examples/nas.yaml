@@ -1,4 +1,4 @@
-type: custom:neon-nas-card
+type: custom:neonart-nas-card
 name: Mnemosyne
 subtitle: Netgear ReadyNAS RN202 · stockage
 grid_options:

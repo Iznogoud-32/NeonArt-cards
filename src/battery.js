@@ -1,6 +1,6 @@
-/* Neon Battery Card — suivi des piles (niveaux, alertes, historique) — MIT */
+/* NeonArt Battery Card — suivi des piles (niveaux, alertes, historique) — MIT */
 (() => {
-if (customElements.get('neon-battery-card')) return;
+if (customElements.get('neonart-battery-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -217,7 +217,7 @@ const discoverBat = (hass, c) => {
 class NeonBatteryCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig() { return {name: 'Piles', platform: 'matter'}; }
-  static getConfigElement() { return document.createElement('neon-battery-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-battery-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     this._c = Object.assign({accent: 'cyan', collapsible: true, low_threshold: 30, warn_threshold: 50}, config);
@@ -234,8 +234,8 @@ class NeonBatteryCard extends HTMLElement {
       if (this._objs && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('neon-battery-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-battery-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-battery-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-battery-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -351,8 +351,8 @@ class NeonBatteryCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neon-battery-card', NeonBatteryCard);
-customElements.define('neon-battery-card-editor', NeonBatteryCardEditor);
+customElements.define('neonart-battery-card', NeonBatteryCard);
+customElements.define('neonart-battery-card-editor', NeonBatteryCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neon-battery-card', name: 'Neon Battery Card', description: 'Suivi des piles : niveaux, alertes, historique'});
+window.customCards.push({type: 'neonart-battery-card', name: 'NeonArt Battery Card', description: 'Suivi des piles : niveaux, alertes, historique'});
 })();

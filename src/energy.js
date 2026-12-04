@@ -1,6 +1,6 @@
-/* Neon Energy Cards — compteur Linky, consommation & coût, consommateurs — MIT */
+/* NeonArt Energy Cards — compteur Linky, consommation & coût, consommateurs — MIT */
 (() => {
-if (customElements.get('neon-linky-card')) return;
+if (customElements.get('neonart-linky-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -520,7 +520,7 @@ class NeonEnBase extends NeonPoolBase {
 const LK_DFLT = {power_entity: 'sensor.zlinky_sinsts', peak_entity: 'sensor.zlinky_smaxsn', voltage_entity: 'sensor.zlinky_urms1', current_entity: 'sensor.zlinky_irms1', tariff_entity: 'sensor.zlinky_current_price', subscribed_entity: 'sensor.zlinky_pref', hp_entity: 'sensor.zlinky_easf02', hc_entity: 'sensor.zlinky_easf01', total_entity: 'sensor.zlinky_east'};
 class NeonLinkyCard extends NeonEnBase {
   static getStubConfig() { return {name: 'Compteur'}; }
-  static getConfigElement() { return document.createElement('neon-linky-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-linky-card-editor'); }
   _discover(h, c) { const r = cfgEnts(h, c, LK_DFLT); if (!r.T.power_entity) return null; r.name = 'Compteur'; return r; }
   _fetch() {
     if (this._busy) return; this._busy = true;
@@ -574,9 +574,9 @@ NeonLinkyCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x => x.na
   {type:'grid', name:'', schema:[{name:'hp_entity', selector:ES}, {name:'hc_entity', selector:ES}]},
   {type:'grid', name:'', schema:[{name:'total_entity', selector:ES}, {name:'hours', selector:{number:{min:1, max:48, step:1, mode:'box', unit_of_measurement:'h'}}}]}
 ]), labels: {power_entity:'Puissance apparente (VA)', peak_entity:'Pointe du jour', voltage_entity:'Tension', current_entity:'Courant', tariff_entity:'Période tarifaire', subscribed_entity:'Puissance souscrite (kVA)', hp_entity:'Index heures pleines', hc_entity:'Index heures creuses', total_entity:'Index total', hours:'Durée du graphique'}, dflt: Object.assign({accent: 'amber', hours: 12}, APP_DFLT, LK_DFLT), truedef: ['collapsible']};
-customElements.define('neon-linky-card', NeonLinkyCard);
-customElements.define('neon-linky-card-editor', NeonLinkyCardEditor);
-window.customCards.push({type: 'neon-linky-card', name: 'Neon Linky Card', description: 'Compteur Linky : puissance, charge, HP/HC, tension, courant, graphique, index'});
+customElements.define('neonart-linky-card', NeonLinkyCard);
+customElements.define('neonart-linky-card-editor', NeonLinkyCardEditor);
+window.customCards.push({type: 'neonart-linky-card', name: 'NeonArt Linky Card', description: 'Compteur Linky : puissance, charge, HP/HC, tension, courant, graphique, index'});
 
 /* ---------- consommation & coût (HP / HC) ---------- */
 const statDailyMulti = async (hass, ids, days) => {
@@ -590,12 +590,12 @@ const statDailyMulti = async (hass, ids, days) => {
 };
 class NeonEnergyCostCard extends NeonEnBase {
   static getStubConfig() { return {name: 'Consommation'}; }
-  static getConfigElement() { return document.createElement('neon-energy-cost-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-energy-cost-card-editor'); }
   _discover(h, c) { const r = cfgEnts(h, c, {hp_entity: 'sensor.zlinky_easf02', hc_entity: 'sensor.zlinky_easf01'}); if (!r.T.hp_entity && !r.T.hc_entity) return null; r.name = 'Consommation'; return r; }
   _fetch() {
     if (this._busy) return; this._busy = true;
     const T = this._r.T, ids = [T.hp_entity, T.hc_entity].filter(Boolean);
-    statDailyMulti(this._hass, ids, 30).then(o => { this._D = {hp: T.hp_entity ? o[0] : null, hc: T.hc_entity ? o[T.hp_entity ? 1 : 0] : null}; this._busy = false; this._update(); }).catch(e => { console.warn('neon-energy-cost-card', e); this._busy = false; });
+    statDailyMulti(this._hass, ids, 30).then(o => { this._D = {hp: T.hp_entity ? o[0] : null, hc: T.hc_entity ? o[T.hp_entity ? 1 : 0] : null}; this._busy = false; this._update(); }).catch(e => { console.warn('neonart-energy-cost-card', e); this._busy = false; });
   }
   _update() {
     const c = this._c, k = Math.floor(Date.now() / 300000);
@@ -650,14 +650,14 @@ NeonEnergyCostCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x =>
   {type:'grid', name:'', schema:[{name:'price_hp', selector:{number:{min:0, max:2, step:0.0001, mode:'box', unit_of_measurement:'€/kWh'}}}, {name:'price_hc', selector:{number:{min:0, max:2, step:0.0001, mode:'box', unit_of_measurement:'€/kWh'}}}]},
   {name:'days', selector:{number:{min:7, max:30, step:1, mode:'box', unit_of_measurement:'j'}}}
 ]), labels: {hp_entity:'Index heures pleines (kWh)', hc_entity:'Index heures creuses (kWh)', price_hp:'Prix HP', price_hc:'Prix HC', days:'Jours affichés'}, dflt: Object.assign({accent: 'amber', days: 14, hp_entity: 'sensor.zlinky_easf02', hc_entity: 'sensor.zlinky_easf01'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neon-energy-cost-card', NeonEnergyCostCard);
-customElements.define('neon-energy-cost-card-editor', NeonEnergyCostCardEditor);
-window.customCards.push({type: 'neon-energy-cost-card', name: 'Neon Energy Cost Card', description: 'Consommation et coût : jour, hier, 7 et 30 jours, histogramme HP/HC, répartition'});
+customElements.define('neonart-energy-cost-card', NeonEnergyCostCard);
+customElements.define('neonart-energy-cost-card-editor', NeonEnergyCostCardEditor);
+window.customCards.push({type: 'neonart-energy-cost-card', name: 'NeonArt Energy Cost Card', description: 'Consommation et coût : jour, hier, 7 et 30 jours, histogramme HP/HC, répartition'});
 
 /* ---------- consommateurs (prises mesurées) ---------- */
 class NeonPowerRankCard extends NeonEnBase {
   static getStubConfig() { return {name: 'Consommateurs', items: []}; }
-  static getConfigElement() { return document.createElement('neon-power-rank-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-power-rank-card-editor'); }
   _discover(h, c) {
     const items = (c.items || []).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && x.entity);
     if (!items.length) return null;
@@ -697,7 +697,7 @@ NeonPowerRankCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x => 
   {name:'total_entity', selector:{entity:{domain:'sensor'}}},
   {type:'grid', name:'', schema:[{name:'top', selector:{number:{min:1, max:30, step:1, mode:'box'}}}, {name:'idle_power', selector:{number:{min:0, max:50, step:1, mode:'box', unit_of_measurement:'W'}}}]}
 ]), labels: {total_entity:'Puissance totale de la maison (pour le « non mesuré »)', top:'Lignes visibles carte repliée', idle_power:'En dessous : appareil considéré éteint'}, dflt: Object.assign({accent: 'cyan', top: 6, idle_power: 2}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neon-power-rank-card', NeonPowerRankCard);
-customElements.define('neon-power-rank-card-editor', NeonPowerRankCardEditor);
-window.customCards.push({type: 'neon-power-rank-card', name: 'Neon Power Rank Card', description: 'Consommateurs : classement des prises mesurées, kWh du jour, part non mesurée'});
+customElements.define('neonart-power-rank-card', NeonPowerRankCard);
+customElements.define('neonart-power-rank-card-editor', NeonPowerRankCardEditor);
+window.customCards.push({type: 'neonart-power-rank-card', name: 'NeonArt Power Rank Card', description: 'Consommateurs : classement des prises mesurées, kWh du jour, part non mesurée'});
 })();

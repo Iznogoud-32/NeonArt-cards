@@ -1,4 +1,4 @@
-> Cette carte fait partie de **Hestia Neon Cards** : elle s’installe avec le fichier unique `hestia-neon-cards.js` (voir le [README](../README.md)). Les instructions d’installation séparée ci-dessous ne s’appliquent plus.
+> Cette carte fait partie de **NeonArt Cards** : elle s’installe avec le fichier unique `neonart-cards.js`, sous le nom `neonart-…` (voir le [README](../README.md)). Les instructions d’installation séparée ci-dessous ne s’appliquent plus.
 
 # Neon Vacuum Card
 

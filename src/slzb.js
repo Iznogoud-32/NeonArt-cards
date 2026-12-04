@@ -1,6 +1,6 @@
-/* Neon SLZB Card — passerelle SMLIGHT SLZB (1 ou 2 puces Zigbee/Thread) — MIT */
+/* NeonArt SLZB Card — passerelle SMLIGHT SLZB (1 ou 2 puces Zigbee/Thread) — MIT */
 (() => {
-if (customElements.get('neon-slzb-card')) return;
+if (customElements.get('neonart-slzb-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -221,7 +221,7 @@ const ACT = {core:{icon:'mdi:restart', c:P.amber}, zb:{icon:'mdi:restart', c:P.a
 class NeonSlzbCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig(hass) { const r = hass && discoverSlzb(hass, {}); return {name: 'SLZB', entity: r && r.core_t || ''}; }
-  static getConfigElement() { return document.createElement('neon-slzb-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-slzb-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     this._c = Object.assign({accent: 'green', collapsible: true, show_core: true, show_radios: true, show_leds: true, confirm_actions: true}, config);
@@ -239,8 +239,8 @@ class NeonSlzbCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('neon-slzb-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-slzb-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-slzb-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-slzb-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -419,8 +419,8 @@ class NeonSlzbCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neon-slzb-card', NeonSlzbCard);
-customElements.define('neon-slzb-card-editor', NeonSlzbCardEditor);
+customElements.define('neonart-slzb-card', NeonSlzbCard);
+customElements.define('neonart-slzb-card-editor', NeonSlzbCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neon-slzb-card', name: 'Neon SLZB Card', description: 'Passerelle SMLIGHT SLZB : réseau, puces Zigbee/Thread, températures, firmware, redémarrage, photo'});
+window.customCards.push({type: 'neonart-slzb-card', name: 'NeonArt SLZB Card', description: 'Passerelle SMLIGHT SLZB : réseau, puces Zigbee/Thread, températures, firmware, redémarrage, photo'});
 })();

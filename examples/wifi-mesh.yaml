@@ -1,4 +1,4 @@
-type: custom:neon-wifi-mesh-card
+type: custom:neonart-wifi-mesh-card
 name: Wi-Fi Mesh
 subtitle: TP-Link Deco · réseau maillé
 grid_options:

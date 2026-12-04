@@ -1,4 +1,4 @@
-type: custom:neon-adguard-card
+type: custom:neonart-adguard-card
 name: AdGuard Home
 subtitle: Filtrage DNS · réseau
 # entity: sensor.adguard_home_requetes_dns   # optionnel : choisit l'instance si plusieurs AdGuard

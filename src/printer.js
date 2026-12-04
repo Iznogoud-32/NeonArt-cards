@@ -1,6 +1,6 @@
-/* Neon Printer Card — imprimante IPP (état, niveaux d'encre, informations) — MIT */
+/* NeonArt Printer Card — imprimante IPP (état, niveaux d'encre, informations) — MIT */
 (() => {
-if (customElements.get('neon-printer-card')) return;
+if (customElements.get('neonart-printer-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -324,7 +324,7 @@ const discoverPrn = (hass, cfg) => {
 class NeonPrinterCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   static getStubConfig(hass) { const r = hass && discoverPrn(hass, {}); return {name: 'Imprimante', entity: r && r.main || ''}; }
-  static getConfigElement() { return document.createElement('neon-printer-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-printer-card-editor'); }
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     this._c = Object.assign({accent: 'cyan', collapsible: true, low_threshold: 15}, config);
@@ -342,8 +342,8 @@ class NeonPrinterCard extends HTMLElement {
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
-      console.error('neon-printer-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neon-printer-card : ' + esc(err && err.message || err) + '</ha-card>';
+      console.error('neonart-printer-card:', err);
+      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-printer-card : ' + esc(err && err.message || err) + '</ha-card>';
       this._built = false;
     }
   }
@@ -487,8 +487,8 @@ class NeonPrinterCardEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-customElements.define('neon-printer-card', NeonPrinterCard);
-customElements.define('neon-printer-card-editor', NeonPrinterCardEditor);
+customElements.define('neonart-printer-card', NeonPrinterCard);
+customElements.define('neonart-printer-card-editor', NeonPrinterCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neon-printer-card', name: 'Neon Printer Card', description: 'Imprimante (IPP) : état, niveaux d\'encre, informations'});
+window.customCards.push({type: 'neonart-printer-card', name: 'NeonArt Printer Card', description: 'Imprimante (IPP) : état, niveaux d\'encre, informations'});
 })();

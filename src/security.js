@@ -1,6 +1,6 @@
-/* Neon Security Cards — alarme, ouvertures, caméras, risques, journal — MIT */
+/* NeonArt Security Cards — alarme, ouvertures, caméras, risques, journal — MIT */
 (() => {
-if (customElements.get('neon-alarm-card')) return;
+if (customElements.get('neonart-alarm-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
 const col = c => (c && P[c]) ? P[c] : (c || P.cyan);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -571,7 +571,7 @@ const ALD = {entity: 'alarm_control_panel.somfy_home_alarm_maison', siren_entity
 const ALX = [{entity: 'switch.sirene_interieure_sound_enabled', name: 'Sirène intérieure · son', icon: 'mdi:volume-high'}, {entity: 'switch.sirene_interieure_light_enabled', name: 'Sirène intérieure · flash', icon: 'mdi:alarm-light'}, {entity: 'switch.sirene_exterieure_sound_enabled', name: 'Sirène extérieure · son', icon: 'mdi:volume-high'}, {entity: 'switch.sirene_exterieure_light_enabled', name: 'Sirène extérieure · flash', icon: 'mdi:alarm-light'}];
 class NeonAlarmCard extends NeonScBase {
   static getStubConfig() { return {name: 'Alarme'}; }
-  static getConfigElement() { return document.createElement('neon-alarm-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-alarm-card-editor'); }
   _discover(h, c) {
     const r = cfgEnts(h, c, ALD); if (!r.T.entity || !h.states[r.T.entity]) return null;
     r.ex = (c.extra_entities || ALX).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && h.states[x.entity]);
@@ -632,14 +632,14 @@ NeonAlarmCardEditor.S = {schema: baseSchema({domain: 'alarm_control_panel'}).con
   {type: 'grid', name: '', schema: [{name: 'siren_entity', selector: SE2('switch')}, {name: 'sos_entity', selector: SE2('button')}]},
   {type: 'grid', name: '', schema: [{name: 'check_openings', selector: {boolean: {}}}, {name: 'strip', selector: {text: {}}}]}
 ]), labels: {entity: 'Centrale d’alarme', siren_entity: 'Sirène (interrupteur)', sos_entity: 'Bouton SOS', check_openings: 'Prévenir si une ouverture est ouverte', strip: 'Préfixe à retirer des noms'}, dflt: Object.assign({accent: 'magenta', check_openings: true}, APP_DFLT, ALD), truedef: ['collapsible']};
-customElements.define('neon-alarm-card', NeonAlarmCard);
-customElements.define('neon-alarm-card-editor', NeonAlarmCardEditor);
-window.customCards.push({type: 'neon-alarm-card', name: 'Neon Alarm Card', description: 'Alarme : état, armement/désarmement avec clavier, ouvertures restées ouvertes, sirènes, SOS'});
+customElements.define('neonart-alarm-card', NeonAlarmCard);
+customElements.define('neonart-alarm-card-editor', NeonAlarmCardEditor);
+window.customCards.push({type: 'neonart-alarm-card', name: 'NeonArt Alarm Card', description: 'Alarme : état, armement/désarmement avec clavier, ouvertures restées ouvertes, sirènes, SOS'});
 
 /* ---------- ouvertures ---------- */
 class NeonOpeningsCard extends NeonScBase {
   static getStubConfig() { return {name: 'Ouvertures'}; }
-  static getConfigElement() { return document.createElement('neon-openings-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-openings-card-editor'); }
   _discover(h, c) { const L = openList(h, c); if (!L.length) return null; return {T: {}, all: L.map(x => x.entity), L, name: 'Ouvertures'}; }
   _update() {
     const h = this._hass, c = this._c, strip = c.strip === undefined ? '^Fenêtre\\s+' : c.strip;
@@ -666,15 +666,15 @@ NeonOpeningsCardEditor.S = {schema: baseSchema({domain: 'binary_sensor'}).filter
   {name: 'entities', selector: {entity: {multiple: true, domain: 'binary_sensor'}}},
   {type: 'grid', name: '', schema: [{name: 'strip', selector: {text: {}}}, {name: 'exclude', selector: {text: {}}}]}
 ]), labels: {entities: 'Capteurs (vide = détection automatique)', strip: 'Préfixe à retirer des noms', exclude: 'Exclure (expression régulière)'}, dflt: Object.assign({accent: 'cyan'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neon-openings-card', NeonOpeningsCard);
-customElements.define('neon-openings-card-editor', NeonOpeningsCardEditor);
-window.customCards.push({type: 'neon-openings-card', name: 'Neon Openings Card', description: 'Portes et fenêtres : ouvertes en premier, depuis quand, synthèse portes/fenêtres'});
+customElements.define('neonart-openings-card', NeonOpeningsCard);
+customElements.define('neonart-openings-card-editor', NeonOpeningsCardEditor);
+window.customCards.push({type: 'neonart-openings-card', name: 'NeonArt Openings Card', description: 'Portes et fenêtres : ouvertes en premier, depuis quand, synthèse portes/fenêtres'});
 
 /* ---------- caméra ---------- */
 const DET = {off: 'Désactivée', low: 'Faible', normal: 'Normale', medium: 'Moyenne', high: 'Élevée'};
 class NeonCameraCard extends NeonScBase {
   static getStubConfig() { return {name: 'Caméra'}; }
-  static getConfigElement() { return document.createElement('neon-camera-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-camera-card-editor'); }
   _discover(h, c) {
     const id = c.entity; if (!id || !h.states[id]) return null;
     const E = h.entities || {}, did = E[id] && E[id].device_id, sib = did ? Object.keys(E).filter(e => E[e].device_id === did && h.states[e]) : [];
@@ -746,16 +746,16 @@ NeonCameraCardEditor.S = {schema: baseSchema({domain: 'camera'}).concat([
   {type: 'grid', name: '', schema: [{name: 'siren_entity', selector: SE2('siren')}, {name: 'ding_entity', selector: SE2('event')}]},
   {name: 'battery_entity', selector: SE2('sensor')}
 ]), labels: {entity: 'Caméra (flux)', image_entity: 'Caméra pour l’aperçu', refresh: 'Rafraîchissement', privacy_entity: 'Mode privé', motion_entity: 'Détecteur de mouvement', detection_entity: 'Sensibilité de détection', motion_switch_entity: 'Détection (interrupteur)', siren_entity: 'Sirène', ding_entity: 'Sonnette (événement)', battery_entity: 'Batterie'}, dflt: Object.assign({accent: 'cyan', refresh: 10}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neon-camera-card', NeonCameraCard);
-customElements.define('neon-camera-card-editor', NeonCameraCardEditor);
-window.customCards.push({type: 'neon-camera-card', name: 'Neon Camera Card', description: 'Caméra : aperçu rafraîchi, mode privé, détection, sirène, dernier mouvement, sonnette'});
+customElements.define('neonart-camera-card', NeonCameraCard);
+customElements.define('neonart-camera-card-editor', NeonCameraCardEditor);
+window.customCards.push({type: 'neonart-camera-card', name: 'NeonArt Camera Card', description: 'Caméra : aperçu rafraîchi, mode privé, détection, sirène, dernier mouvement, sonnette'});
 
 /* ---------- risques (incendie, CO, fuite) ---------- */
 const HZ = {smoke: ['Fumée', 'mdi:smoke', 'FUMÉE'], carbon_monoxide: ['Monoxyde de carbone', 'mdi:molecule-co', 'CO !'], heat: ['Chaleur', 'mdi:thermometer-alert', 'CHALEUR'], moisture: ['Fuite d’eau', 'mdi:water-alert', 'FUITE'], gas: ['Gaz', 'mdi:gas-cylinder', 'GAZ'], safety: ['Sécurité', 'mdi:alert', 'ALERTE'], problem: ['Problème', 'mdi:alert-circle', 'PROBLÈME']};
 const HZD = [{entity: 'binary_sensor.nest_protect_living_room_smoke_status', name: 'Fumée', sub: 'Nest Protect · salon'}, {entity: 'binary_sensor.nest_protect_living_room_co_status', name: 'Monoxyde de carbone', sub: 'Nest Protect · salon'}, {entity: 'binary_sensor.nest_protect_living_room_heat_status', name: 'Chaleur', sub: 'Nest Protect · salon', icon: 'mdi:thermometer-alert'}, {entity: 'binary_sensor.cellier_detecteur_fuite_fuite_d_eau', name: 'Fuite d’eau', sub: 'Cellier'}];
 class NeonHazardCard extends NeonScBase {
   static getStubConfig() { return {name: 'Risques'}; }
-  static getConfigElement() { return document.createElement('neon-hazard-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-hazard-card-editor'); }
   _discover(h, c) {
     const L = (c.items || HZD).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && x.entity && h.states[x.entity]); if (!L.length) return null;
     const r = cfgEnts(h, c, {battery_entity: 'sensor.nest_protect_living_room_battery_level', replace_entity: 'sensor.nest_protect_living_room_replace_by', removed_entity: 'binary_sensor.nest_protect_living_room_removed_from_base'});
@@ -784,15 +784,15 @@ NeonHazardCardEditor.S = {schema: baseSchema({domain: 'binary_sensor'}).filter(x
   {type: 'grid', name: '', schema: [{name: 'battery_entity', selector: SE2('sensor')}, {name: 'replace_entity', selector: SE2('sensor')}]},
   {name: 'removed_entity', selector: SE2('binary_sensor')}
 ]), labels: {battery_entity: 'Pile du détecteur', replace_entity: 'Date de remplacement', removed_entity: 'Retiré du support'}, dflt: Object.assign({accent: 'amber'}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neon-hazard-card', NeonHazardCard);
-customElements.define('neon-hazard-card-editor', NeonHazardCardEditor);
-window.customCards.push({type: 'neon-hazard-card', name: 'Neon Hazard Card', description: 'Risques domestiques : fumée, CO, chaleur, fuite d’eau, pile et remplacement du détecteur'});
+customElements.define('neonart-hazard-card', NeonHazardCard);
+customElements.define('neonart-hazard-card-editor', NeonHazardCardEditor);
+window.customCards.push({type: 'neonart-hazard-card', name: 'NeonArt Hazard Card', description: 'Risques domestiques : fumée, CO, chaleur, fuite d’eau, pile et remplacement du détecteur'});
 
 /* ---------- journal ---------- */
 const LOGD = ['alarm_control_panel.somfy_home_alarm_maison', 'event.porte_d_entree_ding', 'binary_sensor.porte_d_entree_motion', 'binary_sensor.bureau_motion_sensor', 'binary_sensor.chambre_parentale_motion_sensor', 'binary_sensor.myggspray_wrlss_mtn_sensor_occupation'];
 class NeonSecurityLogCard extends NeonScBase {
   static getStubConfig() { return {name: 'Journal'}; }
-  static getConfigElement() { return document.createElement('neon-security-log-card-editor'); }
+  static getConfigElement() { return document.createElement('neonart-security-log-card-editor'); }
   _discover(h, c) {
     const L = (c.entities || LOGD.concat(autoOpenings(h, c.exclude))).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && x.entity && h.states[x.entity]);
     if (!L.length) return null; const M = {}; L.forEach(x => { M[x.entity] = x; });
@@ -847,7 +847,7 @@ NeonSecurityLogCardEditor.S = {schema: baseSchema({domain: 'binary_sensor'}).fil
   {type: 'grid', name: '', schema: [{name: 'hours', selector: {number: {min: 1, max: 168, step: 1, mode: 'box', unit_of_measurement: 'h'}}}, {name: 'max', selector: {number: {min: 5, max: 100, step: 1, mode: 'box'}}}]},
   {name: 'top', selector: {number: {min: 1, max: 40, step: 1, mode: 'box'}}}
 ]), labels: {entities: 'Entités suivies (vide = alarme, sonnette, détecteurs, ouvertures)', hours: 'Période', max: 'Événements maximum', top: 'Lignes visibles carte repliée'}, dflt: Object.assign({accent: 'purple', hours: 24, max: 40, top: 8}, APP_DFLT), truedef: ['collapsible']};
-customElements.define('neon-security-log-card', NeonSecurityLogCard);
-customElements.define('neon-security-log-card-editor', NeonSecurityLogCardEditor);
-window.customCards.push({type: 'neon-security-log-card', name: 'Neon Security Log Card', description: 'Journal de sécurité : alarme, sonnette, présences et ouvertures des dernières heures'});
+customElements.define('neonart-security-log-card', NeonSecurityLogCard);
+customElements.define('neonart-security-log-card-editor', NeonSecurityLogCardEditor);
+window.customCards.push({type: 'neonart-security-log-card', name: 'NeonArt Security Log Card', description: 'Journal de sécurité : alarme, sonnette, présences et ouvertures des dernières heures'});
 })();

@@ -1,7 +1,7 @@
-/* Vérifie que dist/hestia-neon-cards.js se charge sans erreur et déclare toutes les cartes. */
+/* Vérifie que dist/neonart-cards.js se charge sans erreur et déclare toutes les cartes. */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const file = path.join(__dirname, '..', 'dist', process.argv[2] || 'hestia-neon-cards.js');
+const file = path.join(__dirname, '..', 'dist', process.argv[2] || 'neonart-cards.js');
 const defined = new Map(), errors = [];
 class El { attachShadow() { return {innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener() {}}; } addEventListener() {} dispatchEvent() {} }
 const ctx = {console: {log() {}, warn() {}, error: (...a) => errors.push(a.join(' '))}, HTMLElement: El, CustomEvent: class {}, setTimeout, clearTimeout, setInterval, clearInterval,
