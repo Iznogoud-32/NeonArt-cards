@@ -287,7 +287,7 @@ class NeonAppBase extends HTMLElement {
       this._r = r;
       if (!this._built || key !== this._dk) { this._dk = key; this._build(); this._built = true; this._objs = null; }
       if (!r) { this._empty(); return; }
-      const st = h.states || {}, objs = r.all.map(i => st[i]);
+      const st = h.states || {}, objs = this._ids(r).map(i => st[i]);
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
     } catch (err) {
@@ -299,25 +299,32 @@ class NeonAppBase extends HTMLElement {
   disconnectedCallback() { clearInterval(this._imgT); }
   getCardSize() { return 5; }
   getGridOptions() { return {columns: 12, rows: 'auto'}; }
+  _ids(r) { return r.all || []; }
+  _css() { return ''; }
+  _ckey() { return this.constructor.KEY + ':' + (this._c.name || ''); }
+  /* repli : état initial (default_state, replié si absent) puis choix mémorisé dans le navigateur */
+  _collapse(card, hero) {
+    const c = this._c, key = this._ckey(); let cl = c.default_state !== 'expanded';
+    try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
+    card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
+    hero.addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
+  }
+  _click(e) { return false; }
   _s(k) { const id = this._r && this._r.T[k]; return id ? this._hass.states[id] : undefined; }
   _f(s) { if (!s) return '—'; try { return this._hass.formatEntityState ? this._hass.formatEntityState(s) : s.state; } catch (e) { return s.state; } }
   _empty() { const m = this.shadowRoot.querySelector('[data-main]'); if (m) m.innerHTML = `<div class="empty">${esc(this.constructor.EMPTY || 'Appareil introuvable : choisis une entité dans l’éditeur.')}</div>`; }
   _build() {
     const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${FS(CSS + CSS2 + SLZB_CSS + APP_CSS)}</style><ha-card style="--acc:${col(c.accent)}">
+    R.innerHTML = `<style>${FS(this._css())}</style><ha-card style="--acc:${col(c.accent)}">
       <div class="hd${c.collapsible ? ' clk' : ''}" data-hero><div class="ib"><ha-icon icon="${esc(c.icon || this.constructor.ICON)}"></ha-icon></div>
         <div class="tx"><div class="ttl">${esc(c.name || (this._r && this._r.name) || this.constructor.TITLE)}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
       <div class="body cp">${c.product_image ? `<div class="ph${c.photo_bg === 'light' ? ' lt' : ''}" style="--ph:${Number(c.product_height) || 120}px"><img data-prod alt=""></div>` : ''}
         <div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
     if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
     const card = R.querySelector('ha-card');
-    if (c.collapsible) {
-      const key = this.constructor.KEY + ':' + (c.name || ''); let cl = c.default_state !== 'expanded';
-      try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-      card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
-      R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
-    }
+    if (c.collapsible) this._collapse(card, R.querySelector('[data-hero]'));
     if (!this._lis) this._lis = true, R.addEventListener('click', e => {
+      if (this._click(e)) return;
       const a = e.target.closest && e.target.closest('[data-a]');
       if (a) { if (!a.disabled) { const q = a.dataset.q; if (!q || confirm(q)) this._act(a.dataset.a); } return; }
       const u = e.target.closest && e.target.closest('[data-e]'); if (u) moreInfo(this, u.dataset.e);
@@ -393,6 +400,7 @@ class NeonAppEditor extends HTMLElement {
   }
 }
 const APP_DFLT = {photo_bg:'dark', product_height:120, default_state:'collapsed', show_image_collapsed:false};
+class AppBase extends NeonAppBase { _css() { return CSS + CSS2 + SLZB_CSS + APP_CSS; } }
 const POOL_CSS = `
 .gz{display:flex;flex-direction:column;gap:12px}
 .gzr{display:flex;flex-direction:column;gap:5px;cursor:pointer;padding:2px 0}
@@ -465,7 +473,7 @@ const statDaily = async (hass, id, days) => {
 };
 const ago2 = t => { const m = (Date.now() - t) / 60000; return m < 60 ? fr(m, 0) + ' min' : m < 1440 ? fr(m / 60, 0) + ' h' : fr(m / 1440, 0) + ' j'; };
 const dayFmt = t => { const d = new Date(t), td = midnight().getTime(); return t >= td ? 'aujourd’hui ' + hhmm(t) : t >= td - 864e5 ? 'hier ' + hhmm(t) : d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'}) + ' ' + hhmm(t); };
-class NeonPoolBase extends NeonAppBase {
+class NeonPoolBase extends AppBase {
   _build() {
     super._build();
     const st = this.shadowRoot.querySelector('style'); if (st) st.textContent += FS(POOL_CSS);
@@ -4961,7 +4969,7 @@ const baseSchema = (entSel, extra) => [
 ], extra || []);
 const DW_REFILL = ['fill_salt','rinse_aid_refill','auto_dose_refill'];
 const DW_MAINT = ['alarm_clean_the_filters','alarm_run_selfcleaning'];
-class NeonDishwasherCard extends NeonAppBase {
+class NeonDishwasherCard extends AppBase {
   static getStubConfig() { return {name: 'Lave-vaisselle'}; }
   static getConfigElement() { return document.createElement('neonart-dishwasher-card-editor'); }
   _discover(h, c) {
@@ -5038,7 +5046,7 @@ customElements.define('neonart-dishwasher-card-editor', NeonDishwasherCardEditor
 window.customCards = window.customCards || [];
 window.customCards.push({type: 'neonart-dishwasher-card', name: 'NeonArt Dishwasher Card', description: 'Lave-vaisselle : cycle, temps restant, alertes sel / rinçage, consommation'});
 const WM_KEYS = ['program_name','mode','temperature','start_time','end_time','remaining_time','dry_level','program_code','program_phase','mean_water_consumption','total_electricity_used','total_wash_cycle','total_water_used','estimated_weight','current_water_used','error','current_electricity_used','spin_speed','paused','status','door_status','door_lock','child_lock','remote_control','detergent_level','softener_weight','detergent_weight','remaining_rinse_iterations','steam','night_wash','energy_saving','total_programs','current_wash_cycle'];
-class NeonWasherCard extends NeonAppBase {
+class NeonWasherCard extends AppBase {
   static getStubConfig() { return {name: 'Lave-linge'}; }
   static getConfigElement() { return document.createElement('neonart-washer-card-editor'); }
   _discover(h, c) {
@@ -5205,7 +5213,7 @@ const vcStartDialog = card => {
   document.addEventListener('keydown', onKey);
   render(); document.body.appendChild(host);
 };
-class NeonVacuumCard extends NeonAppBase {
+class NeonVacuumCard extends AppBase {
   static getStubConfig() { return {name: 'Aspirateur'}; }
   static getConfigElement() { return document.createElement('neonart-vacuum-card-editor'); }
   _discover(h, c) {

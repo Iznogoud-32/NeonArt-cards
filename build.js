@@ -7,7 +7,9 @@ const SRC = path.join(__dirname, 'src');
 const ORDER = ['clock', 'room', 'switch', 'homelab', 'router', 'slzb', 'adguard', 'wifi-mesh', 'nas', 'printer', 'unavailable', 'battery', 'appliances', 'pool', 'energy', 'climate', 'security', 'home'];
 const names = fs.readdirSync(SRC).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3));
 const order = ORDER.filter(n => names.includes(n)).concat(names.filter(n => !ORDER.includes(n)).sort());
-const sources = {}; order.forEach(n => { sources[n] = fs.readFileSync(path.join(SRC, n + '.js'), 'utf8'); });
+// Ligne « /* @include core/x.js */ » : insère un fichier partagé (source unique, mise en commun ensuite par le bundler).
+const inc = s => s.replace(/^\/\* @include ([\w./-]+) \*\/$/mg, (m, f) => fs.readFileSync(path.join(SRC, f), 'utf8').replace(/\n$/, ''));
+const sources = {}; order.forEach(n => { sources[n] = inc(fs.readFileSync(path.join(SRC, n + '.js'), 'utf8')); });
 const version = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version;
 const r = bundle(acorn, walk, sources, {order, version});
 const dist = path.join(__dirname, 'dist'); fs.mkdirSync(dist, {recursive: true});
