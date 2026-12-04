@@ -305,7 +305,7 @@ class NeonWifiMeshCard extends HTMLElement {
     if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
     const card = R.querySelector('ha-card');
     if (c.collapsible) {
-      const key = 'nwm:' + (c.name || 'mesh'); let cl = c.default_state === 'collapsed';
+      const key = 'nwm:' + (c.name || 'mesh'); let cl = c.default_state !== 'expanded';
       try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
       card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
       R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
@@ -428,7 +428,7 @@ const MAIN2 = [
   {type:'grid', name:'', schema:[{name:'show_networks', selector:{boolean:{}}}, {name:'show_actions', selector:{boolean:{}}}]},
   {name:'clients_count', selector:{number:{min:0, max:20, step:1, mode:'box'}}}
 ];
-const DFLT = {show_image_collapsed:false, accent:'cyan', photo_bg:'dark', product_height:120, default_state:'expanded', clients_count:5};
+const DFLT = {show_image_collapsed:false, accent:'cyan', photo_bg:'dark', product_height:120, default_state:'collapsed', clients_count:5};
 const TRUEDEF = ['collapsible','show_decos','show_bands','show_networks','show_actions'];
 
 const EDITOR_CSS = `.hx-up{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hx-up button{cursor:pointer;border:1px solid var(--primary-color);background:transparent;color:var(--primary-color);border-radius:8px;padding:8px 12px;font:inherit}.hx-up span{font-size:12px;color:var(--secondary-text-color)}.hx-ed{display:block}.hx-ed ha-form{display:block;margin-bottom:6px}`;

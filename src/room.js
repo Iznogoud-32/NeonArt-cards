@@ -436,7 +436,7 @@ class HestiaRoomCard extends HTMLElement {
     if (c.image) loadImg(this, c.image, u => { R.querySelector('[data-bg]').style.backgroundImage = `url("${String(u).replace(/"/g, '%22')}")`; });
     const card = R.querySelector('ha-card');
     if (c.collapsible) {
-      let key = 'hrc:' + (c.name || ''), st = c.default_state === 'collapsed';
+      let key = 'hrc:' + (c.name || ''), st = c.default_state !== 'expanded';
       try { const v = localStorage.getItem(key); if (v !== null) st = v === '1'; } catch (e) {}
       card.classList.toggle('col', st);
       R.querySelector('[data-hero]').addEventListener('click', () => {
@@ -692,7 +692,7 @@ class HestiaRoomCardEditor extends HTMLElement {
     MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
     if (d.accent === undefined) d.accent = 'cyan';
     if (d.image_height === undefined) d.image_height = 150;
-    if (d.default_state === undefined) d.default_state = 'expanded';
+    if (d.default_state === undefined) d.default_state = 'collapsed';
     if (d.battery_low === undefined) d.battery_low = 20;
     d.air = {};
     Object.keys(c.air || {}).forEach(k => { const v = c.air[k]; d.air[k] = (v && typeof v === 'object') ? v.entity : v; });

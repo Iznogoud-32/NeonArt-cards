@@ -249,7 +249,7 @@ class NeonBatteryCard extends HTMLElement {
       <div class="body cp"><div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
     const card = R.querySelector('ha-card');
     if (c.collapsible) {
-      const key = 'nbat:' + (c.name || 'bat'); let cl = c.default_state === 'collapsed';
+      const key = 'nbat:' + (c.name || 'bat'); let cl = c.default_state !== 'expanded';
       try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
       card.classList.toggle('col', cl);
       R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
@@ -316,7 +316,7 @@ const MAIN = [
   {type:'grid', name:'', schema:[{name:'low_threshold', selector:{number:{min:1, max:90, step:1, mode:'box', unit_of_measurement:'%'}}}, {name:'warn_threshold', selector:{number:{min:1, max:95, step:1, mode:'box', unit_of_measurement:'%'}}}]},
   {type:'grid', name:'', schema:[{name:'collapsible', selector:{boolean:{}}}, {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])}]}
 ];
-const DFLT = {accent:'cyan', default_state:'expanded', low_threshold:30, warn_threshold:50};
+const DFLT = {accent:'cyan', default_state:'collapsed', low_threshold:30, warn_threshold:50};
 const TRUEDEF = ['collapsible'];
 
 class NeonBatteryCardEditor extends HTMLElement {

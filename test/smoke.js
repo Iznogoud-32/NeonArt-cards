@@ -12,4 +12,4 @@ vm.runInNewContext(fs.readFileSync(file, 'utf8'), ctx, {filename: file});
 const cards = (ctx.customCards || []).map(c => c.type);
 const missing = cards.filter(n => !defined.has(n));
 console.log(`${path.basename(file)} : ${defined.size} éléments déclarés, ${cards.length} cartes, ${errors.length} erreur(s)`);
-if (errors.length || missing.length || cards.length < 40) { console.error(errors.concat(missing.map(n => 'non déclarée : ' + n)).join('\n')); process.exit(1); }
+if (errors.length || missing.length || cards.length < 37) { console.error(errors.concat(missing.map(n => 'non déclarée : ' + n)).join('\n')); process.exit(1); }

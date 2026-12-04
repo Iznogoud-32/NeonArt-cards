@@ -332,7 +332,7 @@ class HestiaSwitchCard extends HTMLElement {
     if (c.product_image) loadImg(this, c.product_image, u => { R.querySelector('[data-prod]').src = u; });
     const card = R.querySelector('ha-card');
     if (c.collapsible) {
-      const key = 'hsc:' + c.prefix; let col = c.default_state === 'collapsed';
+      const key = 'hsc:' + c.prefix; let col = c.default_state !== 'expanded';
       try { const v = localStorage.getItem(key); if (v !== null) col = v === '1'; } catch (e) {}
       card.classList.toggle('col', col); card.classList.toggle('sic', !!c.show_image_collapsed);
       R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
@@ -564,7 +564,7 @@ class HestiaSwitchCardEditor extends HTMLElement {
     MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
     ['accent', 'layout', 'blink', 'rate_unit'].forEach((k, i) => { if (d[k] === undefined) d[k] = ['cyan', 'dual', 'always', 'mbit'][i]; });
     if (d.product_height === undefined) d.product_height = 140;
-    if (d.default_state === undefined) d.default_state = 'expanded';
+    if (d.default_state === undefined) d.default_state = 'collapsed';
     if (d.photo_bg === undefined) d.photo_bg = 'light';
     if (d.show_list === undefined) d.show_list = true;
     if (d.show_firmware === undefined) d.show_firmware = true;
@@ -575,7 +575,7 @@ class HestiaSwitchCardEditor extends HTMLElement {
     const c = Object.assign({}, this._config);
     MAIN_KEYS.forEach(k => {
       const x = v[k];
-      const dflt = {layout:'dual', blink:'always', rate_unit:'mbit', product_height:140, photo_bg:'light', default_state:'expanded', accent:'cyan'};
+      const dflt = {layout:'dual', blink:'always', rate_unit:'mbit', product_height:140, photo_bg:'light', default_state:'collapsed', accent:'cyan'};
       if (x === undefined || x === null || x === '' || ((k === 'swap_updown' || k === 'hide_down' || k === 'collapsible' || k === 'show_image_collapsed') && !x) || ((k === 'show_list' || k === 'show_firmware') && x) || (k in dflt && x === dflt[k])) delete c[k]; else c[k] = x;
     });
     const lab = {}; Object.keys(v.labels || {}).forEach(k => { if (String(v.labels[k] || '').trim()) lab[k] = String(v.labels[k]).trim(); });

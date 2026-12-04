@@ -328,7 +328,7 @@ class HestiaRouterCard extends HTMLElement {
     if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
     const card = R.querySelector('ha-card');
     if (c.collapsible) {
-      const key = 'hrc:' + (c.name || 'router'); let cl = c.default_state === 'collapsed';
+      const key = 'hrc:' + (c.name || 'router'); let cl = c.default_state !== 'expanded';
       try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
       card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
       R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
@@ -489,7 +489,7 @@ const MAIN2 = [
     {name:'rx_entity', selector:{entity:{domain:'sensor'}}}, {name:'tx_entity', selector:{entity:{domain:'sensor'}}},
     {name:'reboot_entity', selector:{entity:{domain:'button'}}}, {name:'wifi_entity', selector:{entity:{domain:'switch'}}}]}
 ];
-const DFLT = {show_image_collapsed:false, accent:'cyan', photo_bg:'light', product_height:140, default_state:'expanded', rate_unit:'mbit'};
+const DFLT = {show_image_collapsed:false, accent:'cyan', photo_bg:'light', product_height:140, default_state:'collapsed', rate_unit:'mbit'};
 const TRUEDEF = ['collapsible','show_lan','show_temps','show_fans','show_disks','confirm_actions'];
 
 const EDITOR_CSS = `.hx-up{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hx-up button{cursor:pointer;border:1px solid var(--primary-color);background:transparent;color:var(--primary-color);border-radius:8px;padding:8px 12px;font:inherit}.hx-up span{font-size:12px;color:var(--secondary-text-color)}.hx-ed{display:block}.hx-ed ha-form{display:block;margin-bottom:6px}`;

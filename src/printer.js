@@ -361,7 +361,7 @@ class NeonPrinterCard extends HTMLElement {
     if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
     const card = R.querySelector('ha-card');
     if (c.collapsible) {
-      const key = 'npr:' + (c.name || 'printer'); let cl = c.default_state === 'collapsed';
+      const key = 'npr:' + (c.name || 'printer'); let cl = c.default_state !== 'expanded';
       try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
       card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
       R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
@@ -447,7 +447,7 @@ const MAIN2 = [
   {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])},
   {name:'low_threshold', selector:{number:{min:1, max:50, step:1, mode:'box', unit_of_measurement:'%'}}}
 ];
-const DFLT = {show_image_collapsed:false, accent:'cyan', photo_bg:'dark', product_height:120, default_state:'expanded', low_threshold:15};
+const DFLT = {show_image_collapsed:false, accent:'cyan', photo_bg:'dark', product_height:120, default_state:'collapsed', low_threshold:15};
 const TRUEDEF = ['collapsible'];
 
 class NeonPrinterCardEditor extends HTMLElement {

@@ -153,7 +153,7 @@ class NeonUnavailableCard extends HTMLElement {
       <div class="body cp"><div data-main style="display:flex;flex-direction:column;gap:10px"></div></div></ha-card>`;
     const card = R.querySelector('ha-card');
     if (c.collapsible) {
-      const key = 'nuna:' + (c.name || 'una'); let cl = c.default_state === 'collapsed';
+      const key = 'nuna:' + (c.name || 'una'); let cl = c.default_state !== 'expanded';
       try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
       card.classList.toggle('col', cl);
       R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
@@ -204,7 +204,7 @@ const MAIN = [
   {name:'include_diagnostic', selector:{boolean:{}}},
   {type:'grid', name:'', schema:[{name:'collapsible', selector:{boolean:{}}}, {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])}]}
 ];
-const DFLT = {accent:'magenta', default_state:'expanded'};
+const DFLT = {accent:'magenta', default_state:'collapsed'};
 const TRUEDEF = ['collapsible','include_diagnostic'];
 
 class NeonUnavailableCardEditor extends HTMLElement {

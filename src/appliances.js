@@ -196,7 +196,7 @@ class NeonAppBase extends HTMLElement {
     if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
     const card = R.querySelector('ha-card');
     if (c.collapsible) {
-      const key = this.constructor.KEY + ':' + (c.name || ''); let cl = c.default_state === 'collapsed';
+      const key = this.constructor.KEY + ':' + (c.name || ''); let cl = c.default_state !== 'expanded';
       try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
       card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
       R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
@@ -290,7 +290,7 @@ class NeonAppEditor extends HTMLElement {
     this.appendChild(root);
   }
 }
-const APP_DFLT = {photo_bg:'dark', product_height:120, default_state:'expanded', show_image_collapsed:false};
+const APP_DFLT = {photo_bg:'dark', product_height:120, default_state:'collapsed', show_image_collapsed:false};
 /* lave-vaisselle ConnectLife (Gorenje / Hisense / ASKO) */
 const DW_REFILL = ['fill_salt','rinse_aid_refill','auto_dose_refill'];
 const DW_MAINT = ['alarm_clean_the_filters','alarm_run_selfcleaning'];

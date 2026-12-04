@@ -25,7 +25,7 @@ Chaque carte a un éditeur visuel en français, une palette néon commune (cyan,
 | Entretien | `neonart-dishwasher-card` · `neonart-washer-card` · `neonart-vacuum-card` | [lave-vaisselle](docs/dishwasher-card.md) · [lave-linge](docs/washer-card.md) · [aspirateur](docs/vacuum-card.md) |
 | Infrastructure | `neonart-router-card` · `neonart-switch-card` · `neonart-wifi-mesh-card` · `neonart-homelab-card` · `neonart-nas-card` · `neonart-adguard-card` · `neonart-printer-card` | [routeur](docs/router-card.md) · [switch](docs/switch-card.md) · [mesh](docs/wifi-mesh-card.md) · [Proxmox](docs/homelab-card.md) · [NAS](docs/nas-card.md) · [AdGuard](docs/adguard-card.md) · [imprimante](docs/printer-card.md) |
 | Domotique | `neonart-slzb-card` (passerelle SMLIGHT) · `neonart-battery-card` (piles) · `neonart-unavailable-card` (appareils indisponibles) | [SLZB](docs/slzb-card.md) · [piles](docs/battery-card.md) · [indisponibles](docs/unavailable-card.md) |
-| Éléments | `neonart-clock` (bandeau titre + horloge) et éléments simples : `neonart-header`, `neonart-tile`, `neonart-gauge`, `neonart-graph`, `neonart-bar`, `neonart-row`, `neonart-service`, `neonart-stat`, `neonart-stat-chart`, `neonart-split` | — |
+| Éléments | `neonart-clock` (bandeau titre + horloge) | — |
 
 Des exemples de configuration sont dans [`examples/`](examples/).
 

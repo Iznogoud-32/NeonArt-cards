@@ -327,7 +327,7 @@ class NeonNasCard extends HTMLElement {
     if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
     const card = R.querySelector('ha-card');
     if (c.collapsible) {
-      const key = 'nnas:' + (c.name || 'nas'); let cl = c.default_state === 'collapsed';
+      const key = 'nnas:' + (c.name || 'nas'); let cl = c.default_state !== 'expanded';
       try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
       card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
       R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
@@ -526,7 +526,7 @@ const MAIN2 = [
   {type:'grid', name:'', schema:[{name:'show_disks', selector:{boolean:{}}}, {name:'show_system', selector:{boolean:{}}}]},
   {type:'grid', name:'', schema:[{name:'show_actions', selector:{boolean:{}}}, {name:'show_shutdown', selector:{boolean:{}}}]}
 ];
-const DFLT = {show_image_collapsed:false, accent:'cyan', photo_bg:'dark', product_height:120, default_state:'expanded'};
+const DFLT = {show_image_collapsed:false, accent:'cyan', photo_bg:'dark', product_height:120, default_state:'collapsed'};
 const TRUEDEF = ['collapsible','show_disks','show_system','show_actions','show_shutdown'];
 
 const EDITOR_CSS = `.hx-up{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hx-up button{cursor:pointer;border:1px solid var(--primary-color);background:transparent;color:var(--primary-color);border-radius:8px;padding:8px 12px;font:inherit}.hx-up span{font-size:12px;color:var(--secondary-text-color)}.hx-ed{display:block}.hx-ed ha-form{display:block;margin-bottom:6px}`;
