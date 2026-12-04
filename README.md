@@ -1,6 +1,6 @@
 # NeonArt Cards
 
-Cartes Lovelace au style néon pour Home Assistant, conçues pour le tableau de bord **Hestia**. 47 cartes, un seul fichier : `neonart-cards.js`.
+Cartes Lovelace au style néon pour Home Assistant, conçues pour le tableau de bord **Hestia**. 36 cartes et un bandeau horloge, un seul fichier : `neonart-cards.js`.
 
 Toutes les cartes sont préfixées `neonart-` (par exemple `type: custom:neonart-room-card`).
 
