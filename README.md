@@ -31,7 +31,7 @@ Des exemples de configuration sont dans [`examples/`](examples/).
 
 ## Développement
 
-Les sources sont dans `src/` : un fichier par groupe de cartes, chacun écrit comme un module autonome `(() => { … })();`.
+Les sources sont dans `src/` : un fichier par groupe de cartes, chacun écrit comme un module autonome `(() => { … })();`. La base des cartes et de leurs éditeurs est dans `src/core/app-base.js`, insérée dans chaque module par la ligne `/* @include core/app-base.js */`.
 
 ```sh
 npm install
