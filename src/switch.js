@@ -538,6 +538,8 @@ const uploadRow = (ed, label, onDone) => {
   });
   w.append(b, i, s); return w;
 };
+Object.assign(HestiaSwitchCard, {DEF: {accent: 'cyan', image_height: 150, layout: 'dual', blink: 'always', rate_unit: 'mbit', show_list: true}, KEY: 'hsc', ICON: 'mdi:switch', TITLE: 'Switch'});
+
 class HestiaSwitchCardEditor extends NeonAppEditor {
   _count() {
     const c = this._config, p = c.prefix || prefixOf(c.entity);

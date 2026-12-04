@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 — 2026-12-04
+- Switch : les LED des ports clignotent de nouveau (valeurs par défaut perdues lors du passage à la base commune : clignotement, disposition sur deux rangées, unité des débits, hauteur de l’image).
+- Homelab : valeurs par défaut rétablies (liste des machines, boutons de l’hôte, confirmation avant action) et mémorisation du repli corrigée.
+- Test : chaque carte doit déclarer ses valeurs par défaut.
+
 ## 1.0.0 — 2026-12-04
 - Regroupement des 22 dépôts `neon-*-card` sous le nom **NeonArt** en un seul dépôt et un seul fichier `neonart-cards.js` (36 cartes et `neonart-clock`).
 - Base commune : toutes les cartes héritent de `NeonAppBase` et tous les éditeurs de `NeonAppEditor` (`src/core/app-base.js`) : en-tête, image, repli, gestion des erreurs, formulaire et envoi d’image identiques partout.

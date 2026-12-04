@@ -624,6 +624,8 @@ const uploadRow = (ed, label, onDone) => {
   });
   w.append(b, i, s); return w;
 };
+Object.assign(HestiaHomelabCard, {DEF: {accent: 'cyan', show_guests: true, show_node_actions: true, confirm_actions: true}, KEY: 'hhc', KEYN: 'homelab', ICON: 'mdi:server', TITLE: 'Homelab'});
+
 class HestiaHomelabCardEditor extends NeonAppEditor {
   /* machines : masquage (liste) et renommage (section repliable « guests », clés g<vmid>) */
   _data() {

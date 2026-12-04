@@ -1,4 +1,4 @@
-/* NeonArt Cards 1.0.0 — cartes Lovelace néon pour Home Assistant — MIT
+/* NeonArt Cards 1.0.1 — cartes Lovelace néon pour Home Assistant — MIT
  * Fichier généré par build.js à partir de src/ : ne pas modifier directement. */
 (() => {
 /* ===== socle commun ===== */
@@ -1692,6 +1692,7 @@ const MAIN = [
   {name:'firmware_entity', selector:{entity:{domain:'sensor'}}},
   {name:'uptime_entity', selector:{entity:{domain:'sensor'}}}
 ];
+Object.assign(HestiaSwitchCard, {DEF: {accent: 'cyan', image_height: 150, layout: 'dual', blink: 'always', rate_unit: 'mbit', show_list: true}, KEY: 'hsc', ICON: 'mdi:switch', TITLE: 'Switch'});
 class HestiaSwitchCardEditor extends NeonAppEditor {
   _count() {
     const c = this._config, p = c.prefix || prefixOf(c.entity);
@@ -2201,6 +2202,7 @@ const MAIN2 = [
 ];
 const DFLT = {show_image_collapsed:false, accent:'cyan', photo_bg:'light', product_height:140, default_state:'collapsed', sort:'vmid', stop_mode:'shutdown'};
 const TRUEDEF = ['collapsible','show_node_actions','show_backup','show_storages','show_guests','confirm_actions'];
+Object.assign(HestiaHomelabCard, {DEF: {accent: 'cyan', show_guests: true, show_node_actions: true, confirm_actions: true}, KEY: 'hhc', KEYN: 'homelab', ICON: 'mdi:server', TITLE: 'Homelab'});
 class HestiaHomelabCardEditor extends NeonAppEditor {
   /* machines : masquage (liste) et renommage (section repliable « guests », clés g<vmid>) */
   _data() {

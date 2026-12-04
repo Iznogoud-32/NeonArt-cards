@@ -11,5 +11,8 @@ ctx.window = ctx; ctx.globalThis = ctx;
 vm.runInNewContext(fs.readFileSync(file, 'utf8'), ctx, {filename: file});
 const cards = (ctx.customCards || []).map(c => c.type);
 const missing = cards.filter(n => !defined.has(n));
+/* chaque carte sur la base commune doit déclarer ses valeurs par défaut (DEF), sinon setConfig les perd */
+const noDef = cards.filter(n => n !== 'neonart-clock' && defined.has(n) && !defined.get(n).DEF);
+missing.push(...noDef.map(n => n + ' (DEF manquant)'));
 console.log(`${path.basename(file)} : ${defined.size} éléments déclarés, ${cards.length} cartes, ${errors.length} erreur(s)`);
 if (errors.length || missing.length || cards.length < 37) { console.error(errors.concat(missing.map(n => 'non déclarée : ' + n)).join('\n')); process.exit(1); }
