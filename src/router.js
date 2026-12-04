@@ -279,63 +279,39 @@ const ACT = {
   wifi:   {icon:'mdi:wifi',     c:P.cyan,  label:'Wi-Fi'}
 };
 
-class HestiaRouterCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode: 'open'}); this._pk = {}; }
+/* @include core/app-base.js */
+
+class HestiaRouterCard extends NeonAppBase {
   static getStubConfig(hass) { const r = hass && discoverRouter(hass, {}); return {name: 'Routeur', entity: r ? r.tracker : ''}; }
   static getConfigElement() { return document.createElement('neonart-router-card-editor'); }
-
-  setConfig(config) {
-    if (!config) throw new Error('Configuration manquante');
-    this._c = Object.assign({accent: 'cyan', collapsible: true, rate_unit: 'mbit', show_lan: true, show_temps: true, show_fans: true, show_disks: true, confirm_actions: true}, config);
-    this._built = false; this._objs = null; this._dk = ''; this.shadowRoot.innerHTML = '';
-  }
-  set hass(h) {
-    this._hass = h;
-    if (!this._c) return;
-    try {
-      const r = discoverRouter(h, this._c), key = JSON.stringify(r);
-      this._r = r;
-      if (!this._built || key !== this._dk) { this._dk = key; this._build(); this._built = true; this._objs = null; }
-      if (!this._upT) this._upT = setInterval(() => { try { if (this._built) this._update(); } catch (e) {} }, 60000);
-      if (!r) return;
-      const st = h.states || {}, objs = this._ids().map(i => st[i]);
-      if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
-      this._objs = objs; this._update();
-    } catch (err) {
-      console.error('neonart-router-card:', err);
-      this.shadowRoot.innerHTML = '<ha-card style="padding:16px;color:#ff5a6a">neonart-router-card : ' + esc(err && err.message || err) + '</ha-card>';
-      this._built = false;
-    }
-  }
-  disconnectedCallback() { clearInterval(this._imgT); clearInterval(this._upT); this._upT = null; }
   getCardSize() { return 8; }
-  getGridOptions() { return {columns: 12, rows: 'auto'}; }
-
+  _discover(h, c) { return discoverRouter(h, c); }
   _ids() {
     const r = this._r; if (!r) return [];
     return [r.rate_down, r.rate_up, r.wan, r.ip, r.reboot, r.wifi, r.raid, r.tracker].concat(r.temps, r.fans, r.disks, r.clients).filter(Boolean);
   }
-
+  _css() { return CSS + CSS2 + ROUTER_CSS; }
+  constructor() { super(); this._pk = {}; }
+  /* rafraîchit l’affichage (durées) chaque minute */
+  set hass(h) {
+    super.hass = h;
+    if (this._c && !this._upT) this._upT = setInterval(() => { try { if (this._built && this._r) this._update(); } catch (e) {} }, 60000);
+  }
+  disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._upT); this._upT = null; }
   _build() {
     const c = this._c, R = this.shadowRoot;
-    R.innerHTML = `<style>${FS(CSS + CSS2 + ROUTER_CSS)}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.hero_height) || 130}px">
+    R.innerHTML = `<style>${FS(this._css())}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.hero_height) || 130}px">
       <div class="hero${c.collapsible ? ' clk' : ''}" data-hero><div class="bg np"></div><div class="shade"></div>
         <div class="top"><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:router-wireless')}"></ha-icon></div>
-          <div class="tx"><div class="ttl">${esc(c.name || (this._r && this._r.name) || 'Routeur')}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
+          <div class="tx"><div class="ttl">${esc(this._title())}</div><div class="sub">${esc(c.subtitle || '')}</div></div><span data-st></span>${c.collapsible ? '<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>' : ''}</div>
       </div>
       <div class="body">${c.product_image ? `<div class="prod${c.photo_bg === 'dark' ? ' dk' : ''}" style="--ph:${Number(c.product_height) || 140}px"><img data-prod alt=""></div>` : ''}
         <div class="env" data-env></div><div data-main></div></div></ha-card>`;
     if (c.product_image) loadImg(this, c.product_image, u => { const i = R.querySelector('[data-prod]'); if (i) i.src = u; });
-    const card = R.querySelector('ha-card');
-    if (c.collapsible) {
-      const key = 'hrc:' + (c.name || 'router'); let cl = c.default_state !== 'expanded';
-      try { const v = localStorage.getItem(key); if (v !== null) cl = v === '1'; } catch (e) {}
-      card.classList.toggle('col', cl); card.classList.toggle('sic', !!c.show_image_collapsed);
-      R.querySelector('[data-hero]').addEventListener('click', () => { const x = card.classList.toggle('col'); try { localStorage.setItem(key, x ? '1' : '0'); } catch (e) {} });
-    }
+    if (c.collapsible) this._collapse(R.querySelector('ha-card'), R.querySelector('[data-hero]'));
     R.querySelector('[data-env]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._pill(p.dataset.k); } });
     R.querySelector('[data-st]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._pill(p.dataset.k); } });
-    R.addEventListener('click', e => {
+    if (!this._lis) this._lis = true, R.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('[data-act]');
       if (b) { if (!b.disabled) { e.stopPropagation(); this._act(b.dataset.act); } return; }
       const m = e.target.closest && e.target.closest('[data-h]'); if (m) { const [g, i] = m.dataset.h.split('|'); this._hist(g, +i); return; }
@@ -456,10 +432,8 @@ class HestiaRouterCard extends HTMLElement {
     document.body.appendChild(host);
   }
 }
+Object.assign(HestiaRouterCard, {DEF: {accent: 'cyan', rate_unit: 'mbit', show_lan: true, show_temps: true, show_fans: true, show_disks: true, confirm_actions: true}, KEY: 'hrc', KEYN: 'router', ICON: 'mdi:router-wireless', TITLE: 'Routeur'});
 
-const TXT = {text:{}};
-const SEL = arr => ({select:{mode:'dropdown', options:arr.map(a => ({value:a[0], label:a[1]}))}});
-const MAIN_KEYS = ['name','icon','subtitle','accent','entity','product_image','product_height','photo_bg','show_image_collapsed','collapsible','default_state','rate_unit','max_down','max_up','show_lan','show_temps','show_fans','show_disks','confirm_actions'];
 const ADV_KEYS = ['wan_entity','ip_entity','rx_entity','tx_entity','reboot_entity','wifi_entity'];
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité du routeur (auto si vide)', product_image:'Photo du routeur (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo', show_image_collapsed:'Image visible quand la carte est repliée',
@@ -510,45 +484,11 @@ const uploadRow = (ed, label, onDone) => {
   });
   w.append(b, i, s); return w;
 };
-class HestiaRouterCardEditor extends HTMLElement {
-  setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
-  set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
-  _fire(c) { this._config = c; this._last = JSON.stringify(c); this.dispatchEvent(new CustomEvent('config-changed', {detail:{config:c}, bubbles:true, composed:true})); }
-  _data() {
-    const c = this._config, d = {};
-    MAIN_KEYS.forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
-    Object.keys(DFLT).forEach(k => { if (d[k] === undefined) d[k] = DFLT[k]; });
-    TRUEDEF.forEach(k => { if (d[k] === undefined) d[k] = true; });
-    d.adv = {}; ADV_KEYS.forEach(k => { if (c[k]) d.adv[k] = c[k]; });
-    return d;
-  }
-  _changed(v) {
-    const c = Object.assign({}, this._config);
-    MAIN_KEYS.forEach(k => {
-      const x = v[k];
-      if (x === undefined || x === null || x === '' || (TRUEDEF.indexOf(k) >= 0 && x) || (k in DFLT && x === DFLT[k])) delete c[k]; else c[k] = x;
-    });
-    ADV_KEYS.forEach(k => { const x = (v.adv || {})[k]; if (x) c[k] = x; else delete c[k]; });
-    this._fire(c);
-  }
-  _render() {
-    if (!this._config) return;
-    this._rendered = true; this.innerHTML = '';
-    const root = document.createElement('div'); root.className = 'hx-ed';
-    const st = document.createElement('style'); st.textContent = EDITOR_CSS; root.appendChild(st);
-    const mk = schema => {
-      const f = document.createElement('ha-form');
-      f.hass = this._hass; f.data = this._data(); f.schema = schema;
-      f.computeLabel = s => LABELS[s.name] || s.name;
-      f.addEventListener('value-changed', e => { e.stopPropagation(); this._changed(Object.assign(this._data(), e.detail.value)); });
-      return f;
-    };
-    root.appendChild(mk(MAIN));
-    root.appendChild(uploadRow(this, 'Envoyer la photo du routeur…', id => { this._changed(Object.assign(this._data(), {product_image: id})); this._render(); }));
-    root.appendChild(mk(MAIN2));
-    this.appendChild(root);
-  }
+class HestiaRouterCardEditor extends NeonAppEditor {
+  _data() { const d = super._data(), c = this._config; d.adv = {}; ADV_KEYS.forEach(k => { if (c[k]) d.adv[k] = c[k]; }); return d; }
+  _post(v, c) { ADV_KEYS.forEach(k => { const x = (v.adv || {})[k]; if (x) c[k] = x; else delete c[k]; }); }
 }
+HestiaRouterCardEditor.S = {schema: MAIN.concat(MAIN2), labels: LABELS, dflt: DFLT, truedef: TRUEDEF, upload: 'Envoyer la photo du routeur…'};
 customElements.define('neonart-router-card', HestiaRouterCard);
 customElements.define('neonart-router-card-editor', HestiaRouterCardEditor);
 window.customCards = window.customCards || [];
