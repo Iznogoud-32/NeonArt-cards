@@ -8,6 +8,7 @@ Cartes génériques : plus aucune entité propre à une installation dans le cod
 - Switch : ports trouvés sur l’appareil choisi (port N, eth N, lan N…), en plus du préfixe Netgear Plus.
 - Wi-Fi maillé : bornes au choix (`nodes`) en plus des TP-Link Deco.
 - Lave-vaisselle et lave-linge : appareil au choix, rôles génériques (état, temps restant, programme, phase, porte…).
+- SLZB : les puces sont numérotées 1, 2… dans l’ordre, même quand Home Assistant suffixe les identifiants (deuxième passerelle, modèle à une seule puce).
 - Éditeurs : choix d’un appareil (`device`) ; sections repliables sans nom prises en charge.
 
 ## 1.0.3 — 2026-12-09
