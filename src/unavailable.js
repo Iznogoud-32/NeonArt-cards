@@ -90,8 +90,8 @@ const UNA_CSS = `
 .ur .en:hover{background:color-mix(in srgb,var(--c) 16%,transparent);color:#fff}
 .col .ul,.col .ulh{display:none}
 `;
-const DEF_PLAT = ['matter','mqtt','sonoff','shelly','meross_lan','tuya_local','nest_protect','smlight'];
-const PLAT_NAMES = {matter:'Matter', mqtt:'MQTT', zha:'ZHA', sonoff:'Sonoff', shelly:'Shelly', meross_lan:'Meross', tuya_local:'Tuya', nest_protect:'Nest', smlight:'SMLIGHT', tapo_control:'Tapo', ring:'Ring', aarlo:'Arlo', hue:'Hue', esphome:'ESPHome', tplink:'TP-Link', switchbot:'SwitchBot'};
+const DEF_PLAT = ['matter','mqtt','sonoff','shelly','meross_lan','tuya_local','nest_protect','nest_legacy','smlight'];
+const PLAT_NAMES = {matter:'Matter', mqtt:'MQTT', zha:'ZHA', sonoff:'Sonoff', shelly:'Shelly', meross_lan:'Meross', tuya_local:'Tuya', nest_protect:'Nest', nest_legacy:'Nest', smlight:'SMLIGHT', tapo_control:'Tapo', ring:'Ring', aarlo:'Arlo', hue:'Hue', esphome:'ESPHome', tplink:'TP-Link', switchbot:'SwitchBot'};
 const arr = v => v == null || v === '' ? [] : (Array.isArray(v) ? v : String(v).split(',').map(x => x.trim()).filter(Boolean));
 const reOf = v => { if (!v) return null; try { return new RegExp(v, 'i'); } catch (e) { return null; } };
 const ago = t => {

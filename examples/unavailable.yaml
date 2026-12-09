@@ -1,5 +1,5 @@
 type: custom:neonart-unavailable-card
 name: Capteurs indisponibles
-# platforms: [matter, mqtt, zha, shelly]   # défaut : matter, mqtt, sonoff, shelly, meross_lan, tuya_local, nest_protect, smlight
+# platforms: [matter, mqtt, zha, shelly]   # défaut : matter, mqtt, sonoff, shelly, meross_lan, tuya_local, nest_protect, nest_legacy, smlight
 # exclude: ['^sensor\.robinet', 'Poêle']
 # include_diagnostic: false

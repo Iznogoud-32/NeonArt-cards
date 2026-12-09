@@ -21,7 +21,7 @@ Voir [`examples/unavailable.yaml`](../examples/unavailable.yaml).
 | Option | Défaut | Rôle |
 |---|---|---|
 | `name`, `icon`, `subtitle`, `accent` | — | Apparence |
-| `platforms` | matter, mqtt, sonoff, shelly, meross_lan, tuya_local, nest_protect, smlight | Intégrations surveillées |
+| `platforms` | matter, mqtt, sonoff, shelly, meross_lan, tuya_local, nest_protect, nest_legacy, smlight | Intégrations surveillées |
 | `exclude` | — | Expressions régulières (entité ou appareil) à ignorer |
 | `include_diagnostic` | true | Compter les entités de diagnostic / configuration |
 | `collapsible`, `default_state` | true / expanded | Repli |

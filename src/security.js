@@ -619,13 +619,16 @@ window.customCards.push({type: 'neonart-camera-card', name: 'NeonArt Camera Card
 
 /* ---------- risques (incendie, CO, fuite) ---------- */
 const HZ = {smoke: ['Fumée', 'mdi:smoke', 'FUMÉE'], carbon_monoxide: ['Monoxyde de carbone', 'mdi:molecule-co', 'CO !'], heat: ['Chaleur', 'mdi:thermometer-alert', 'CHALEUR'], moisture: ['Fuite d’eau', 'mdi:water-alert', 'FUITE'], gas: ['Gaz', 'mdi:gas-cylinder', 'GAZ'], safety: ['Sécurité', 'mdi:alert', 'ALERTE'], problem: ['Problème', 'mdi:alert-circle', 'PROBLÈME']};
-const HZD = [{entity: 'binary_sensor.nest_protect_living_room_smoke_status', name: 'Fumée', sub: 'Nest Protect · salon'}, {entity: 'binary_sensor.nest_protect_living_room_co_status', name: 'Monoxyde de carbone', sub: 'Nest Protect · salon'}, {entity: 'binary_sensor.nest_protect_living_room_heat_status', name: 'Chaleur', sub: 'Nest Protect · salon', icon: 'mdi:thermometer-alert'}, {entity: 'binary_sensor.cellier_detecteur_fuite_fuite_d_eau', name: 'Fuite d’eau', sub: 'Cellier'}];
+/* sans « items » : tous les capteurs de risque (fumée, CO, chaleur, fuite, gaz), trouvés par leur classe */
+const HZ_ORDER = ['smoke', 'carbon_monoxide', 'heat', 'gas', 'moisture'];
+const hzAuto = h => Object.keys(h.states).filter(id => id.indexOf('binary_sensor.') === 0 && HZ_ORDER.indexOf(h.states[id].attributes.device_class) >= 0 && !((h.entities || {})[id] || {}).hidden)
+  .sort((x, y) => HZ_ORDER.indexOf(h.states[x].attributes.device_class) - HZ_ORDER.indexOf(h.states[y].attributes.device_class) || x.localeCompare(y)).map(id => ({entity: id}));
 class NeonHazardCard extends NeonScBase {
   static getStubConfig() { return {name: 'Risques'}; }
   static getConfigElement() { return document.createElement('neonart-hazard-card-editor'); }
   _discover(h, c) {
-    const L = (c.items || HZD).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && x.entity && h.states[x.entity]); if (!L.length) return null;
-    const r = cfgEnts(h, c, {battery_entity: 'sensor.nest_protect_living_room_battery_level', replace_entity: 'sensor.nest_protect_living_room_replace_by', removed_entity: 'binary_sensor.nest_protect_living_room_removed_from_base'});
+    const L = (c.items || hzAuto(h)).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && x.entity && h.states[x.entity]); if (!L.length) return null;
+    const r = cfgEnts(h, c, {battery_entity: '', replace_entity: '', removed_entity: ''});
     Object.keys(r.T).forEach(k => { if (!h.states[r.T[k]]) delete r.T[k]; });
     r.L = L; r.all = Object.values(r.T).concat(L.map(x => x.entity)); r.name = 'Risques'; return r;
   }

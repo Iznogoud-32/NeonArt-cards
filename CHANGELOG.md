@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 — 2026-12-09
+- Risques : plus d’entités Nest Protect écrites en dur. Sans `items`, la carte reprend tous les capteurs de fumée, CO, chaleur, gaz et fuite d’eau ; pile et date de remplacement se choisissent dans l’éditeur.
+- Indisponibles : l’intégration Nest Legacy (`nest_legacy`) est surveillée par défaut.
+
 ## 1.0.2 — 2026-12-04
 - Consommateurs : carte repliée compacte (une ligne par appareil, sans barre ni kWh du jour), limitée aux `top` premiers.
 - Indisponibles : la liste dépliée détaille, sous chaque appareil, les entités indisponibles (clic = fiche de l’entité ; clic sur l’appareil = page de l’appareil). Pastilles renommées « Appareils suivis » et « Entités en panne ».

@@ -1,6 +1,6 @@
 {
   "name": "neonart-cards",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "NeonArt Cards : cartes Lovelace néon pour Home Assistant",
   "main": "dist/neonart-cards.js",
   "scripts": {
