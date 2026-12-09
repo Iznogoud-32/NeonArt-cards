@@ -398,9 +398,9 @@ const WXH = {'clear-night': ['Nuit claire', 'mdi:weather-night', P.purple], clou
 
 /* ---------- accueil : en-tête ---------- */
 class NeonHomeHeroCard extends NeonHmBase {
-  static getStubConfig() { return {family: 'famille Arteta'}; }
+  static getStubConfig() { return {family: ''}; }
   static getConfigElement() { return document.createElement('neonart-home-hero-card-editor'); }
-  _discover(h, c) { const r = cfgEnts(h, c, {weather_entity: 'weather.meteo_france_prevision_isle_jourdain_l_isle_jourdain', temperature_entity: 'sensor.ilisle54_temperature'}); r.all = r.all.filter(id => h.states[id]); r.name = ''; return r; }
+  _discover(h, c) { const r = cfgEnts(h, c, {weather_entity: firstEnt(h, 'weather'), temperature_entity: ''}); r.all = r.all.filter(id => h.states[id]); r.name = ''; return r; }
   _build() {
     super._build();
     const hd = this.shadowRoot.querySelector('[data-hero]'); if (hd && !this._c.name) hd.style.display = 'none';
@@ -414,9 +414,9 @@ class NeonHomeHeroCard extends NeonHmBase {
     const gr = hr < 6 ? 'Bonne nuit' : hr < 12 ? 'Bonjour' : hr < 14 ? 'Bon appétit' : hr < 18 ? 'Bon après-midi' : hr < 21 ? 'Bonsoir' : 'Bonne soirée';
     const w = this._s('weather_entity'), k = w ? (WXH[w.state] || [this._f(w), 'mdi:weather-cloudy', P.grey]) : null;
     let t = num(this._s('temperature_entity')); if (isNaN(t) && w) t = parseFloat(w.attributes.temperature);
-    const html = `<div class="hero"><span class="gr">${esc(gr)},</span><span class="fm">${esc(c.family || 'famille Arteta')}</span>
+    const html = `<div class="hero"><span class="gr">${esc(gr)}${c.family ? ',' : ''}</span>${c.family ? `<span class="fm">${esc(c.family)}</span>` : ''}
       <div class="row"><div><div class="tm">${d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}</div><div class="dt">${esc(d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}))}</div></div>
-      ${k ? `<div class="wx" style="--c:${k[2]}" data-nav="${esc(c.weather_path || 'climat')}"><ha-icon icon="${k[1]}"></ha-icon><div><b>${fr(t, 1)}°</b><small>${esc(k[0])}</small></div></div>` : ''}</div>
+      ${k ? `<div class="wx" style="--c:${k[2]}" ${c.weather_path ? `data-nav="${esc(c.weather_path)}"` : `data-e="${esc(this._r.T.weather_entity || '')}"`}><ha-icon icon="${k[1]}"></ha-icon><div><b>${fr(t, 1)}°</b><small>${esc(k[0])}</small></div></div>` : ''}</div>
       <span class="wk">SEMAINE ${isoWeek(d)}</span></div>`;
     this._main(html);
   }
@@ -424,7 +424,7 @@ class NeonHomeHeroCard extends NeonHmBase {
 NeonHomeHeroCard.DEF = {accent: 'cyan', default_state: 'expanded'};
 NeonHomeHeroCard.ICON = 'mdi:home'; NeonHomeHeroCard.TITLE = ''; NeonHomeHeroCard.KEY = 'nhh';
 class NeonHomeHeroCardEditor extends NeonAppEditor {}
-NeonHomeHeroCardEditor.S = {schema: [{name: 'family', selector: {text: {}}}, {name: 'accent', selector: ACCENTS}, {type: 'grid', name: '', schema: [{name: 'weather_entity', selector: {entity: {domain: 'weather'}}}, {name: 'temperature_entity', selector: {entity: {domain: 'sensor'}}}]}, {name: 'weather_path', selector: {text: {}}}], labels: {family: 'Nom de la famille', weather_entity: 'Météo', temperature_entity: 'Température extérieure', weather_path: 'Page ouverte au clic sur la météo'}, dflt: {accent: 'cyan', family: 'famille Arteta', weather_entity: 'weather.meteo_france_prevision_isle_jourdain_l_isle_jourdain', temperature_entity: 'sensor.ilisle54_temperature', weather_path: 'climat'}, truedef: []};
+NeonHomeHeroCardEditor.S = {schema: [{name: 'family', selector: {text: {}}}, {name: 'accent', selector: ACCENTS}, {type: 'grid', name: '', schema: [{name: 'weather_entity', selector: {entity: {domain: 'weather'}}}, {name: 'temperature_entity', selector: {entity: {domain: 'sensor'}}}]}, {name: 'weather_path', selector: {text: {}}}], labels: {family: 'Nom de la famille', weather_entity: 'Météo', temperature_entity: 'Température extérieure', weather_path: 'Page ouverte au clic sur la météo'}, dflt: {accent: 'cyan'}, truedef: []};
 customElements.define('neonart-home-hero-card', NeonHomeHeroCard);
 customElements.define('neonart-home-hero-card-editor', NeonHomeHeroCardEditor);
 window.customCards.push({type: 'neonart-home-hero-card', name: 'NeonArt Home Hero Card', description: 'Accueil : salutation, horloge, date, semaine, météo extérieure'});
@@ -457,32 +457,32 @@ window.customCards.push({type: 'neonart-family-card', name: 'NeonArt Family Card
 /* ---------- état de la maison ---------- */
 const ALH = {disarmed: ['Désarmée', 'mdi:shield-off-outline', P.green], armed_away: ['Armée · absent', 'mdi:shield-lock', P.red], armed_home: ['Armée · présence', 'mdi:shield-home', P.amber], armed_night: ['Armée · partielle', 'mdi:shield-moon', P.purple], armed_vacation: ['Vacances', 'mdi:shield-airplane', P.red], arming: ['Armement…', 'mdi:shield-sync', P.amber], pending: ['Délai…', 'mdi:shield-alert', P.amber], triggered: ['ALARME !', 'mdi:shield-alert', P.red], disarming: ['Désarmement…', 'mdi:shield-sync', P.cyan]};
 const OPDC = ['door', 'window', 'garage_door', 'opening'];
-const HSD = {alarm_entity: 'alarm_control_panel.somfy_home_alarm_maison', power_entity: 'sensor.zlinky_sinsts', outdoor_entity: 'sensor.ilisle54_temperature'};
+const HSD = {alarm_entity: '', power_entity: '', outdoor_entity: ''};
 class NeonHomeSummaryCard extends NeonHmBase {
   static getStubConfig() { return {name: 'Maison'}; }
   static getConfigElement() { return document.createElement('neonart-home-summary-card-editor'); }
   _discover(h, c) {
-    const r = cfgEnts(h, c, HSD), S = h.states, ex = new RegExp(c.exclude || 'volet|dnd|shutter|_light$|lave|hublot|door_status|washer', 'i');
+    const r = cfgEnts(h, c, Object.assign({}, HSD, {alarm_entity: firstEnt(h, 'alarm_control_panel')})), S = h.states, ex = new RegExp(c.exclude || 'volet|dnd|shutter|_light$|lave|hublot|door_status|washer', 'i');
     r.op = Object.keys(S).filter(id => id.startsWith('binary_sensor.') && OPDC.indexOf(S[id].attributes.device_class) >= 0 && !ex.test(id + ' ' + (S[id].attributes.friendly_name || '')));
     r.li = Object.keys(S).filter(id => id.startsWith('light.') && !S[id].attributes.entity_id && !ex.test(id));
     r.cv = Object.keys(S).filter(id => id.startsWith('cover.') && !ex.test(id.replace(/volet/g, '')));
-    r.tp = (c.indoor || ['sensor.air_quality_sensor_temperature', 'sensor.bureau_temperature', 'sensor.chambre_parentale_temperature', 'sensor.salle_de_bain_timmerflotte_salle_de_bain_temperature', 'sensor.salle_de_douche_timmerflotte_salle_de_douche_temperature']).filter(id => S[id]);
+    r.tp = (c.indoor || []).filter(id => S[id]);
     r.sc = (c.shortcuts || []).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && S[x.entity]);
     r.all = r.all.concat(r.op, r.li, r.cv, r.tp, r.sc.map(x => x.entity)); r.name = 'Maison'; return r;
   }
   _update() {
-    const h = this._hass, c = this._c, S = h.states, nv = c.paths || {}, path = (k, d) => nv[k] || d;
+    const h = this._hass, c = this._c, S = h.states, nv = c.paths || {}, path = k => nv[k] || '';
     const tiles = [];
     const tile = (k, icon, label, val, sub, color, nav, bar) => tiles.push(`<div class="st3" style="--c:${color}" ${nav ? `data-nav="${esc(nav)}"` : `data-a="${k}"`}><small><ha-icon icon="${icon}"></ha-icon>${esc(label)}</small><b>${val}</b><span>${sub}</span>${bar != null ? `<i class="bar" style="width:${clamp(bar, 0, 100).toFixed(1)}%"></i>` : ''}</div>`);
     const al = this._s('alarm_entity');
-    if (al) { const k = ALH[al.state] || [this._f(al), 'mdi:shield', P.grey]; tile('al', k[1], 'Alarme', esc(k[0]), 'depuis ' + ago2(Date.parse(al.last_changed)), k[2], path('alarm', 'securite')); }
+    if (al) { const k = ALH[al.state] || [this._f(al), 'mdi:shield', P.grey]; tile('al', k[1], 'Alarme', esc(k[0]), 'depuis ' + ago2(Date.parse(al.last_changed)), k[2], path('alarm')); }
     const open = this._r.op.filter(id => S[id].state === 'on');
-    tile('op', open.length ? 'mdi:door-open' : 'mdi:door-closed-lock', 'Ouvertures', open.length ? open.length + ' ouverte' + (open.length > 1 ? 's' : '') : 'Tout fermé', open.length ? esc(open.map(id => (S[id].attributes.friendly_name || id).replace(/^Fenêtre\s+/i, '')).join(', ')) : this._r.op.length + ' capteurs', open.length ? P.amber : P.green, path('openings', 'securite'));
+    tile('op', open.length ? 'mdi:door-open' : 'mdi:door-closed-lock', 'Ouvertures', open.length ? open.length + ' ouverte' + (open.length > 1 ? 's' : '') : 'Tout fermé', open.length ? esc(open.map(id => (S[id].attributes.friendly_name || id).replace(/^Fenêtre\s+/i, '')).join(', ')) : this._r.op.length + ' capteurs', open.length ? P.amber : P.green, path('openings'));
     const p = num(this._s('power_entity')), mx = Number(c.power_max) || 9000;
-    if (this._r.T.power_entity) tile('pw', 'mdi:flash', 'Puissance', fr(p, 0) + ' VA', fr(p / mx * 100, 0) + ' % de ' + fr(mx / 1000, 0) + ' kVA', p / mx < .5 ? P.green : p / mx < .8 ? P.amber : P.red, path('power', 'energie'), p / mx * 100);
+    if (this._r.T.power_entity) tile('pw', 'mdi:flash', 'Puissance', fr(p, 0) + ' VA', fr(p / mx * 100, 0) + ' % de ' + fr(mx / 1000, 0) + ' kVA', p / mx < .5 ? P.green : p / mx < .8 ? P.amber : P.red, path('power'), p / mx * 100);
     const lon = this._r.li.filter(id => S[id].state === 'on');
     const ins = this._r.tp.map(id => num(S[id])).filter(v => !isNaN(v)), ti = ins.length ? ins.reduce((a, b) => a + b, 0) / ins.length : NaN, to = num(this._s('outdoor_entity'));
-    tile('tp', 'mdi:home-thermometer', 'Températures', fr(ti, 1) + '°', 'dehors ' + fr(to, 1) + '°', isNaN(ti) ? P.grey : ti < 19 ? P.cyan : ti <= 24 ? P.green : P.amber, path('climate', 'climat'));
+    tile('tp', 'mdi:home-thermometer', 'Températures', fr(ti, 1) + '°', 'dehors ' + fr(to, 1) + '°', isNaN(ti) ? P.grey : ti < 19 ? P.cyan : ti <= 24 ? P.green : P.amber, path('climate'));
     const cop = this._r.cv.filter(id => /open|opening/.test(S[id].state));
     let html = `<div class="sg2">${tiles.join('')}</div>`;
     const ch = [];
@@ -515,15 +515,8 @@ customElements.define('neonart-home-summary-card-editor', NeonHomeSummaryCardEdi
 window.customCards.push({type: 'neonart-home-summary-card', name: 'NeonArt Home Summary Card', description: 'État de la maison : alarme, ouvertures, puissance, lumières, températures, volets, raccourcis'});
 
 /* ---------- notifications ---------- */
-const NTD = [
-  {entity: 'alarm_control_panel.somfy_home_alarm_maison', state: 'triggered', text: 'ALARME DÉCLENCHÉE', sub: 'depuis {ago}', icon: 'mdi:shield-alert', color: 'red', navigate: 'securite', pulse: true},
-  {entity: 'input_boolean.courrier_present', state: 'on', text: 'Du courrier dans la boîte', sub: 'déposé à {time}', icon: 'mdi:mailbox-up', color: 'amber', button: 'Relevé', service: 'input_boolean.turn_off', pulse: true},
-  {entity: 'sensor.lave_linge_lave_linge_program_name', state_not: ['No program', 'unknown', 'unavailable'], text: 'Lave-linge : {state}', sub: 'reste {value:sensor.lave_linge_lave_linge_remaining_time} min', icon: 'mdi:washing-machine', color: 'cyan', navigate: 'entretien'},
-  {entity: 'sensor.cuisine_lave_vaisselle_temps_restant_du_programme_en_cours', state_not: ['unknown', 'unavailable', '0'], text: 'Lave-vaisselle en marche', sub: 'reste {state}', icon: 'mdi:dishwasher', color: 'cyan', navigate: 'entretien'},
-  {entity: 'vacuum.l10s_ultra_gen2', state: ['cleaning', 'returning', 'error'], text: 'Aspirateur : {state}', sub: 'depuis {ago}', icon: 'mdi:robot-vacuum', color: 'purple', navigate: 'entretien'},
-  {entity: 'binary_sensor.cellier_detecteur_fuite_fuite_d_eau', state: 'on', text: 'Fuite d’eau au cellier', sub: 'depuis {ago}', icon: 'mdi:water-alert', color: 'red', navigate: 'securite', pulse: true},
-  {entity: 'sensor.pile_la_plus_faible', below: 20, text: 'Pile faible : {state}', sub: 'voir les piles', icon: 'mdi:battery-alert-variant-outline', color: 'amber', navigate: 'domotique'}
-];
+/* aucune notification par défaut : elles se décrivent dans « notices » */
+const NTD = [];
 class NeonNotificationsCard extends NeonHmBase {
   static getStubConfig() { return {name: 'Notifications'}; }
   static getConfigElement() { return document.createElement('neonart-notifications-card-editor'); }

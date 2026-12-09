@@ -39,6 +39,7 @@ const uploadRow = (ed, label, onDone) => {
   w.append(b, i, s); return w;
 };
 const EDITOR_CSS = `.hx-up{display:flex;align-items:center;gap:10px;margin:0 0 12px}.hx-up button{cursor:pointer;border:1px solid var(--primary-color);background:transparent;color:var(--primary-color);border-radius:8px;padding:8px 12px;font:inherit}.hx-up span{font-size:12px;color:var(--secondary-text-color)}.hx-ed{display:block}.hx-ed ha-form{display:block;margin-bottom:6px}`;
+const firstEnt = (h, dom, f) => Object.keys((h && h.states) || {}).sort().find(id => id.indexOf(dom + '.') === 0 && (!f || f(h.states[id]))) || '';
 class NeonAppBase extends HTMLElement {
   constructor() { super(); this.attachShadow({mode: 'open'}); }
   setConfig(config) {
@@ -572,7 +573,7 @@ class NClock extends A {
   disconnectedCallback(){ if(this._iv){ clearInterval(this._iv); this._iv=null; } }
   _update(){}
   static getConfigElement(){ return document.createElement('neonart-clock-editor'); }
-  static getStubConfig(){ return {brand:'MAISON', subtitle:'Tableau de bord', tag:'HESTIA', color:'cyan', frame:true}; }
+  static getStubConfig(){ return {brand:'MAISON', subtitle:'Tableau de bord', color:'cyan', frame:true}; }
 }
 const CLOCK_SCHEMA = [
   {name:'brand', selector:{text:{}}},
@@ -4668,7 +4669,7 @@ class NeonPoolFiltrationCard extends NeonPoolBase {
   static getStubConfig() { return {name: 'Filtration'}; }
   static getConfigElement() { return document.createElement('neonart-pool-filtration-card-editor'); }
   _discover(h, c) {
-    const r = cfgEnts(h, c, {entity: 'switch.piscine_pompe', power_entity: '', temperature_entity: 'sensor.piscine_temperature_eau', restart_entity: ''});
+    const r = cfgEnts(h, c, {entity: '', power_entity: '', temperature_entity: '', restart_entity: ''});
     if (!r.T.entity || !h.states[r.T.entity]) return null;
     const E = h.entities || {}, did = (E[r.T.entity] || {}).device_id;
     if (did && (!r.T.power_entity || !r.T.restart_entity)) Object.keys(E).forEach(id => {
@@ -4738,7 +4739,7 @@ const PW_DEF = [
   ['orp_entity', 'Redox', 'mdi:lightning-bolt-circle', 'mV', 400, 950, [650, 800], [600, 850], 0],
   ['salt_entity', 'Sel', 'mdi:shaker-outline', 'g/L', 0, 8, [3, 5], [2.5, 6], 1]
 ];
-const PW_DFLT = {temperature_entity: 'sensor.piscine_temperature_eau', ph_entity: 'sensor.piscine_ph', chlorine_entity: 'sensor.piscine_chlore_libre', orp_entity: 'sensor.piscine_redox', salt_entity: ''};
+const PW_DFLT = {temperature_entity: '', ph_entity: '', chlorine_entity: '', orp_entity: '', salt_entity: ''};
 class NeonPoolWaterCard extends NeonPoolBase {
   static getStubConfig() { return {name: 'Analyse de l’eau'}; }
   static getConfigElement() { return document.createElement('neonart-pool-water-card-editor'); }
@@ -5010,7 +5011,7 @@ const pn2 = v => { const x = parseFloat(v); return isNaN(x) ? NaN : x; };
 class NeonEnBase extends NeonPoolBase {
   _build() { super._build(); const st = this.shadowRoot.querySelector('style'); if (st) st.textContent += FS(EN_CSS); }
 }
-const LK_DFLT = {power_entity: 'sensor.zlinky_sinsts', peak_entity: 'sensor.zlinky_smaxsn', voltage_entity: 'sensor.zlinky_urms1', current_entity: 'sensor.zlinky_irms1', tariff_entity: 'sensor.zlinky_current_price', subscribed_entity: 'sensor.zlinky_pref', hp_entity: 'sensor.zlinky_easf02', hc_entity: 'sensor.zlinky_easf01', total_entity: 'sensor.zlinky_east'};
+const LK_DFLT = {power_entity: '', peak_entity: '', voltage_entity: '', current_entity: '', tariff_entity: '', subscribed_entity: '', hp_entity: '', hc_entity: '', total_entity: ''};
 class NeonLinkyCard extends NeonEnBase {
   static getStubConfig() { return {name: 'Compteur'}; }
   static getConfigElement() { return document.createElement('neonart-linky-card-editor'); }
@@ -5084,7 +5085,7 @@ const statDailyMulti = async (hass, ids, days) => {
 class NeonEnergyCostCard extends NeonEnBase {
   static getStubConfig() { return {name: 'Consommation'}; }
   static getConfigElement() { return document.createElement('neonart-energy-cost-card-editor'); }
-  _discover(h, c) { const r = cfgEnts(h, c, {hp_entity: 'sensor.zlinky_easf02', hc_entity: 'sensor.zlinky_easf01'}); if (!r.T.hp_entity && !r.T.hc_entity) return null; r.name = 'Consommation'; return r; }
+  _discover(h, c) { const r = cfgEnts(h, c, {hp_entity: '', hc_entity: ''}); if (!r.T.hp_entity && !r.T.hc_entity) return null; r.name = 'Consommation'; return r; }
   _fetch() {
     if (this._busy) return; this._busy = true;
     const T = this._r.T, ids = [T.hp_entity, T.hc_entity].filter(Boolean);
@@ -5144,7 +5145,7 @@ NeonEnergyCostCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x =>
   {type:'grid', name:'', schema:[{name:'hp_entity', selector:ES}, {name:'hc_entity', selector:ES}]},
   {type:'grid', name:'', schema:[{name:'price_hp', selector:{number:{min:0, max:2, step:0.0001, mode:'box', unit_of_measurement:'€/kWh'}}}, {name:'price_hc', selector:{number:{min:0, max:2, step:0.0001, mode:'box', unit_of_measurement:'€/kWh'}}}]},
   {name:'days', selector:{number:{min:7, max:30, step:1, mode:'box', unit_of_measurement:'j'}}}
-]), labels: {hp_entity:'Index heures pleines (kWh)', hc_entity:'Index heures creuses (kWh)', price_hp:'Prix HP', price_hc:'Prix HC', days:'Jours affichés'}, dflt: Object.assign({accent: 'amber', days: 14, hp_entity: 'sensor.zlinky_easf02', hc_entity: 'sensor.zlinky_easf01'}, APP_DFLT), truedef: ['collapsible']};
+]), labels: {hp_entity:'Index heures pleines (kWh)', hc_entity:'Index heures creuses (kWh)', price_hp:'Prix HP', price_hc:'Prix HC', days:'Jours affichés'}, dflt: Object.assign({accent: 'amber', days: 14}, APP_DFLT), truedef: ['collapsible']};
 customElements.define('neonart-energy-cost-card', NeonEnergyCostCard);
 customElements.define('neonart-energy-cost-card-editor', NeonEnergyCostCardEditor);
 window.customCards.push({type: 'neonart-energy-cost-card', name: 'NeonArt Energy Cost Card', description: 'Consommation et coût : jour, hier, 7 et 30 jours, histogramme HP/HC, répartition'});
@@ -5313,11 +5314,11 @@ const CARD16 = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'S
 const cardinal = b => isNaN(b) ? '' : CARD16[Math.round(((b % 360) + 360) % 360 / 22.5) % 16];
 const VIG = {green: ['Pas de vigilance', P.green], yellow: ['Vigilance jaune', '#f0e641'], orange: ['Vigilance orange', P.amber], red: ['Vigilance rouge', P.red]};
 const RAIN = t => /forte/i.test(t) ? '#2a5cff' : /mod/i.test(t) ? P.blue : /faible/i.test(t) ? '#7fb4ff' : /pluie|averse/i.test(t) ? P.blue : '';
-const WXD = {entity: 'weather.meteo_france_prevision_isle_jourdain_l_isle_jourdain', temperature_entity: 'sensor.ilisle54_temperature', humidity_entity: 'sensor.ilisle54_relative_humidity', wind_entity: 'sensor.ilisle54_wind_speed', gust_entity: 'sensor.ilisle54_wind_gust', wind_dir_entity: 'sensor.ilisle54_wind_direction_degrees', pressure_entity: 'sensor.ilisle54_pressure', uv_entity: 'sensor.ilisle54_uv_index', rain_today_entity: 'sensor.ilisle54_precipitation_today', rain_rate_entity: 'sensor.ilisle54_precipitation_rate', dewpoint_entity: 'sensor.ilisle54_dewpoint', solar_entity: 'sensor.ilisle54_solar_radiation', cloud_entity: 'sensor.meteo_france_prevision_isle_jourdain_l_isle_jourdain_cloud_cover', alert_entity: 'sensor.meteo_france_prevision_isle_jourdain_32_weather_alert', next_rain_entity: 'sensor.meteo_france_prevision_isle_jourdain_l_isle_jourdain_next_rain', sun_entity: 'sun.sun'};
+const WXD = {entity: '', sun_entity: 'sun.sun'};
 class NeonWeatherCard extends NeonClBase {
   static getStubConfig() { return {name: 'Météo'}; }
   static getConfigElement() { return document.createElement('neonart-weather-card-editor'); }
-  _discover(h, c) { const r = cfgEnts(h, c, WXD); if (!r.T.entity || !h.states[r.T.entity]) return null; r.name = 'Météo'; return r; }
+  _discover(h, c) { const r = cfgEnts(h, c, Object.assign({}, WXD, {entity: firstEnt(h, 'weather')})); if (!r.T.entity || !h.states[r.T.entity]) return null; r.name = 'Météo'; return r; }
   disconnectedCallback() { super.disconnectedCallback(); this._unsub(); this._subId = null; }
   _unsub() { (this._us || []).forEach(u => { try { u(); } catch (e) {} }); this._us = []; }
   _sub() {
@@ -5415,7 +5416,10 @@ const AQ_ITEMS = [['pm25', 'Particules PM2.5', 'mdi:blur'], ['pm10', 'Particules
 const PO_ITEMS = [['gramine', 'Graminées', 'mdi:grass'], ['ambroisie', 'Ambroisie', 'mdi:sprout'], ['armoise', 'Armoise', 'mdi:leaf'], ['aulne', 'Aulne', 'mdi:tree'], ['bouleau', 'Bouleau', 'mdi:tree-outline'], ['olivier', 'Olivier', 'mdi:sprout-outline']];
 class NeonAtmoBase extends NeonClBase {
   _discover(h, c) {
-    const z = c.zone || 'l_isle_jourdain', p = 'sensor.atmo_france_', S = h.states, T = {}, all = [], G = this.constructor.GLOBAL;
+    const p = 'sensor.atmo_france_', S = h.states, T = {}, all = [], G = this.constructor.GLOBAL;
+    /* zone : celle de la configuration, sinon la première trouvée */
+    let z = c.zone; if (!z) { const id = Object.keys(S).sort().find(i => i.indexOf(p + G + '_') === 0 && !/_j_1$/.test(i)); z = id ? id.slice((p + G + '_').length) : ''; }
+    if (!z) return null;
     const put = (k, id) => { if (S[id]) { T[k] = id; all.push(id); } };
     put('g', p + G + '_' + z); put('g1', p + G + '_' + z + '_j_1');
     this.constructor.ITEMS.forEach(([k]) => { const b = this.constructor.LEVEL(k); put(k, p + b + '_' + z); put(k + '_1', p + b + '_' + z + '_j_1'); put(k + '_c', p + 'concentration_' + k + '_' + z); });
@@ -5434,7 +5438,7 @@ class NeonAtmoBase extends NeonClBase {
   }
 }
 class NeonAirQualityCard extends NeonAtmoBase {
-  static getStubConfig() { return {name: 'Air extérieur', zone: 'l_isle_jourdain'}; }
+  static getStubConfig() { return {name: 'Air extérieur'}; }
   static getConfigElement() { return document.createElement('neonart-air-quality-card-editor'); }
 }
 NeonAirQualityCard.GLOBAL = 'qualite_globale';
@@ -5446,9 +5450,9 @@ NeonAirQualityCard.DEF = {accent: 'green'};
 NeonAirQualityCard.ICON = 'mdi:weather-dust';
 NeonAirQualityCard.TITLE = 'Air extérieur';
 NeonAirQualityCard.KEY = 'naq';
-NeonAirQualityCard.EMPTY = 'Aucun capteur Atmo France trouvé pour cette zone (ex. l_isle_jourdain).';
+NeonAirQualityCard.EMPTY = 'Aucun capteur Atmo France trouvé (zone : fin du nom des entités, par exemple paris).';
 class NeonPollenCard extends NeonAtmoBase {
-  static getStubConfig() { return {name: 'Pollens', zone: 'l_isle_jourdain'}; }
+  static getStubConfig() { return {name: 'Pollens'}; }
   static getConfigElement() { return document.createElement('neonart-pollen-card-editor'); }
 }
 NeonPollenCard.GLOBAL = 'qualite_globale_pollen';
@@ -5460,8 +5464,8 @@ NeonPollenCard.DEF = {accent: 'amber'};
 NeonPollenCard.ICON = 'mdi:flower-pollen';
 NeonPollenCard.TITLE = 'Pollens';
 NeonPollenCard.KEY = 'npo';
-NeonPollenCard.EMPTY = 'Aucun capteur pollen Atmo France trouvé pour cette zone (ex. l_isle_jourdain).';
-const ATMO_S = acc => ({schema: baseSchema({domain: 'sensor'}).filter(x => x.name !== 'entity').concat([{name: 'zone', selector: {text: {}}}]), labels: {zone: 'Zone Atmo France (suffixe des capteurs, ex. l_isle_jourdain)'}, dflt: Object.assign({accent: acc, zone: 'l_isle_jourdain'}, APP_DFLT), truedef: ['collapsible']});
+NeonPollenCard.EMPTY = 'Aucun capteur pollen Atmo France trouvé (zone : fin du nom des entités, par exemple paris).';
+const ATMO_S = acc => ({schema: baseSchema({domain: 'sensor'}).filter(x => x.name !== 'entity').concat([{name: 'zone', selector: {text: {}}}]), labels: {zone: 'Zone Atmo France (fin du nom des capteurs ; vide = la première trouvée)'}, dflt: Object.assign({accent: acc}, APP_DFLT), truedef: ['collapsible']});
 class NeonAirQualityCardEditor extends NeonAppEditor {}
 NeonAirQualityCardEditor.S = ATMO_S('green');
 class NeonPollenCardEditor extends NeonAppEditor {}
@@ -5472,7 +5476,7 @@ customElements.define('neonart-pollen-card', NeonPollenCard);
 customElements.define('neonart-pollen-card-editor', NeonPollenCardEditor);
 window.customCards.push({type: 'neonart-air-quality-card', name: 'NeonArt Air Quality Card', description: 'Qualité de l’air extérieur Atmo France : indice du jour et du lendemain, polluants'});
 window.customCards.push({type: 'neonart-pollen-card', name: 'NeonArt Pollen Card', description: 'Pollens Atmo France : niveau global, niveau et concentration par taxon, lendemain'});
-const IAD = {pm25_entity: 'sensor.air_quality_sensor_pm25', voc_entity: 'sensor.air_quality_sensor_voc_index', temperature_entity: 'sensor.air_quality_sensor_temperature', humidity_entity: 'sensor.air_quality_sensor_humidity', co2_entity: ''};
+const IAD = {pm25_entity: '', voc_entity: '', temperature_entity: '', humidity_entity: '', co2_entity: ''};
 const pmQ = v => isNaN(v) ? [0, '—'] : v <= 10 ? [1, 'Bon'] : v <= 25 ? [2, 'Moyen'] : v <= 50 ? [3, 'Dégradé'] : [4, 'Mauvais'];
 const vocQ = v => isNaN(v) ? [0, '—'] : v < 150 ? [1, 'Bon'] : v < 250 ? [2, 'Moyen'] : v < 400 ? [3, 'Dégradé'] : [4, 'Mauvais'];
 const co2Q = v => isNaN(v) ? [0, '—'] : v < 800 ? [1, 'Bon'] : v < 1000 ? [2, 'Moyen'] : v < 1500 ? [3, 'Dégradé'] : [4, 'Mauvais'];
@@ -5607,9 +5611,9 @@ const ACT = {cooling: ['Refroidit', P.cyan], heating: ['Chauffe', P.amber], dryi
 const FAN = {auto: 'Auto', low: 'Faible', medium: 'Moyen', middle: 'Moyen', high: 'Fort', strong: 'Fort', quiet: 'Silence', silent: 'Silence', turbo: 'Turbo', on: 'On', off: 'Off'};
 const SWING = {off: 'Fixe', on: 'Oscillation', vertical: 'Vertical', horizontal: 'Horizontal', both: 'Les deux'};
 class NeonAcCard extends NeonClBase {
-  static getStubConfig() { return {name: 'Climatisation', entity: 'climate.climatiseur_2'}; }
+  static getStubConfig(h) { return {name: 'Climatisation', entity: firstEnt(h, 'climate')}; }
   static getConfigElement() { return document.createElement('neonart-ac-card-editor'); }
-  _discover(h, c) { const id = c.entity || 'climate.climatiseur_2'; if (!h.states[id]) return null; return {T: {entity: id}, all: [id], name: 'Climatisation'}; }
+  _discover(h, c) { const id = c.entity || firstEnt(h, 'climate'); if (!h.states[id]) return null; return {T: {entity: id}, all: [id], name: 'Climatisation'}; }
   _update() {
     const s = this._s('entity'), A = s.attributes || {}, on = sok(s) && s.state !== 'off';
     if (!sok(s)) { this._st('Indisponible', P.grey); this._main(`<div class="idle"><ha-icon icon="mdi:lan-disconnect"></ha-icon>Le climatiseur ne répond pas.</div>`); return; }
@@ -5740,13 +5744,13 @@ const ALS = {
   arming: ['Armement…', 'mdi:shield-sync', P.amber], disarming: ['Désarmement…', 'mdi:shield-sync', P.cyan], pending: ['Délai d’entrée…', 'mdi:shield-alert', P.amber], triggered: ['ALARME !', 'mdi:shield-alert', P.red]
 };
 const ARM = [[2, 'armed_away', 'alarm_arm_away', 'Absent', 'mdi:shield-lock', P.red], [1, 'armed_home', 'alarm_arm_home', 'Présence', 'mdi:shield-home', P.amber], [4, 'armed_night', 'alarm_arm_night', 'Partiel', 'mdi:shield-moon', P.purple], [32, 'armed_vacation', 'alarm_arm_vacation', 'Vacances', 'mdi:shield-airplane', P.red], [16, 'armed_custom_bypass', 'alarm_arm_custom_bypass', 'Perso.', 'mdi:shield-star', P.amber]];
-const ALD = {entity: 'alarm_control_panel.somfy_home_alarm_maison', siren_entity: 'switch.somfy_home_alarm_siren', sos_entity: 'button.somfy_home_alarm_sos'};
-const ALX = [{entity: 'switch.sirene_interieure_sound_enabled', name: 'Sirène intérieure · son', icon: 'mdi:volume-high'}, {entity: 'switch.sirene_interieure_light_enabled', name: 'Sirène intérieure · flash', icon: 'mdi:alarm-light'}, {entity: 'switch.sirene_exterieure_sound_enabled', name: 'Sirène extérieure · son', icon: 'mdi:volume-high'}, {entity: 'switch.sirene_exterieure_light_enabled', name: 'Sirène extérieure · flash', icon: 'mdi:alarm-light'}];
+const ALD = {entity: '', siren_entity: '', sos_entity: ''};
+const ALX = [];
 class NeonAlarmCard extends NeonScBase {
   static getStubConfig() { return {name: 'Alarme'}; }
   static getConfigElement() { return document.createElement('neonart-alarm-card-editor'); }
   _discover(h, c) {
-    const r = cfgEnts(h, c, ALD); if (!r.T.entity || !h.states[r.T.entity]) return null;
+    const r = cfgEnts(h, c, Object.assign({}, ALD, {entity: firstEnt(h, 'alarm_control_panel')})); if (!r.T.entity || !h.states[r.T.entity]) return null;
     r.ex = (c.extra_entities || ALX).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && h.states[x.entity]);
     r.op = c.check_openings === false ? [] : openList(h, {entities: c.openings, exclude: c.exclude}).map(x => x.entity);
     r.all = r.all.concat(r.ex.map(x => x.entity), r.op); r.name = 'Alarme'; return r;
@@ -5964,12 +5968,13 @@ NeonHazardCardEditor.S = {schema: baseSchema({domain: 'binary_sensor'}).filter(x
 customElements.define('neonart-hazard-card', NeonHazardCard);
 customElements.define('neonart-hazard-card-editor', NeonHazardCardEditor);
 window.customCards.push({type: 'neonart-hazard-card', name: 'NeonArt Hazard Card', description: 'Risques domestiques : fumée, CO, chaleur, fuite d’eau, pile et remplacement du détecteur'});
-const LOGD = ['alarm_control_panel.somfy_home_alarm_maison', 'event.porte_d_entree_ding', 'binary_sensor.porte_d_entree_motion', 'binary_sensor.bureau_motion_sensor', 'binary_sensor.chambre_parentale_motion_sensor', 'binary_sensor.myggspray_wrlss_mtn_sensor_occupation'];
+const autoLog = h => Object.keys(h.states).filter(id => { const s = h.states[id], d = s.attributes.device_class, e = (h.entities || {})[id] || {}; if (e.hidden || e.entity_category) return false;
+  return id.indexOf('alarm_control_panel.') === 0 || (id.indexOf('event.') === 0 && d === 'doorbell') || (id.indexOf('binary_sensor.') === 0 && ['motion', 'occupancy', 'presence'].indexOf(d) >= 0); }).sort();
 class NeonSecurityLogCard extends NeonScBase {
   static getStubConfig() { return {name: 'Journal'}; }
   static getConfigElement() { return document.createElement('neonart-security-log-card-editor'); }
   _discover(h, c) {
-    const L = (c.entities || LOGD.concat(autoOpenings(h, c.exclude))).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && x.entity && h.states[x.entity]);
+    const L = (c.entities || autoLog(h).concat(autoOpenings(h, c.exclude))).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && x.entity && h.states[x.entity]);
     if (!L.length) return null; const M = {}; L.forEach(x => { M[x.entity] = x; });
     return {T: {}, all: L.map(x => x.entity), L, M, name: 'Journal'};
   }
@@ -6084,9 +6089,9 @@ const goto = p => { if (!p) return; if (p[0] !== '/') p = '/' + location.pathnam
 const isoWeek = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y) / 864e5 + 1) / 7); };
 const WXH = {'clear-night': ['Nuit claire', 'mdi:weather-night', P.purple], cloudy: ['Nuageux', 'mdi:weather-cloudy', '#93a9c0'], fog: ['Brouillard', 'mdi:weather-fog', '#a9b8c9'], hail: ['Grêle', 'mdi:weather-hail', P.cyan], lightning: ['Orage', 'mdi:weather-lightning', P.magenta], 'lightning-rainy': ['Orage', 'mdi:weather-lightning-rainy', P.magenta], partlycloudy: ['Éclaircies', 'mdi:weather-partly-cloudy', P.amber], pouring: ['Fortes pluies', 'mdi:weather-pouring', P.blue], rainy: ['Pluie', 'mdi:weather-rainy', P.blue], snowy: ['Neige', 'mdi:weather-snowy', '#cfefff'], 'snowy-rainy': ['Pluie et neige', 'mdi:weather-snowy-rainy', P.cyan], sunny: ['Ensoleillé', 'mdi:weather-sunny', P.amber], windy: ['Venteux', 'mdi:weather-windy', P.cyan], 'windy-variant': ['Venteux', 'mdi:weather-windy-variant', P.cyan], exceptional: ['Exceptionnel', 'mdi:alert-circle-outline', P.red]};
 class NeonHomeHeroCard extends NeonHmBase {
-  static getStubConfig() { return {family: 'famille Arteta'}; }
+  static getStubConfig() { return {family: ''}; }
   static getConfigElement() { return document.createElement('neonart-home-hero-card-editor'); }
-  _discover(h, c) { const r = cfgEnts(h, c, {weather_entity: 'weather.meteo_france_prevision_isle_jourdain_l_isle_jourdain', temperature_entity: 'sensor.ilisle54_temperature'}); r.all = r.all.filter(id => h.states[id]); r.name = ''; return r; }
+  _discover(h, c) { const r = cfgEnts(h, c, {weather_entity: firstEnt(h, 'weather'), temperature_entity: ''}); r.all = r.all.filter(id => h.states[id]); r.name = ''; return r; }
   _build() {
     super._build();
     const hd = this.shadowRoot.querySelector('[data-hero]'); if (hd && !this._c.name) hd.style.display = 'none';
@@ -6100,9 +6105,9 @@ class NeonHomeHeroCard extends NeonHmBase {
     const gr = hr < 6 ? 'Bonne nuit' : hr < 12 ? 'Bonjour' : hr < 14 ? 'Bon appétit' : hr < 18 ? 'Bon après-midi' : hr < 21 ? 'Bonsoir' : 'Bonne soirée';
     const w = this._s('weather_entity'), k = w ? (WXH[w.state] || [this._f(w), 'mdi:weather-cloudy', P.grey]) : null;
     let t = num(this._s('temperature_entity')); if (isNaN(t) && w) t = parseFloat(w.attributes.temperature);
-    const html = `<div class="hero"><span class="gr">${esc(gr)},</span><span class="fm">${esc(c.family || 'famille Arteta')}</span>
+    const html = `<div class="hero"><span class="gr">${esc(gr)}${c.family ? ',' : ''}</span>${c.family ? `<span class="fm">${esc(c.family)}</span>` : ''}
       <div class="row"><div><div class="tm">${d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}</div><div class="dt">${esc(d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}))}</div></div>
-      ${k ? `<div class="wx" style="--c:${k[2]}" data-nav="${esc(c.weather_path || 'climat')}"><ha-icon icon="${k[1]}"></ha-icon><div><b>${fr(t, 1)}°</b><small>${esc(k[0])}</small></div></div>` : ''}</div>
+      ${k ? `<div class="wx" style="--c:${k[2]}" ${c.weather_path ? `data-nav="${esc(c.weather_path)}"` : `data-e="${esc(this._r.T.weather_entity || '')}"`}><ha-icon icon="${k[1]}"></ha-icon><div><b>${fr(t, 1)}°</b><small>${esc(k[0])}</small></div></div>` : ''}</div>
       <span class="wk">SEMAINE ${isoWeek(d)}</span></div>`;
     this._main(html);
   }
@@ -6112,7 +6117,7 @@ NeonHomeHeroCard.ICON = 'mdi:home';
 NeonHomeHeroCard.TITLE = '';
 NeonHomeHeroCard.KEY = 'nhh';
 class NeonHomeHeroCardEditor extends NeonAppEditor {}
-NeonHomeHeroCardEditor.S = {schema: [{name: 'family', selector: {text: {}}}, {name: 'accent', selector: ACCENTS}, {type: 'grid', name: '', schema: [{name: 'weather_entity', selector: {entity: {domain: 'weather'}}}, {name: 'temperature_entity', selector: {entity: {domain: 'sensor'}}}]}, {name: 'weather_path', selector: {text: {}}}], labels: {family: 'Nom de la famille', weather_entity: 'Météo', temperature_entity: 'Température extérieure', weather_path: 'Page ouverte au clic sur la météo'}, dflt: {accent: 'cyan', family: 'famille Arteta', weather_entity: 'weather.meteo_france_prevision_isle_jourdain_l_isle_jourdain', temperature_entity: 'sensor.ilisle54_temperature', weather_path: 'climat'}, truedef: []};
+NeonHomeHeroCardEditor.S = {schema: [{name: 'family', selector: {text: {}}}, {name: 'accent', selector: ACCENTS}, {type: 'grid', name: '', schema: [{name: 'weather_entity', selector: {entity: {domain: 'weather'}}}, {name: 'temperature_entity', selector: {entity: {domain: 'sensor'}}}]}, {name: 'weather_path', selector: {text: {}}}], labels: {family: 'Nom de la famille', weather_entity: 'Météo', temperature_entity: 'Température extérieure', weather_path: 'Page ouverte au clic sur la météo'}, dflt: {accent: 'cyan'}, truedef: []};
 customElements.define('neonart-home-hero-card', NeonHomeHeroCard);
 customElements.define('neonart-home-hero-card-editor', NeonHomeHeroCardEditor);
 window.customCards.push({type: 'neonart-home-hero-card', name: 'NeonArt Home Hero Card', description: 'Accueil : salutation, horloge, date, semaine, météo extérieure'});
@@ -6143,32 +6148,32 @@ customElements.define('neonart-family-card-editor', NeonFamilyCardEditor);
 window.customCards.push({type: 'neonart-family-card', name: 'NeonArt Family Card', description: 'Famille : présence de chacun, lieu, depuis quand'});
 const ALH = {disarmed: ['Désarmée', 'mdi:shield-off-outline', P.green], armed_away: ['Armée · absent', 'mdi:shield-lock', P.red], armed_home: ['Armée · présence', 'mdi:shield-home', P.amber], armed_night: ['Armée · partielle', 'mdi:shield-moon', P.purple], armed_vacation: ['Vacances', 'mdi:shield-airplane', P.red], arming: ['Armement…', 'mdi:shield-sync', P.amber], pending: ['Délai…', 'mdi:shield-alert', P.amber], triggered: ['ALARME !', 'mdi:shield-alert', P.red], disarming: ['Désarmement…', 'mdi:shield-sync', P.cyan]};
 const OPDC = ['door', 'window', 'garage_door', 'opening'];
-const HSD = {alarm_entity: 'alarm_control_panel.somfy_home_alarm_maison', power_entity: 'sensor.zlinky_sinsts', outdoor_entity: 'sensor.ilisle54_temperature'};
+const HSD = {alarm_entity: '', power_entity: '', outdoor_entity: ''};
 class NeonHomeSummaryCard extends NeonHmBase {
   static getStubConfig() { return {name: 'Maison'}; }
   static getConfigElement() { return document.createElement('neonart-home-summary-card-editor'); }
   _discover(h, c) {
-    const r = cfgEnts(h, c, HSD), S = h.states, ex = new RegExp(c.exclude || 'volet|dnd|shutter|_light$|lave|hublot|door_status|washer', 'i');
+    const r = cfgEnts(h, c, Object.assign({}, HSD, {alarm_entity: firstEnt(h, 'alarm_control_panel')})), S = h.states, ex = new RegExp(c.exclude || 'volet|dnd|shutter|_light$|lave|hublot|door_status|washer', 'i');
     r.op = Object.keys(S).filter(id => id.startsWith('binary_sensor.') && OPDC.indexOf(S[id].attributes.device_class) >= 0 && !ex.test(id + ' ' + (S[id].attributes.friendly_name || '')));
     r.li = Object.keys(S).filter(id => id.startsWith('light.') && !S[id].attributes.entity_id && !ex.test(id));
     r.cv = Object.keys(S).filter(id => id.startsWith('cover.') && !ex.test(id.replace(/volet/g, '')));
-    r.tp = (c.indoor || ['sensor.air_quality_sensor_temperature', 'sensor.bureau_temperature', 'sensor.chambre_parentale_temperature', 'sensor.salle_de_bain_timmerflotte_salle_de_bain_temperature', 'sensor.salle_de_douche_timmerflotte_salle_de_douche_temperature']).filter(id => S[id]);
+    r.tp = (c.indoor || []).filter(id => S[id]);
     r.sc = (c.shortcuts || []).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && S[x.entity]);
     r.all = r.all.concat(r.op, r.li, r.cv, r.tp, r.sc.map(x => x.entity)); r.name = 'Maison'; return r;
   }
   _update() {
-    const h = this._hass, c = this._c, S = h.states, nv = c.paths || {}, path = (k, d) => nv[k] || d;
+    const h = this._hass, c = this._c, S = h.states, nv = c.paths || {}, path = k => nv[k] || '';
     const tiles = [];
     const tile = (k, icon, label, val, sub, color, nav, bar) => tiles.push(`<div class="st3" style="--c:${color}" ${nav ? `data-nav="${esc(nav)}"` : `data-a="${k}"`}><small><ha-icon icon="${icon}"></ha-icon>${esc(label)}</small><b>${val}</b><span>${sub}</span>${bar != null ? `<i class="bar" style="width:${clamp(bar, 0, 100).toFixed(1)}%"></i>` : ''}</div>`);
     const al = this._s('alarm_entity');
-    if (al) { const k = ALH[al.state] || [this._f(al), 'mdi:shield', P.grey]; tile('al', k[1], 'Alarme', esc(k[0]), 'depuis ' + ago2(Date.parse(al.last_changed)), k[2], path('alarm', 'securite')); }
+    if (al) { const k = ALH[al.state] || [this._f(al), 'mdi:shield', P.grey]; tile('al', k[1], 'Alarme', esc(k[0]), 'depuis ' + ago2(Date.parse(al.last_changed)), k[2], path('alarm')); }
     const open = this._r.op.filter(id => S[id].state === 'on');
-    tile('op', open.length ? 'mdi:door-open' : 'mdi:door-closed-lock', 'Ouvertures', open.length ? open.length + ' ouverte' + (open.length > 1 ? 's' : '') : 'Tout fermé', open.length ? esc(open.map(id => (S[id].attributes.friendly_name || id).replace(/^Fenêtre\s+/i, '')).join(', ')) : this._r.op.length + ' capteurs', open.length ? P.amber : P.green, path('openings', 'securite'));
+    tile('op', open.length ? 'mdi:door-open' : 'mdi:door-closed-lock', 'Ouvertures', open.length ? open.length + ' ouverte' + (open.length > 1 ? 's' : '') : 'Tout fermé', open.length ? esc(open.map(id => (S[id].attributes.friendly_name || id).replace(/^Fenêtre\s+/i, '')).join(', ')) : this._r.op.length + ' capteurs', open.length ? P.amber : P.green, path('openings'));
     const p = num(this._s('power_entity')), mx = Number(c.power_max) || 9000;
-    if (this._r.T.power_entity) tile('pw', 'mdi:flash', 'Puissance', fr(p, 0) + ' VA', fr(p / mx * 100, 0) + ' % de ' + fr(mx / 1000, 0) + ' kVA', p / mx < .5 ? P.green : p / mx < .8 ? P.amber : P.red, path('power', 'energie'), p / mx * 100);
+    if (this._r.T.power_entity) tile('pw', 'mdi:flash', 'Puissance', fr(p, 0) + ' VA', fr(p / mx * 100, 0) + ' % de ' + fr(mx / 1000, 0) + ' kVA', p / mx < .5 ? P.green : p / mx < .8 ? P.amber : P.red, path('power'), p / mx * 100);
     const lon = this._r.li.filter(id => S[id].state === 'on');
     const ins = this._r.tp.map(id => num(S[id])).filter(v => !isNaN(v)), ti = ins.length ? ins.reduce((a, b) => a + b, 0) / ins.length : NaN, to = num(this._s('outdoor_entity'));
-    tile('tp', 'mdi:home-thermometer', 'Températures', fr(ti, 1) + '°', 'dehors ' + fr(to, 1) + '°', isNaN(ti) ? P.grey : ti < 19 ? P.cyan : ti <= 24 ? P.green : P.amber, path('climate', 'climat'));
+    tile('tp', 'mdi:home-thermometer', 'Températures', fr(ti, 1) + '°', 'dehors ' + fr(to, 1) + '°', isNaN(ti) ? P.grey : ti < 19 ? P.cyan : ti <= 24 ? P.green : P.amber, path('climate'));
     const cop = this._r.cv.filter(id => /open|opening/.test(S[id].state));
     let html = `<div class="sg2">${tiles.join('')}</div>`;
     const ch = [];
@@ -6201,15 +6206,7 @@ NeonHomeSummaryCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x =
 customElements.define('neonart-home-summary-card', NeonHomeSummaryCard);
 customElements.define('neonart-home-summary-card-editor', NeonHomeSummaryCardEditor);
 window.customCards.push({type: 'neonart-home-summary-card', name: 'NeonArt Home Summary Card', description: 'État de la maison : alarme, ouvertures, puissance, lumières, températures, volets, raccourcis'});
-const NTD = [
-  {entity: 'alarm_control_panel.somfy_home_alarm_maison', state: 'triggered', text: 'ALARME DÉCLENCHÉE', sub: 'depuis {ago}', icon: 'mdi:shield-alert', color: 'red', navigate: 'securite', pulse: true},
-  {entity: 'input_boolean.courrier_present', state: 'on', text: 'Du courrier dans la boîte', sub: 'déposé à {time}', icon: 'mdi:mailbox-up', color: 'amber', button: 'Relevé', service: 'input_boolean.turn_off', pulse: true},
-  {entity: 'sensor.lave_linge_lave_linge_program_name', state_not: ['No program', 'unknown', 'unavailable'], text: 'Lave-linge : {state}', sub: 'reste {value:sensor.lave_linge_lave_linge_remaining_time} min', icon: 'mdi:washing-machine', color: 'cyan', navigate: 'entretien'},
-  {entity: 'sensor.cuisine_lave_vaisselle_temps_restant_du_programme_en_cours', state_not: ['unknown', 'unavailable', '0'], text: 'Lave-vaisselle en marche', sub: 'reste {state}', icon: 'mdi:dishwasher', color: 'cyan', navigate: 'entretien'},
-  {entity: 'vacuum.l10s_ultra_gen2', state: ['cleaning', 'returning', 'error'], text: 'Aspirateur : {state}', sub: 'depuis {ago}', icon: 'mdi:robot-vacuum', color: 'purple', navigate: 'entretien'},
-  {entity: 'binary_sensor.cellier_detecteur_fuite_fuite_d_eau', state: 'on', text: 'Fuite d’eau au cellier', sub: 'depuis {ago}', icon: 'mdi:water-alert', color: 'red', navigate: 'securite', pulse: true},
-  {entity: 'sensor.pile_la_plus_faible', below: 20, text: 'Pile faible : {state}', sub: 'voir les piles', icon: 'mdi:battery-alert-variant-outline', color: 'amber', navigate: 'domotique'}
-];
+const NTD = [];
 class NeonNotificationsCard extends NeonHmBase {
   static getStubConfig() { return {name: 'Notifications'}; }
   static getConfigElement() { return document.createElement('neonart-notifications-card-editor'); }

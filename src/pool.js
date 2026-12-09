@@ -348,7 +348,7 @@ class NeonPoolFiltrationCard extends NeonPoolBase {
   static getStubConfig() { return {name: 'Filtration'}; }
   static getConfigElement() { return document.createElement('neonart-pool-filtration-card-editor'); }
   _discover(h, c) {
-    const r = cfgEnts(h, c, {entity: 'switch.piscine_pompe', power_entity: '', temperature_entity: 'sensor.piscine_temperature_eau', restart_entity: ''});
+    const r = cfgEnts(h, c, {entity: '', power_entity: '', temperature_entity: '', restart_entity: ''});
     if (!r.T.entity || !h.states[r.T.entity]) return null;
     const E = h.entities || {}, did = (E[r.T.entity] || {}).device_id;
     if (did && (!r.T.power_entity || !r.T.restart_entity)) Object.keys(E).forEach(id => {
@@ -418,7 +418,7 @@ const PW_DEF = [
   ['orp_entity', 'Redox', 'mdi:lightning-bolt-circle', 'mV', 400, 950, [650, 800], [600, 850], 0],
   ['salt_entity', 'Sel', 'mdi:shaker-outline', 'g/L', 0, 8, [3, 5], [2.5, 6], 1]
 ];
-const PW_DFLT = {temperature_entity: 'sensor.piscine_temperature_eau', ph_entity: 'sensor.piscine_ph', chlorine_entity: 'sensor.piscine_chlore_libre', orp_entity: 'sensor.piscine_redox', salt_entity: ''};
+const PW_DFLT = {temperature_entity: '', ph_entity: '', chlorine_entity: '', orp_entity: '', salt_entity: ''};
 class NeonPoolWaterCard extends NeonPoolBase {
   static getStubConfig() { return {name: 'Analyse de l’eau'}; }
   static getConfigElement() { return document.createElement('neonart-pool-water-card-editor'); }

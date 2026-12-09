@@ -1,3 +1,5 @@
+/* première entité d’un domaine (option : filtre sur l’état), pour les valeurs par défaut génériques */
+const firstEnt = (h, dom, f) => Object.keys((h && h.states) || {}).sort().find(id => id.indexOf(dom + '.') === 0 && (!f || f(h.states[id]))) || '';
 /* base commune : en-tête, image, repli, actions.
    Source unique (src/core/app-base.js), incluse par chaque module au build.
    Points d’extension : _discover (obligatoire), _css, _ids, _ckey, _title, _click, _empty, _build, _update.

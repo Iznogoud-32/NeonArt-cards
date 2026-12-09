@@ -78,7 +78,7 @@ class NClock extends A {
   disconnectedCallback(){ if(this._iv){ clearInterval(this._iv); this._iv=null; } }
   _update(){}
   static getConfigElement(){ return document.createElement('neonart-clock-editor'); }
-  static getStubConfig(){ return {brand:'MAISON', subtitle:'Tableau de bord', tag:'HESTIA', color:'cyan', frame:true}; }
+  static getStubConfig(){ return {brand:'MAISON', subtitle:'Tableau de bord', color:'cyan', frame:true}; }
 }
 
 /* Éditeur visuel du bandeau titre + horloge : les clés inconnues (card_mod, grid_options…) sont conservées. */

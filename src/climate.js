@@ -459,11 +459,11 @@ const VIG = {green: ['Pas de vigilance', P.green], yellow: ['Vigilance jaune', '
 const RAIN = t => /forte/i.test(t) ? '#2a5cff' : /mod/i.test(t) ? P.blue : /faible/i.test(t) ? '#7fb4ff' : /pluie|averse/i.test(t) ? P.blue : '';
 
 /* ---------- météo ---------- */
-const WXD = {entity: 'weather.meteo_france_prevision_isle_jourdain_l_isle_jourdain', temperature_entity: 'sensor.ilisle54_temperature', humidity_entity: 'sensor.ilisle54_relative_humidity', wind_entity: 'sensor.ilisle54_wind_speed', gust_entity: 'sensor.ilisle54_wind_gust', wind_dir_entity: 'sensor.ilisle54_wind_direction_degrees', pressure_entity: 'sensor.ilisle54_pressure', uv_entity: 'sensor.ilisle54_uv_index', rain_today_entity: 'sensor.ilisle54_precipitation_today', rain_rate_entity: 'sensor.ilisle54_precipitation_rate', dewpoint_entity: 'sensor.ilisle54_dewpoint', solar_entity: 'sensor.ilisle54_solar_radiation', cloud_entity: 'sensor.meteo_france_prevision_isle_jourdain_l_isle_jourdain_cloud_cover', alert_entity: 'sensor.meteo_france_prevision_isle_jourdain_32_weather_alert', next_rain_entity: 'sensor.meteo_france_prevision_isle_jourdain_l_isle_jourdain_next_rain', sun_entity: 'sun.sun'};
+const WXD = {entity: '', sun_entity: 'sun.sun'};
 class NeonWeatherCard extends NeonClBase {
   static getStubConfig() { return {name: 'Météo'}; }
   static getConfigElement() { return document.createElement('neonart-weather-card-editor'); }
-  _discover(h, c) { const r = cfgEnts(h, c, WXD); if (!r.T.entity || !h.states[r.T.entity]) return null; r.name = 'Météo'; return r; }
+  _discover(h, c) { const r = cfgEnts(h, c, Object.assign({}, WXD, {entity: firstEnt(h, 'weather')})); if (!r.T.entity || !h.states[r.T.entity]) return null; r.name = 'Météo'; return r; }
   disconnectedCallback() { super.disconnectedCallback(); this._unsub(); this._subId = null; }
   _unsub() { (this._us || []).forEach(u => { try { u(); } catch (e) {} }); this._us = []; }
   _sub() {
@@ -561,7 +561,10 @@ const AQ_ITEMS = [['pm25', 'Particules PM2.5', 'mdi:blur'], ['pm10', 'Particules
 const PO_ITEMS = [['gramine', 'Graminées', 'mdi:grass'], ['ambroisie', 'Ambroisie', 'mdi:sprout'], ['armoise', 'Armoise', 'mdi:leaf'], ['aulne', 'Aulne', 'mdi:tree'], ['bouleau', 'Bouleau', 'mdi:tree-outline'], ['olivier', 'Olivier', 'mdi:sprout-outline']];
 class NeonAtmoBase extends NeonClBase {
   _discover(h, c) {
-    const z = c.zone || 'l_isle_jourdain', p = 'sensor.atmo_france_', S = h.states, T = {}, all = [], G = this.constructor.GLOBAL;
+    const p = 'sensor.atmo_france_', S = h.states, T = {}, all = [], G = this.constructor.GLOBAL;
+    /* zone : celle de la configuration, sinon la première trouvée */
+    let z = c.zone; if (!z) { const id = Object.keys(S).sort().find(i => i.indexOf(p + G + '_') === 0 && !/_j_1$/.test(i)); z = id ? id.slice((p + G + '_').length) : ''; }
+    if (!z) return null;
     const put = (k, id) => { if (S[id]) { T[k] = id; all.push(id); } };
     put('g', p + G + '_' + z); put('g1', p + G + '_' + z + '_j_1');
     this.constructor.ITEMS.forEach(([k]) => { const b = this.constructor.LEVEL(k); put(k, p + b + '_' + z); put(k + '_1', p + b + '_' + z + '_j_1'); put(k + '_c', p + 'concentration_' + k + '_' + z); });
@@ -580,22 +583,22 @@ class NeonAtmoBase extends NeonClBase {
   }
 }
 class NeonAirQualityCard extends NeonAtmoBase {
-  static getStubConfig() { return {name: 'Air extérieur', zone: 'l_isle_jourdain'}; }
+  static getStubConfig() { return {name: 'Air extérieur'}; }
   static getConfigElement() { return document.createElement('neonart-air-quality-card-editor'); }
 }
 NeonAirQualityCard.GLOBAL = 'qualite_globale'; NeonAirQualityCard.ITEMS = AQ_ITEMS; NeonAirQualityCard.LEVEL = k => k; NeonAirQualityCard.LABELS = AQ_L; NeonAirQualityCard.SORT = false;
 NeonAirQualityCard.DEF = {accent: 'green'};
 NeonAirQualityCard.ICON = 'mdi:weather-dust'; NeonAirQualityCard.TITLE = 'Air extérieur'; NeonAirQualityCard.KEY = 'naq';
-NeonAirQualityCard.EMPTY = 'Aucun capteur Atmo France trouvé pour cette zone (ex. l_isle_jourdain).';
+NeonAirQualityCard.EMPTY = 'Aucun capteur Atmo France trouvé (zone : fin du nom des entités, par exemple paris).';
 class NeonPollenCard extends NeonAtmoBase {
-  static getStubConfig() { return {name: 'Pollens', zone: 'l_isle_jourdain'}; }
+  static getStubConfig() { return {name: 'Pollens'}; }
   static getConfigElement() { return document.createElement('neonart-pollen-card-editor'); }
 }
 NeonPollenCard.GLOBAL = 'qualite_globale_pollen'; NeonPollenCard.ITEMS = PO_ITEMS; NeonPollenCard.LEVEL = k => 'niveau_' + k; NeonPollenCard.LABELS = PO_L; NeonPollenCard.SORT = true;
 NeonPollenCard.DEF = {accent: 'amber'};
 NeonPollenCard.ICON = 'mdi:flower-pollen'; NeonPollenCard.TITLE = 'Pollens'; NeonPollenCard.KEY = 'npo';
-NeonPollenCard.EMPTY = 'Aucun capteur pollen Atmo France trouvé pour cette zone (ex. l_isle_jourdain).';
-const ATMO_S = acc => ({schema: baseSchema({domain: 'sensor'}).filter(x => x.name !== 'entity').concat([{name: 'zone', selector: {text: {}}}]), labels: {zone: 'Zone Atmo France (suffixe des capteurs, ex. l_isle_jourdain)'}, dflt: Object.assign({accent: acc, zone: 'l_isle_jourdain'}, APP_DFLT), truedef: ['collapsible']});
+NeonPollenCard.EMPTY = 'Aucun capteur pollen Atmo France trouvé (zone : fin du nom des entités, par exemple paris).';
+const ATMO_S = acc => ({schema: baseSchema({domain: 'sensor'}).filter(x => x.name !== 'entity').concat([{name: 'zone', selector: {text: {}}}]), labels: {zone: 'Zone Atmo France (fin du nom des capteurs ; vide = la première trouvée)'}, dflt: Object.assign({accent: acc}, APP_DFLT), truedef: ['collapsible']});
 class NeonAirQualityCardEditor extends NeonAppEditor {}
 NeonAirQualityCardEditor.S = ATMO_S('green');
 class NeonPollenCardEditor extends NeonAppEditor {}
@@ -608,7 +611,7 @@ window.customCards.push({type: 'neonart-air-quality-card', name: 'NeonArt Air Qu
 window.customCards.push({type: 'neonart-pollen-card', name: 'NeonArt Pollen Card', description: 'Pollens Atmo France : niveau global, niveau et concentration par taxon, lendemain'});
 
 /* ---------- air intérieur ---------- */
-const IAD = {pm25_entity: 'sensor.air_quality_sensor_pm25', voc_entity: 'sensor.air_quality_sensor_voc_index', temperature_entity: 'sensor.air_quality_sensor_temperature', humidity_entity: 'sensor.air_quality_sensor_humidity', co2_entity: ''};
+const IAD = {pm25_entity: '', voc_entity: '', temperature_entity: '', humidity_entity: '', co2_entity: ''};
 const pmQ = v => isNaN(v) ? [0, '—'] : v <= 10 ? [1, 'Bon'] : v <= 25 ? [2, 'Moyen'] : v <= 50 ? [3, 'Dégradé'] : [4, 'Mauvais'];
 const vocQ = v => isNaN(v) ? [0, '—'] : v < 150 ? [1, 'Bon'] : v < 250 ? [2, 'Moyen'] : v < 400 ? [3, 'Dégradé'] : [4, 'Mauvais'];
 const co2Q = v => isNaN(v) ? [0, '—'] : v < 800 ? [1, 'Bon'] : v < 1000 ? [2, 'Moyen'] : v < 1500 ? [3, 'Dégradé'] : [4, 'Mauvais'];
@@ -743,9 +746,9 @@ const ACT = {cooling: ['Refroidit', P.cyan], heating: ['Chauffe', P.amber], dryi
 const FAN = {auto: 'Auto', low: 'Faible', medium: 'Moyen', middle: 'Moyen', high: 'Fort', strong: 'Fort', quiet: 'Silence', silent: 'Silence', turbo: 'Turbo', on: 'On', off: 'Off'};
 const SWING = {off: 'Fixe', on: 'Oscillation', vertical: 'Vertical', horizontal: 'Horizontal', both: 'Les deux'};
 class NeonAcCard extends NeonClBase {
-  static getStubConfig() { return {name: 'Climatisation', entity: 'climate.climatiseur_2'}; }
+  static getStubConfig(h) { return {name: 'Climatisation', entity: firstEnt(h, 'climate')}; }
   static getConfigElement() { return document.createElement('neonart-ac-card-editor'); }
-  _discover(h, c) { const id = c.entity || 'climate.climatiseur_2'; if (!h.states[id]) return null; return {T: {entity: id}, all: [id], name: 'Climatisation'}; }
+  _discover(h, c) { const id = c.entity || firstEnt(h, 'climate'); if (!h.states[id]) return null; return {T: {entity: id}, all: [id], name: 'Climatisation'}; }
   _update() {
     const s = this._s('entity'), A = s.attributes || {}, on = sok(s) && s.state !== 'off';
     if (!sok(s)) { this._st('Indisponible', P.grey); this._main(`<div class="idle"><ha-icon icon="mdi:lan-disconnect"></ha-icon>Le climatiseur ne répond pas.</div>`); return; }

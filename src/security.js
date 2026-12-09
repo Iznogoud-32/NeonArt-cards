@@ -434,13 +434,13 @@ const ALS = {
   arming: ['Armement…', 'mdi:shield-sync', P.amber], disarming: ['Désarmement…', 'mdi:shield-sync', P.cyan], pending: ['Délai d’entrée…', 'mdi:shield-alert', P.amber], triggered: ['ALARME !', 'mdi:shield-alert', P.red]
 };
 const ARM = [[2, 'armed_away', 'alarm_arm_away', 'Absent', 'mdi:shield-lock', P.red], [1, 'armed_home', 'alarm_arm_home', 'Présence', 'mdi:shield-home', P.amber], [4, 'armed_night', 'alarm_arm_night', 'Partiel', 'mdi:shield-moon', P.purple], [32, 'armed_vacation', 'alarm_arm_vacation', 'Vacances', 'mdi:shield-airplane', P.red], [16, 'armed_custom_bypass', 'alarm_arm_custom_bypass', 'Perso.', 'mdi:shield-star', P.amber]];
-const ALD = {entity: 'alarm_control_panel.somfy_home_alarm_maison', siren_entity: 'switch.somfy_home_alarm_siren', sos_entity: 'button.somfy_home_alarm_sos'};
-const ALX = [{entity: 'switch.sirene_interieure_sound_enabled', name: 'Sirène intérieure · son', icon: 'mdi:volume-high'}, {entity: 'switch.sirene_interieure_light_enabled', name: 'Sirène intérieure · flash', icon: 'mdi:alarm-light'}, {entity: 'switch.sirene_exterieure_sound_enabled', name: 'Sirène extérieure · son', icon: 'mdi:volume-high'}, {entity: 'switch.sirene_exterieure_light_enabled', name: 'Sirène extérieure · flash', icon: 'mdi:alarm-light'}];
+const ALD = {entity: '', siren_entity: '', sos_entity: ''};
+const ALX = [];
 class NeonAlarmCard extends NeonScBase {
   static getStubConfig() { return {name: 'Alarme'}; }
   static getConfigElement() { return document.createElement('neonart-alarm-card-editor'); }
   _discover(h, c) {
-    const r = cfgEnts(h, c, ALD); if (!r.T.entity || !h.states[r.T.entity]) return null;
+    const r = cfgEnts(h, c, Object.assign({}, ALD, {entity: firstEnt(h, 'alarm_control_panel')})); if (!r.T.entity || !h.states[r.T.entity]) return null;
     r.ex = (c.extra_entities || ALX).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && h.states[x.entity]);
     r.op = c.check_openings === false ? [] : openList(h, {entities: c.openings, exclude: c.exclude}).map(x => x.entity);
     r.all = r.all.concat(r.ex.map(x => x.entity), r.op); r.name = 'Alarme'; return r;
@@ -659,12 +659,14 @@ customElements.define('neonart-hazard-card-editor', NeonHazardCardEditor);
 window.customCards.push({type: 'neonart-hazard-card', name: 'NeonArt Hazard Card', description: 'Risques domestiques : fumée, CO, chaleur, fuite d’eau, pile et remplacement du détecteur'});
 
 /* ---------- journal ---------- */
-const LOGD = ['alarm_control_panel.somfy_home_alarm_maison', 'event.porte_d_entree_ding', 'binary_sensor.porte_d_entree_motion', 'binary_sensor.bureau_motion_sensor', 'binary_sensor.chambre_parentale_motion_sensor', 'binary_sensor.myggspray_wrlss_mtn_sensor_occupation'];
+/* sans « entities » : centrales d’alarme, sonnettes, détecteurs de mouvement et de présence, ouvertures */
+const autoLog = h => Object.keys(h.states).filter(id => { const s = h.states[id], d = s.attributes.device_class, e = (h.entities || {})[id] || {}; if (e.hidden || e.entity_category) return false;
+  return id.indexOf('alarm_control_panel.') === 0 || (id.indexOf('event.') === 0 && d === 'doorbell') || (id.indexOf('binary_sensor.') === 0 && ['motion', 'occupancy', 'presence'].indexOf(d) >= 0); }).sort();
 class NeonSecurityLogCard extends NeonScBase {
   static getStubConfig() { return {name: 'Journal'}; }
   static getConfigElement() { return document.createElement('neonart-security-log-card-editor'); }
   _discover(h, c) {
-    const L = (c.entities || LOGD.concat(autoOpenings(h, c.exclude))).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && x.entity && h.states[x.entity]);
+    const L = (c.entities || autoLog(h).concat(autoOpenings(h, c.exclude))).map(x => typeof x === 'string' ? {entity: x} : x).filter(x => x && x.entity && h.states[x.entity]);
     if (!L.length) return null; const M = {}; L.forEach(x => { M[x.entity] = x; });
     return {T: {}, all: L.map(x => x.entity), L, M, name: 'Journal'};
   }

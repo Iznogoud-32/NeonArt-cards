@@ -387,7 +387,7 @@ class NeonEnBase extends NeonPoolBase {
 }
 
 /* ---------- compteur Linky ---------- */
-const LK_DFLT = {power_entity: 'sensor.zlinky_sinsts', peak_entity: 'sensor.zlinky_smaxsn', voltage_entity: 'sensor.zlinky_urms1', current_entity: 'sensor.zlinky_irms1', tariff_entity: 'sensor.zlinky_current_price', subscribed_entity: 'sensor.zlinky_pref', hp_entity: 'sensor.zlinky_easf02', hc_entity: 'sensor.zlinky_easf01', total_entity: 'sensor.zlinky_east'};
+const LK_DFLT = {power_entity: '', peak_entity: '', voltage_entity: '', current_entity: '', tariff_entity: '', subscribed_entity: '', hp_entity: '', hc_entity: '', total_entity: ''};
 class NeonLinkyCard extends NeonEnBase {
   static getStubConfig() { return {name: 'Compteur'}; }
   static getConfigElement() { return document.createElement('neonart-linky-card-editor'); }
@@ -461,7 +461,7 @@ const statDailyMulti = async (hass, ids, days) => {
 class NeonEnergyCostCard extends NeonEnBase {
   static getStubConfig() { return {name: 'Consommation'}; }
   static getConfigElement() { return document.createElement('neonart-energy-cost-card-editor'); }
-  _discover(h, c) { const r = cfgEnts(h, c, {hp_entity: 'sensor.zlinky_easf02', hc_entity: 'sensor.zlinky_easf01'}); if (!r.T.hp_entity && !r.T.hc_entity) return null; r.name = 'Consommation'; return r; }
+  _discover(h, c) { const r = cfgEnts(h, c, {hp_entity: '', hc_entity: ''}); if (!r.T.hp_entity && !r.T.hc_entity) return null; r.name = 'Consommation'; return r; }
   _fetch() {
     if (this._busy) return; this._busy = true;
     const T = this._r.T, ids = [T.hp_entity, T.hc_entity].filter(Boolean);
@@ -519,7 +519,7 @@ NeonEnergyCostCardEditor.S = {schema: baseSchema({domain: 'sensor'}).filter(x =>
   {type:'grid', name:'', schema:[{name:'hp_entity', selector:ES}, {name:'hc_entity', selector:ES}]},
   {type:'grid', name:'', schema:[{name:'price_hp', selector:{number:{min:0, max:2, step:0.0001, mode:'box', unit_of_measurement:'€/kWh'}}}, {name:'price_hc', selector:{number:{min:0, max:2, step:0.0001, mode:'box', unit_of_measurement:'€/kWh'}}}]},
   {name:'days', selector:{number:{min:7, max:30, step:1, mode:'box', unit_of_measurement:'j'}}}
-]), labels: {hp_entity:'Index heures pleines (kWh)', hc_entity:'Index heures creuses (kWh)', price_hp:'Prix HP', price_hc:'Prix HC', days:'Jours affichés'}, dflt: Object.assign({accent: 'amber', days: 14, hp_entity: 'sensor.zlinky_easf02', hc_entity: 'sensor.zlinky_easf01'}, APP_DFLT), truedef: ['collapsible']};
+]), labels: {hp_entity:'Index heures pleines (kWh)', hc_entity:'Index heures creuses (kWh)', price_hp:'Prix HP', price_hc:'Prix HC', days:'Jours affichés'}, dflt: Object.assign({accent: 'amber', days: 14}, APP_DFLT), truedef: ['collapsible']};
 customElements.define('neonart-energy-cost-card', NeonEnergyCostCard);
 customElements.define('neonart-energy-cost-card-editor', NeonEnergyCostCardEditor);
 window.customCards.push({type: 'neonart-energy-cost-card', name: 'NeonArt Energy Cost Card', description: 'Consommation et coût : jour, hier, 7 et 30 jours, histogramme HP/HC, répartition'});
