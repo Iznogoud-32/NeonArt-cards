@@ -11,6 +11,10 @@ Carte Lovelace « Lave-vaisselle » (charte néon, repliable, éditeur visuel, i
 - Statistiques de consommation, masquées quand la carte est repliée.
 - Détection automatique : aucune entité à saisir.
 
+## Compatibilité (NeonArt 1.1)
+
+ConnectLife est détecté automatiquement. Pour une autre intégration (Home Connect, SmartThings, Miele…), choisis l’appareil (`device`) : état, temps restant (minutes, « h:mm » ou heure de fin), durée, programme, phase, porte, départ différé et boutons sont reconnus d’après leurs noms.
+
 ## Prérequis
 - intégration **ConnectLife** (Gorenje, Hisense, ASKO).
 

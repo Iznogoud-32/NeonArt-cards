@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0 — 2026-12-09
+Cartes génériques : plus aucune entité propre à une installation dans le code.
+- Valeurs par défaut : météo, climatisation, accueil et alarme prennent la première entité du domaine ; Atmo France la première zone trouvée ; le journal de sécurité les alarmes, sonnettes, détecteurs de mouvement / présence et ouvertures. Linky, piscine, air intérieur et notifications se configurent dans l’éditeur. Aucun lien de navigation par défaut.
+- NAS : ReadyNAS, Synology DSM, QNAP ou tout appareil ; rôles imposables (processeur, mémoire, température, ventilateur, débits, uptime, arrêt).
+- Routeur : Freebox, Fritz!Box, Asus, UniFi, Netgear, Keenetic, MikroTik, TP-Link, Huawei LTE, ou tout appareil.
+- Switch : ports trouvés sur l’appareil choisi (port N, eth N, lan N…), en plus du préfixe Netgear Plus.
+- Wi-Fi maillé : bornes au choix (`nodes`) en plus des TP-Link Deco.
+- Lave-vaisselle et lave-linge : appareil au choix, rôles génériques (état, temps restant, programme, phase, porte…).
+- Éditeurs : choix d’un appareil (`device`) ; sections repliables sans nom prises en charge.
+
 ## 1.0.3 — 2026-12-09
 - Risques : plus d’entités Nest Protect écrites en dur. Sans `items`, la carte reprend tous les capteurs de fumée, CO, chaleur, gaz et fuite d’eau ; pile et date de remplacement se choisissent dans l’éditeur.
 - Indisponibles : l’intégration Nest Legacy (`nest_legacy`) est surveillée par défaut.

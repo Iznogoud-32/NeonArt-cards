@@ -13,6 +13,12 @@ avec éditeur visuel complet.
 - **Liste des ports** : nom, vitesse de lien, débit descendant ↓ et montant ↑ avec barre proportionnelle à la capacité du lien.
 - **Historique** : un clic sur un port ouvre le graphique ↓ / ↑ (1 h, 6 h, 24 h).
 
+## Compatibilité (NeonArt 1.1)
+
+Deux façons de trouver les ports :
+- `prefix` (ou `entity` d’un port) : entités nommées `<préfixe>_port_N_status / _link_speed / _receiving / _sending` (Netgear Plus) ;
+- `device` : n’importe quel switch ; les ports sont les entités de l’appareil dont l’identifiant contient `port N`, `eth N`, `lan N`, `ge N`… (état : binary_sensor ; vitesse ; débits rx / tx).
+
 ## Installation
 
 HACS / Marketplace : dépôt personnalisé, catégorie *Dashboard* (plugin). Manuelle : copier `dist/neonart-switch-card.js`

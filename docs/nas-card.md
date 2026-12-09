@@ -14,6 +14,13 @@ Carte Lovelace de monitoring d'un **NAS Netgear ReadyNAS** (charte néon, compac
 - Repliée : volume, alertes et système restent visibles.
 - Détection automatique : aucune entité à saisir.
 
+## Compatibilité (NeonArt 1.1)
+
+- **ReadyNAS** (`readynaslocal`), **Synology DSM** (`synology_dsm`) et **QNAP** (`qnap`) : volumes, disques, processeur, mémoire, réseau et arrêt sont reconnus automatiquement.
+- **Tout autre NAS** : choisis l’appareil (`device`) ; la carte devine les rôles d’après les entités (pourcentages processeur / mémoire / volume, température, ventilateur, débits, bouton d’arrêt, capteurs de problème).
+- Chaque rôle peut être imposé : `cpu_entity`, `memory_entity`, `temperature_entity`, `fan_entity`, `rx_entity`, `tx_entity`, `uptime_entity`, `shutdown_entity`.
+- `snmp_prefix` reste disponible pour des capteurs SNMP (charge, mémoire, swap, réseau).
+
 ## Prérequis
 - Intégration **ReadyNAS Local** (plateforme `readynaslocal`).
 - Facultatif : l'intégration **SNMP** pour le NAS, avec des capteurs nommés `sensor.<nom>_charge_1_min`, `_cpu_inactif`, `_memoire_totale`, `_memoire_libre`, `_memoire_tampons`, `_memoire_cache`, `_swap_total`, `_swap_libre`, `_reseau_recu`, `_reseau_emis`. Le préfixe est détecté seul ou fixé par `snmp_prefix`.

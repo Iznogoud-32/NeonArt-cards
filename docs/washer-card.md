@@ -11,6 +11,10 @@ Carte Lovelace « Lave-linge » (charte néon, repliable, éditeur visuel, image
 - Statistiques de consommation, masquées quand la carte est repliée.
 - Détection automatique : aucune entité à saisir.
 
+## Compatibilité (NeonArt 1.1)
+
+hOn (Haier / Candy) est détecté automatiquement. Pour une autre intégration (Home Connect, SmartThings, Miele…), choisis l’appareil (`device`) : temps restant, état / phase, programme, porte, essorage, température et erreurs sont reconnus d’après leurs noms.
+
 ## Prérequis
 - intégration **hOn** (Haier, Candy).
 

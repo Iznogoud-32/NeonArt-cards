@@ -12,6 +12,10 @@ Carte Lovelace de monitoring d'un **Wi-Fi mesh TP-Link Deco** (charte néon, com
 - Réseaux invités / IoT, boutons Actualiser et Interrogation auto.
 - Détection automatique via l'intégration `tplink_deco` : aucune entité à saisir.
 
+## Compatibilité (NeonArt 1.1)
+
+Sans réglage, les bornes **TP-Link Deco** sont détectées. Pour un autre système maillé, liste les bornes dans `nodes` (appareils) : la première est la principale ; état, clients, débits et IP sont devinés d’après leurs entités.
+
 ## Installation (HACS)
 Dépôt personnalisé → type *Dashboard*.
 
