@@ -189,6 +189,8 @@ const discoverSlzb = (hass, cfg) => {
     else if (tk === 'zigbee_update') rr(id).up = id; else if (tk === 'zigbee_restart') rr(id).rb = id;
   });
   R.radios = Object.keys(rad).map(k => rad[k]).sort((a, b) => a.n - b.n);
+  /* numérotation 1, 2… même si Home Assistant a suffixé les identifiants (deuxième passerelle, une seule puce) */
+  R.radios.forEach((x, i) => { x.n = i + 1; });
   return R;
 };
 const SLZB_CSS = `
