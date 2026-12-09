@@ -446,7 +446,7 @@ class NeonPoolWaterCard extends NeonPoolBase {
     if (cl && cl.v > cl.d[6][1]) adv.push(['mdi:flask-minus-outline', 'Chlore élevé : réduire la chloration, éviter la baignade si > 5 mg/L', lvl(cl) === 3 ? P.red : P.amber, cl.id]);
     if (!cl && orp && orp.v < orp.d[6][0]) adv.push(['mdi:flask-plus-outline', 'Redox bas : désinfection insuffisante', lvl(orp) === 3 ? P.red : P.amber, orp.id]);
     if (adv.length) html += `<div class="alerts">${adv.map(a => this._al(a[0], a[1], a[2], a[3])).join('')}</div>`;
-    if (!have.length) html += `<div class="idle" style="--c:${P.grey}"><ha-icon icon="mdi:information-outline"></ha-icon>En attente des capteurs (${rows.map(r => esc(r.d[1])).join(', ')})</div>`;
+    if (!have.length) html += `<div class="idle" style="--c:${P.grey}"><ha-icon icon="mdi:information-outline"></ha-icon>${rows.length ? `En attente des capteurs (${rows.map(r => esc(r.d[1])).join(', ')})` : 'Choisis les capteurs (température, pH, chlore, redox, sel) dans l’éditeur.'}</div>`;
     else { const t = Math.max.apply(null, have.map(r => Date.parse(r.s.last_updated) || 0)); if (t) html += `<div class="idle" style="--c:${P.blue}"><ha-icon icon="mdi:clock-outline"></ha-icon>Dernière mesure : <b>${esc(dayFmt(t))}</b></div>`; }
     this._main(html);
   }

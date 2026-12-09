@@ -459,7 +459,7 @@ const VIG = {green: ['Pas de vigilance', P.green], yellow: ['Vigilance jaune', '
 const RAIN = t => /forte/i.test(t) ? '#2a5cff' : /mod/i.test(t) ? P.blue : /faible/i.test(t) ? '#7fb4ff' : /pluie|averse/i.test(t) ? P.blue : '';
 
 /* ---------- météo ---------- */
-const WXD = {entity: '', sun_entity: 'sun.sun'};
+const WXD = {entity: '', temperature_entity: '', humidity_entity: '', wind_entity: '', gust_entity: '', wind_dir_entity: '', pressure_entity: '', uv_entity: '', rain_today_entity: '', rain_rate_entity: '', dewpoint_entity: '', solar_entity: '', cloud_entity: '', alert_entity: '', next_rain_entity: '', sun_entity: 'sun.sun'};
 class NeonWeatherCard extends NeonClBase {
   static getStubConfig() { return {name: 'Météo'}; }
   static getConfigElement() { return document.createElement('neonart-weather-card-editor'); }

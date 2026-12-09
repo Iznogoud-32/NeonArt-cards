@@ -4833,7 +4833,7 @@ class NeonPoolWaterCard extends NeonPoolBase {
     if (cl && cl.v > cl.d[6][1]) adv.push(['mdi:flask-minus-outline', 'Chlore élevé : réduire la chloration, éviter la baignade si > 5 mg/L', lvl(cl) === 3 ? P.red : P.amber, cl.id]);
     if (!cl && orp && orp.v < orp.d[6][0]) adv.push(['mdi:flask-plus-outline', 'Redox bas : désinfection insuffisante', lvl(orp) === 3 ? P.red : P.amber, orp.id]);
     if (adv.length) html += `<div class="alerts">${adv.map(a => this._al(a[0], a[1], a[2], a[3])).join('')}</div>`;
-    if (!have.length) html += `<div class="idle" style="--c:${P.grey}"><ha-icon icon="mdi:information-outline"></ha-icon>En attente des capteurs (${rows.map(r => esc(r.d[1])).join(', ')})</div>`;
+    if (!have.length) html += `<div class="idle" style="--c:${P.grey}"><ha-icon icon="mdi:information-outline"></ha-icon>${rows.length ? `En attente des capteurs (${rows.map(r => esc(r.d[1])).join(', ')})` : 'Choisis les capteurs (température, pH, chlore, redox, sel) dans l’éditeur.'}</div>`;
     else { const t = Math.max.apply(null, have.map(r => Date.parse(r.s.last_updated) || 0)); if (t) html += `<div class="idle" style="--c:${P.blue}"><ha-icon icon="mdi:clock-outline"></ha-icon>Dernière mesure : <b>${esc(dayFmt(t))}</b></div>`; }
     this._main(html);
   }
@@ -5380,7 +5380,7 @@ const CARD16 = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'S
 const cardinal = b => isNaN(b) ? '' : CARD16[Math.round(((b % 360) + 360) % 360 / 22.5) % 16];
 const VIG = {green: ['Pas de vigilance', P.green], yellow: ['Vigilance jaune', '#f0e641'], orange: ['Vigilance orange', P.amber], red: ['Vigilance rouge', P.red]};
 const RAIN = t => /forte/i.test(t) ? '#2a5cff' : /mod/i.test(t) ? P.blue : /faible/i.test(t) ? '#7fb4ff' : /pluie|averse/i.test(t) ? P.blue : '';
-const WXD = {entity: '', sun_entity: 'sun.sun'};
+const WXD = {entity: '', temperature_entity: '', humidity_entity: '', wind_entity: '', gust_entity: '', wind_dir_entity: '', pressure_entity: '', uv_entity: '', rain_today_entity: '', rain_rate_entity: '', dewpoint_entity: '', solar_entity: '', cloud_entity: '', alert_entity: '', next_rain_entity: '', sun_entity: 'sun.sun'};
 class NeonWeatherCard extends NeonClBase {
   static getStubConfig() { return {name: 'Météo'}; }
   static getConfigElement() { return document.createElement('neonart-weather-card-editor'); }
