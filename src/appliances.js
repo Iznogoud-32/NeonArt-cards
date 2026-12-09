@@ -153,30 +153,76 @@ const devEnts = (hass, did, plat) => {
   Object.keys(E).forEach(id => { const e = E[id]; if (e.device_id !== did || (plat && e.platform !== plat)) return; all.push(id); if (e.translation_key && !T[e.translation_key]) T[e.translation_key] = id; });
   return {T, all};
 };
+/* rôles génériques : une clé attendue par la carte → alias (clé de traduction, fin d’identifiant ou expression), pour les autres intégrations */
+const roleFill = (h, T, ids, roles) => {
+  const E = h.entities || {};
+  Object.keys(roles).forEach(k => {
+    if (T[k]) return;
+    const [doms, al] = roles[k];
+    const id = ids.find(i => { const dom = i.split('.')[0], oid = i.split('.')[1], tk = (E[i] || {}).translation_key; if (doms && doms.indexOf(dom) < 0) return false;
+      return al.some(a => a instanceof RegExp ? a.test(oid) : tk === a || oid === a || oid.endsWith('_' + a)); });
+    if (id) T[k] = id;
+  });
+};
+/* durée restante en minutes : nombre (min, h, s), « h:mm[:ss] » ou horodatage de fin */
+const mins = s => {
+  if (!sok(s)) return NaN; const a = s.attributes || {}, st = String(s.state);
+  if (a.device_class === 'timestamp') { const t = Date.parse(st); return isNaN(t) ? NaN : Math.max(0, (t - Date.now()) / 60000); }
+  const m = /^(\d+):(\d{2})(?::(\d{2}))?$/.exec(st); if (m) return m[3] !== undefined ? +m[1] * 60 + +m[2] + +m[3] / 60 : +m[1] * 60 + +m[2];
+  const x = parseFloat(st); if (isNaN(x)) return NaN; const u = a.unit_of_measurement; return u === 'h' ? x * 60 : u === 's' ? x / 60 : x;
+};
+/* appareil : choisi (device / entity), sinon le premier de l’intégration par défaut qui porte l’entité témoin */
+const appDev = (h, c, plat, probe) => {
+  const E = h.entities || {};
+  let did = c.device || (c.entity && E[c.entity] ? E[c.entity].device_id : '');
+  if (!did) Object.keys(E).some(id => E[id].platform === plat && probe(id, E[id]) && (did = E[id].device_id));
+  return did;
+};
+const SENS = ['sensor'], BIN = ['binary_sensor'], BTN = ['button'];
+const DW_ROLES = {
+  device_status: [SENS, ['operation_state', 'operating_state', 'machine_state', 'run_state', 'current_status', /(^|_)(status|state)$/]],
+  curent_program_remaining_time: [SENS, ['remaining_program_time', 'remaining_time', 'remain_time', 'completion_time', 'finish_time', /remain|restant/]],
+  curent_program_duration: [SENS, ['program_duration', 'total_time', 'estimated_duration', /duration|dur[ée]e/]],
+  selected_program_id_status: [['sensor', 'select'], ['active_program', 'selected_program', 'program_name', 'current_course', /program(?!.*(phase|remain|duration|progress))/]],
+  current_program_phase: [SENS, ['program_phase', 'program_progress', 'current_phase', 'job_state', /phase|stage|[ée]tape/]],
+  door_status: [BIN, ['door', 'door_state', /door|porte/]],
+  delay_start: [BIN, ['delayed_start', /delay|diff[ée]r/]],
+  start: [BTN, ['start_pause', /start|d[ée]marr/]], stop: [BTN, [/stop|cancel|arr[eê]t/]]
+};
+const WM_ROLES = {
+  remaining_time: [SENS, ['remaining_program_time', 'remain_time', 'completion_time', 'finish_time', /remain|restant/]],
+  program_phase: [SENS, ['operation_state', 'operating_state', 'machine_state', 'job_state', 'current_phase', /phase|stage|state$|status$/]],
+  program_name: [['sensor', 'select'], ['active_program', 'selected_program', 'current_course', /program(?!.*(phase|remain|duration|progress))/]],
+  door_status: [BIN, ['door', 'door_state', /door|porte/]],
+  spin_speed: [['sensor', 'select', 'number'], [/spin|essor/]],
+  temperature: [['sensor', 'select', 'number'], [/temperature/]],
+  error: [SENS, [/error|erreur|fault/]]
+};
 const devName = (hass, did) => { const d = (hass.devices || {})[did] || {}; return d.name_by_user || d.name || ''; };
 
 /* @include core/app-base.js */
 /* cartes « appareil » : feuilles de style communes */
 class AppBase extends NeonAppBase { _css() { return CSS + CSS2 + SLZB_CSS + APP_CSS; } }
-/* lave-vaisselle ConnectLife (Gorenje / Hisense / ASKO) */
+/* éditeur : appareil quelconque (remplace le choix d’une entité) */
+const devSchema = () => baseSchema({}).map(x => x.name === 'entity' ? {name: 'device', selector: {device: {}}} : x);
+/* lave-vaisselle : ConnectLife (Gorenje / Hisense / ASKO), ou autre intégration via les rôles génériques */
 const DW_REFILL = ['fill_salt','rinse_aid_refill','auto_dose_refill'];
 const DW_MAINT = ['alarm_clean_the_filters','alarm_run_selfcleaning'];
 class NeonDishwasherCard extends AppBase {
   static getStubConfig() { return {name: 'Lave-vaisselle'}; }
   static getConfigElement() { return document.createElement('neonart-dishwasher-card-editor'); }
   _discover(h, c) {
-    const E = h.entities || {}, plat = c.platform || 'connectlife';
-    let did = c.entity && E[c.entity] ? E[c.entity].device_id : '';
-    if (!did) Object.keys(E).some(id => E[id].platform === plat && E[id].translation_key === 'device_status' && (did = E[id].device_id));
+    const did = appDev(h, c, c.platform || 'connectlife', (id, e) => e.translation_key === 'device_status');
     if (!did) return null;
-    const {T, all} = devEnts(h, did, plat);
-    if (!T.device_status) return null;
+    const {T, all} = devEnts(h, did, c.platform || '');
+    roleFill(h, T, all, DW_ROLES);
+    if (!T.device_status && !T.curent_program_remaining_time) return null;
     const errs = Object.keys(T).filter(k => /^error_f\d+/.test(k)).sort();
     return {did, name: devName(h, did) || 'Lave-vaisselle', T, all, errs};
   }
   _update() {
     const r = this._r, T = r.T, ds = this._s('device_status'), st = sok(ds) ? String(ds.state).toLowerCase() : '';
-    const rem = num(this._s('curent_program_remaining_time')), tot = num(this._s('curent_program_duration'));
+    const rem = mins(this._s('curent_program_remaining_time')), tot = mins(this._s('curent_program_duration'));
     const delay = sok(this._s('delay_start')) && this._s('delay_start').state === 'on';
     const errs = r.errs.filter(k => { const s = this._s(k); return s && s.state === 'on'; });
     const run = /run|progress|busy|wash|dry|rins/.test(st), pause = /pause/.test(st), done = /finish|end|complete|done/.test(st), off = !st || /off|standby|disconnect/.test(st);
@@ -202,7 +248,7 @@ class NeonDishwasherCard extends AppBase {
       const end = !isNaN(rem) ? 'fin vers ' + hhmm(Date.now() + rem * 60000) : '';
       html += this._runBlock(isNaN(rem) ? '—' : dur(rem), 'restant', end, this._f(this._s('current_program_phase')), p, pause ? P.amber : delay ? P.purple : P.cyan);
     } else {
-      const last = num(this._s('curent_program_duration'));
+      const last = mins(this._s('curent_program_duration'));
       html += `<div class="idle" style="--c:${stC}"><ha-icon icon="${done ? 'mdi:check-circle-outline' : 'mdi:dishwasher'}"></ha-icon>${done ? 'Cycle terminé' : 'Prêt'}${!isNaN(last) && last > 0 ? ` · durée prévue <b>${dur(last)}</b>` : ''}</div>`;
     }
     /* alertes */
@@ -228,9 +274,9 @@ class NeonDishwasherCard extends AppBase {
 }
 NeonDishwasherCard.DEF = {accent: 'cyan'};
 NeonDishwasherCard.ICON = 'mdi:dishwasher'; NeonDishwasherCard.TITLE = 'Lave-vaisselle'; NeonDishwasherCard.KEY = 'ndw';
-NeonDishwasherCard.EMPTY = 'Lave-vaisselle introuvable : choisis une entité de l’intégration ConnectLife dans l’éditeur.';
+NeonDishwasherCard.EMPTY = 'Lave-vaisselle introuvable : choisis l’appareil dans l’éditeur (ConnectLife, Home Connect, SmartThings, Miele…).';
 class NeonDishwasherCardEditor extends NeonAppEditor {}
-NeonDishwasherCardEditor.S = {schema: baseSchema({integration: 'connectlife'}), labels: {}, dflt: Object.assign({accent: 'cyan'}, APP_DFLT), truedef: ['collapsible']};
+NeonDishwasherCardEditor.S = {schema: devSchema(), labels: {}, dflt: Object.assign({accent: 'cyan'}, APP_DFLT), truedef: ['collapsible']};
 customElements.define('neonart-dishwasher-card', NeonDishwasherCard);
 customElements.define('neonart-dishwasher-card-editor', NeonDishwasherCardEditor);
 window.customCards = window.customCards || [];
@@ -241,22 +287,21 @@ class NeonWasherCard extends AppBase {
   static getStubConfig() { return {name: 'Lave-linge'}; }
   static getConfigElement() { return document.createElement('neonart-washer-card-editor'); }
   _discover(h, c) {
-    const E = h.entities || {}, plat = c.platform || 'hon';
-    let did = c.entity && E[c.entity] ? E[c.entity].device_id : '';
-    if (!did) Object.keys(E).some(id => E[id].platform === plat && /_remaining_time$/.test(id) && (did = E[id].device_id));
+    const did = appDev(h, c, c.platform || 'hon', id => /_remaining_time$/.test(id));
     if (!did) return null;
-    const {all} = devEnts(h, did, plat), T = {};
+    const {all} = devEnts(h, did, c.platform || ''), T = {};
     all.forEach(id => {
       const oid = id.split('.')[1]; let best = '';
       WM_KEYS.forEach(k => { if ((oid === k || oid.endsWith('_' + k)) && k.length > best.length) best = k; });
       if (best && !T[best]) T[best] = id;
     });
+    roleFill(h, T, all, WM_ROLES);
     if (!T.remaining_time && !T.program_phase) return null;
     return {did, name: devName(h, did) || 'Lave-linge', T, all};
   }
   _update() {
     const T = this._r.T, on = k => { const s = this._s(k); return !!s && s.state === 'on'; };
-    const rem = num(this._s('remaining_time')), ph = num(this._s('program_phase')), es = this._s('error');
+    const rem = mins(this._s('remaining_time')), ph = num(this._s('program_phase')), es = this._s('error');
     const err = sok(es) && !/^0*$/.test(String(es.state)) && !/no.?error|none/i.test(es.state);
     const run = rem > 0, pause = run && on('paused'), door = on('door_status');
     if (run) this._tot = Math.max(this._tot || 0, rem); else this._tot = 0;
@@ -303,9 +348,9 @@ class NeonWasherCard extends AppBase {
 }
 NeonWasherCard.DEF = {accent: 'blue'};
 NeonWasherCard.ICON = 'mdi:washing-machine'; NeonWasherCard.TITLE = 'Lave-linge'; NeonWasherCard.KEY = 'nwm';
-NeonWasherCard.EMPTY = 'Lave-linge introuvable : choisis une entité de l’intégration hOn dans l’éditeur.';
+NeonWasherCard.EMPTY = 'Lave-linge introuvable : choisis l’appareil dans l’éditeur (hOn, Home Connect, SmartThings, Miele…).';
 class NeonWasherCardEditor extends NeonAppEditor {}
-NeonWasherCardEditor.S = {schema: baseSchema({integration: 'hon'}), labels: {}, dflt: Object.assign({accent: 'blue'}, APP_DFLT), truedef: ['collapsible']};
+NeonWasherCardEditor.S = {schema: devSchema(), labels: {}, dflt: Object.assign({accent: 'blue'}, APP_DFLT), truedef: ['collapsible']};
 customElements.define('neonart-washer-card', NeonWasherCard);
 customElements.define('neonart-washer-card-editor', NeonWasherCardEditor);
 window.customCards = window.customCards || [];

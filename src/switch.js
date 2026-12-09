@@ -261,6 +261,29 @@ const portIds = (p, n) => ({
   rx:  `sensor.${p}_port_${n}_receiving`,
   tx:  `sensor.${p}_port_${n}_sending`
 });
+/* ports d’un switch : par préfixe (noms « <préfixe>_port_N_status/link_speed/receiving/sending »),
+   sinon d’après les entités de l’appareil dont l’identifiant contient port N, eth N, lan N, ge N… */
+const PORT_RE = /(?:^|_)(?:port|eth|lan|ge|gi|gbe|sfp)_?(\d+)(?:_|$)/;
+const scanPorts = (h, c) => {
+  const S = (h && h.states) || {}, E = (h && h.entities) || {};
+  if (c.prefix) { const n = c.ports || detectPorts(S, c.prefix); if (n) return Array.from({length: n}, (x, i) => portIds(c.prefix, i + 1)); }
+  const did = c.device || (c.entity && E[c.entity] ? E[c.entity].device_id : '');
+  if (!did) return [];
+  const P = {};
+  Object.keys(E).forEach(id => {
+    if (E[id].device_id !== did) return;
+    const oid = id.split('.')[1], m = PORT_RE.exec(oid); if (!m) return;
+    const n = +m[1], p = P[n] = P[n] || {st: '', sp: '', rx: '', tx: ''}, dom = id.split('.')[0], a = (S[id] && S[id].attributes) || {};
+    if (dom === 'binary_sensor') { if (!p.st || a.device_class === 'connectivity') p.st = id; }
+    else if (dom !== 'sensor') return;
+    else if (/speed|vitesse|link/.test(oid) && a.device_class !== 'data_rate') p.sp = p.sp || id;
+    else if (/(^|_)(rx|recei\w*|download|in)(_|$)/.test(oid)) p.rx = p.rx || id;
+    else if (/(^|_)(tx|send\w*|sent|upload|out)(_|$)/.test(oid)) p.tx = p.tx || id;
+  });
+  const nums = Object.keys(P).map(Number), max = c.ports || (nums.length ? Math.max.apply(null, nums) : 0);
+  return Array.from({length: max}, (x, i) => P[i + 1] || {st: '', sp: '', rx: '', tx: ''});
+};
+const fwOf = c => c.firmware_entity || (c.prefix ? 'sensor.' + c.prefix + '_switch_firmware' : '');
 const prefixOf = e => { const m = /^(?:sensor|binary_sensor)\.(.+)_port_\d+_[a-z_]+$/.exec(e || ''); return m ? m[1] : ''; };
 const detectPorts = (states, p) => {
   let max = 0; const re = new RegExp('^(?:binary_sensor|sensor)\\.' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '_port_(\\d+)_');
@@ -281,7 +304,6 @@ class HestiaSwitchCard extends NeonAppBase {
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     const prefix = config.prefix || prefixOf(config.entity);
-    if (!prefix) throw new Error('Choisis un capteur de port du switch (entity) ou renseigne prefix');
     super.setConfig(Object.assign({}, config, {prefix}));
     if (!this._c.product_image && config.image) this._c.product_image = config.image;
     if (!config.product_height && config.image_height) this._c.product_height = config.image_height;
@@ -292,28 +314,26 @@ class HestiaSwitchCard extends NeonAppBase {
     this._hass = h;
     if (!this._c) return;
     try {
-      if (this._c.ports) this._dn = this._c.ports;
-      else if (!this._dn || (!this._built && !this._tried)) { this._dn = detectPorts(h.states, this._c.prefix); }
-      const n = this._dn || 0;
-      if (!this._built || n !== this._n) { this._n = n; this._build(); this._built = true; this._objs = null; }
+      const ports = scanPorts(h, this._c), pk = JSON.stringify(ports);
+      if (!this._built || pk !== this._pk) { this._pk = pk; this._ports = ports; this._n = ports.length; this._build(); this._built = true; this._objs = null; }
       const st = h.states || {};
       if (this._c.uptime_entity && !this._upT) this._upT = setInterval(() => { try { if (this._built) this._update(); } catch (e) {} }, 60000);
-      const objs = this._pids.map(i => [st[i.st], st[i.sp], st[i.rx], st[i.tx]]).reduce((a, b) => a.concat(b), []).concat([st[this._c.firmware_entity || 'sensor.' + this._c.prefix + '_switch_firmware'], st[this._c.uptime_entity]]);
+      const objs = this._pids.map(i => [st[i.st], st[i.sp], st[i.rx], st[i.tx]]).reduce((a, b) => a.concat(b), []).concat([st[fwOf(this._c)], st[this._c.uptime_entity]]);
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
-    } catch (err) { this._fail(err); this._tried = true; this._dn = this._c.ports || 0; }
+    } catch (err) { this._fail(err); }
   }
   disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._upT); this._upT = null; }
   getCardSize() { return 3 + Math.ceil((this._n || 8) / 2); }
   _css() { return CSS; }
-  _ckey() { return 'hsc:' + this._c.prefix; }
+  _ckey() { return 'hsc:' + (this._c.prefix || this._c.device || ''); }
   _title() { return this._c.name || 'Switch'; }
 
   _label(n) { const l = (this._c.labels || {})[n] || (this._c.labels || {})[String(n)]; return l ? String(l) : ''; }
 
   _build() {
     const c = this._c, R = this.shadowRoot, n = this._n || 0;
-    this._pids = []; for (let i = 1; i <= n; i++) this._pids.push(portIds(c.prefix, i));
+    this._pids = this._ports || [];
     const cols = c.layout === 'single' ? n : Math.ceil(n / 2);
     let face = '', list = '';
     for (let i = 1; i <= n; i++) {
@@ -370,7 +390,7 @@ class HestiaSwitchCard extends NeonAppBase {
         });
       }
     });
-    const S = h.states || {}, fwS = S[c.firmware_entity || 'sensor.' + c.prefix + '_switch_firmware'];
+    const S = h.states || {}, fwS = S[fwOf(c)];
     const fw = c.show_firmware !== false && fwS && fwS.state !== 'unknown' && fwS.state !== 'unavailable' ? fwS.state : '';
     const upt = c.uptime_entity && c.show_uptime !== false ? fmtUptime(S[c.uptime_entity]) : '';
     const dn = fmtRate(totD, mode), upn = fmtRate(totU, mode);
@@ -385,7 +405,7 @@ class HestiaSwitchCard extends NeonAppBase {
   /* ---------- historique des badges ---------- */
   _pill(k) {
     const c = this._c, h = this._hass, mode = c.rate_unit === 'mbyte' ? 'mbyte' : 'mbit';
-    if (k === 'fw') return moreInfo(this, c.firmware_entity || 'sensor.' + c.prefix + '_switch_firmware');
+    if (k === 'fw') return moreInfo(this, fwOf(c));
     if (k === 'upt') return moreInfo(this, c.uptime_entity);
     const swap = !!c.swap_updown, rate = key => ({entities: this._pids.map(i => i[key]).filter(e => h.states[e]), agg: 'sum',
       conv: (v, e) => { const s = h.states[e], f = UNIT_BPS[(s && s.attributes.unit_of_measurement) || 'MB/s']; const x = parseFloat(v); return isNaN(x) ? NaN : x * (f === undefined ? 1e6 : f); }});
@@ -489,7 +509,7 @@ class HestiaSwitchCard extends NeonAppBase {
 /* ---------- éditeur visuel ---------- */
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', image:'Photo du switch (chemin /local/…, URL ou média)', image_height:'Hauteur de la photo', accent:'Couleur d’accent',
-  entity:'Un capteur d’un port du switch (détecte le préfixe)', ports:'Nombre de ports (vide = auto)', layout:'Disposition de la façade',
+  device:'Switch (appareil)', entity:'Ou : un capteur d’un port (détecte le préfixe des noms)', ports:'Nombre de ports (vide = auto)', layout:'Disposition de la façade',
   product_image:'Image du switch (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée', collapsible:'Carte repliable (masque la liste des ports)', default_state:'État initial', blink:'Clignotement des LED', rate_unit:'Unité des débits',
   swap_updown:'Inverser ↓ / ↑', show_list:'Afficher la liste des ports', hide_down:'Masquer les ports non connectés', show_firmware:'Afficher le firmware', firmware_entity:'Capteur de firmware (auto si vide)', uptime_entity:'Capteur d’uptime (date de démarrage ou durée)', labels:'Noms des ports'
 };
@@ -498,6 +518,7 @@ const MAIN = [
   {name:'subtitle', selector:TXT},
   {type:'grid', name:'', schema:[
     {name:'accent', selector:SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']])}]},
+  {name:'device', selector:{device:{}}},
   {name:'entity', selector:{entity:{domain:['sensor','binary_sensor']}}},
   {type:'grid', name:'', schema:[
     {name:'ports', selector:{number:{min:1, max:64, step:1, mode:'box'}}},
@@ -542,8 +563,8 @@ Object.assign(HestiaSwitchCard, {DEF: {accent: 'cyan', image_height: 150, layout
 
 class HestiaSwitchCardEditor extends NeonAppEditor {
   _count() {
-    const c = this._config, p = c.prefix || prefixOf(c.entity);
-    return c.ports || (p && this._hass ? detectPorts(this._hass.states, p) : 0) || 16;
+    const c = this._config;
+    return scanPorts(this._hass, Object.assign({}, c, {prefix: c.prefix || prefixOf(c.entity)})).length || 16;
   }
   /* noms des ports : section repliable « labels », une ligne par port détecté */
   _spec() {

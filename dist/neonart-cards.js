@@ -127,7 +127,7 @@ class NeonAppBase extends HTMLElement {
 const TXT = {text:{}};
 const SEL = a2 => ({select:{mode:'dropdown', options:a2.map(a => ({value:a[0], label:a[1]}))}});
 const ACCENTS = SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']]);
-const BASE_LABELS = {name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité de l’appareil (auto si vide)', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée', collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial'};
+const BASE_LABELS = {name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité de l’appareil (auto si vide)', device:'Appareil (vide = détection automatique)', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée', collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial'};
 const baseSchema = (entSel, extra) => [
   {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
   {name:'subtitle', selector:TXT}, {name:'accent', selector:ACCENTS}, {name:'entity', selector:{entity:entSel}},
@@ -303,12 +303,6 @@ const CNF_CSS = `
 .bt button{cursor:pointer;padding:8px 16px;border-radius:10px;font:inherit;font-size:12.5px;font-weight:700;color:#cfe3f5;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
 .bt button.ok{color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-color:color-mix(in srgb,var(--c) 55%,transparent)}
 `;
-const MAIN = [
-  {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
-  {name:'subtitle', selector:TXT},
-  {name:'accent', selector:SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']])},
-  {name:'product_image', selector:TXT}
-];
 const pn = v => { const x = parseFloat(v); return isNaN(x) ? NaN : x; };
 const DFLT = {show_image_collapsed:false, accent:'green', photo_bg:'dark', product_height:120, default_state:'collapsed'};
 const fint = v => isNaN(v) ? '—' : Number(v).toLocaleString('fr-FR', {maximumFractionDigits: 0});
@@ -1440,6 +1434,27 @@ const portIds = (p, n) => ({
   rx:  `sensor.${p}_port_${n}_receiving`,
   tx:  `sensor.${p}_port_${n}_sending`
 });
+const PORT_RE = /(?:^|_)(?:port|eth|lan|ge|gi|gbe|sfp)_?(\d+)(?:_|$)/;
+const scanPorts = (h, c) => {
+  const S = (h && h.states) || {}, E = (h && h.entities) || {};
+  if (c.prefix) { const n = c.ports || detectPorts(S, c.prefix); if (n) return Array.from({length: n}, (x, i) => portIds(c.prefix, i + 1)); }
+  const did = c.device || (c.entity && E[c.entity] ? E[c.entity].device_id : '');
+  if (!did) return [];
+  const P = {};
+  Object.keys(E).forEach(id => {
+    if (E[id].device_id !== did) return;
+    const oid = id.split('.')[1], m = PORT_RE.exec(oid); if (!m) return;
+    const n = +m[1], p = P[n] = P[n] || {st: '', sp: '', rx: '', tx: ''}, dom = id.split('.')[0], a = (S[id] && S[id].attributes) || {};
+    if (dom === 'binary_sensor') { if (!p.st || a.device_class === 'connectivity') p.st = id; }
+    else if (dom !== 'sensor') return;
+    else if (/speed|vitesse|link/.test(oid) && a.device_class !== 'data_rate') p.sp = p.sp || id;
+    else if (/(^|_)(rx|recei\w*|download|in)(_|$)/.test(oid)) p.rx = p.rx || id;
+    else if (/(^|_)(tx|send\w*|sent|upload|out)(_|$)/.test(oid)) p.tx = p.tx || id;
+  });
+  const nums = Object.keys(P).map(Number), max = c.ports || (nums.length ? Math.max.apply(null, nums) : 0);
+  return Array.from({length: max}, (x, i) => P[i + 1] || {st: '', sp: '', rx: '', tx: ''});
+};
+const fwOf = c => c.firmware_entity || (c.prefix ? 'sensor.' + c.prefix + '_switch_firmware' : '');
 const prefixOf = e => { const m = /^(?:sensor|binary_sensor)\.(.+)_port_\d+_[a-z_]+$/.exec(e || ''); return m ? m[1] : ''; };
 const detectPorts = (states, p) => {
   let max = 0; const re = new RegExp('^(?:binary_sensor|sensor)\\.' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '_port_(\\d+)_');
@@ -1457,7 +1472,6 @@ class HestiaSwitchCard extends NeonAppBase {
   setConfig(config) {
     if (!config) throw new Error('Configuration manquante');
     const prefix = config.prefix || prefixOf(config.entity);
-    if (!prefix) throw new Error('Choisis un capteur de port du switch (entity) ou renseigne prefix');
     super.setConfig(Object.assign({}, config, {prefix}));
     if (!this._c.product_image && config.image) this._c.product_image = config.image;
     if (!config.product_height && config.image_height) this._c.product_height = config.image_height;
@@ -1468,28 +1482,26 @@ class HestiaSwitchCard extends NeonAppBase {
     this._hass = h;
     if (!this._c) return;
     try {
-      if (this._c.ports) this._dn = this._c.ports;
-      else if (!this._dn || (!this._built && !this._tried)) { this._dn = detectPorts(h.states, this._c.prefix); }
-      const n = this._dn || 0;
-      if (!this._built || n !== this._n) { this._n = n; this._build(); this._built = true; this._objs = null; }
+      const ports = scanPorts(h, this._c), pk = JSON.stringify(ports);
+      if (!this._built || pk !== this._pk) { this._pk = pk; this._ports = ports; this._n = ports.length; this._build(); this._built = true; this._objs = null; }
       const st = h.states || {};
       if (this._c.uptime_entity && !this._upT) this._upT = setInterval(() => { try { if (this._built) this._update(); } catch (e) {} }, 60000);
-      const objs = this._pids.map(i => [st[i.st], st[i.sp], st[i.rx], st[i.tx]]).reduce((a, b) => a.concat(b), []).concat([st[this._c.firmware_entity || 'sensor.' + this._c.prefix + '_switch_firmware'], st[this._c.uptime_entity]]);
+      const objs = this._pids.map(i => [st[i.st], st[i.sp], st[i.rx], st[i.tx]]).reduce((a, b) => a.concat(b), []).concat([st[fwOf(this._c)], st[this._c.uptime_entity]]);
       if (this._objs && objs.length === this._objs.length && objs.every((o, i) => o === this._objs[i])) return;
       this._objs = objs; this._update();
-    } catch (err) { this._fail(err); this._tried = true; this._dn = this._c.ports || 0; }
+    } catch (err) { this._fail(err); }
   }
   disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._upT); this._upT = null; }
   getCardSize() { return 3 + Math.ceil((this._n || 8) / 2); }
   _css() { return CSS; }
-  _ckey() { return 'hsc:' + this._c.prefix; }
+  _ckey() { return 'hsc:' + (this._c.prefix || this._c.device || ''); }
   _title() { return this._c.name || 'Switch'; }
 
   _label(n) { const l = (this._c.labels || {})[n] || (this._c.labels || {})[String(n)]; return l ? String(l) : ''; }
 
   _build() {
     const c = this._c, R = this.shadowRoot, n = this._n || 0;
-    this._pids = []; for (let i = 1; i <= n; i++) this._pids.push(portIds(c.prefix, i));
+    this._pids = this._ports || [];
     const cols = c.layout === 'single' ? n : Math.ceil(n / 2);
     let face = '', list = '';
     for (let i = 1; i <= n; i++) {
@@ -1546,7 +1558,7 @@ class HestiaSwitchCard extends NeonAppBase {
         });
       }
     });
-    const S = h.states || {}, fwS = S[c.firmware_entity || 'sensor.' + c.prefix + '_switch_firmware'];
+    const S = h.states || {}, fwS = S[fwOf(c)];
     const fw = c.show_firmware !== false && fwS && fwS.state !== 'unknown' && fwS.state !== 'unavailable' ? fwS.state : '';
     const upt = c.uptime_entity && c.show_uptime !== false ? fmtUptime(S[c.uptime_entity]) : '';
     const dn = fmtRate(totD, mode), upn = fmtRate(totU, mode);
@@ -1561,7 +1573,7 @@ class HestiaSwitchCard extends NeonAppBase {
   /* ---------- historique des badges ---------- */
   _pill(k) {
     const c = this._c, h = this._hass, mode = c.rate_unit === 'mbyte' ? 'mbyte' : 'mbit';
-    if (k === 'fw') return moreInfo(this, c.firmware_entity || 'sensor.' + c.prefix + '_switch_firmware');
+    if (k === 'fw') return moreInfo(this, fwOf(c));
     if (k === 'upt') return moreInfo(this, c.uptime_entity);
     const swap = !!c.swap_updown, rate = key => ({entities: this._pids.map(i => i[key]).filter(e => h.states[e]), agg: 'sum',
       conv: (v, e) => { const s = h.states[e], f = UNIT_BPS[(s && s.attributes.unit_of_measurement) || 'MB/s']; const x = parseFloat(v); return isNaN(x) ? NaN : x * (f === undefined ? 1e6 : f); }});
@@ -1663,7 +1675,7 @@ class HestiaSwitchCard extends NeonAppBase {
 }
 const LABELS = {
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', image:'Photo du switch (chemin /local/…, URL ou média)', image_height:'Hauteur de la photo', accent:'Couleur d’accent',
-  entity:'Un capteur d’un port du switch (détecte le préfixe)', ports:'Nombre de ports (vide = auto)', layout:'Disposition de la façade',
+  device:'Switch (appareil)', entity:'Ou : un capteur d’un port (détecte le préfixe des noms)', ports:'Nombre de ports (vide = auto)', layout:'Disposition de la façade',
   product_image:'Image du switch (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée', collapsible:'Carte repliable (masque la liste des ports)', default_state:'État initial', blink:'Clignotement des LED', rate_unit:'Unité des débits',
   swap_updown:'Inverser ↓ / ↑', show_list:'Afficher la liste des ports', hide_down:'Masquer les ports non connectés', show_firmware:'Afficher le firmware', firmware_entity:'Capteur de firmware (auto si vide)', uptime_entity:'Capteur d’uptime (date de démarrage ou durée)', labels:'Noms des ports'
 };
@@ -1672,6 +1684,7 @@ const MAIN = [
   {name:'subtitle', selector:TXT},
   {type:'grid', name:'', schema:[
     {name:'accent', selector:SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']])}]},
+  {name:'device', selector:{device:{}}},
   {name:'entity', selector:{entity:{domain:['sensor','binary_sensor']}}},
   {type:'grid', name:'', schema:[
     {name:'ports', selector:{number:{min:1, max:64, step:1, mode:'box'}}},
@@ -1696,8 +1709,8 @@ const MAIN = [
 Object.assign(HestiaSwitchCard, {DEF: {accent: 'cyan', image_height: 150, layout: 'dual', blink: 'always', rate_unit: 'mbit', show_list: true}, KEY: 'hsc', ICON: 'mdi:switch', TITLE: 'Switch'});
 class HestiaSwitchCardEditor extends NeonAppEditor {
   _count() {
-    const c = this._config, p = c.prefix || prefixOf(c.entity);
-    return c.ports || (p && this._hass ? detectPorts(this._hass.states, p) : 0) || 16;
+    const c = this._config;
+    return scanPorts(this._hass, Object.assign({}, c, {prefix: c.prefix || prefixOf(c.entity)})).length || 16;
   }
   /* noms des ports : section repliable « labels », une ligne par port détecté */
   _spec() {
@@ -2184,6 +2197,12 @@ const LABELS = {
   temp_entity:'Capteur de température CPU (optionnel)', sensors:'Capteurs supplémentaires : température, énergie, puissance… (clic = historique)', net_rx:'Capteur débit entrant de l’hôte (optionnel)', net_tx:'Capteur débit sortant de l’hôte (optionnel)',
   show_guests:'Afficher les VM / conteneurs', hide_stopped:'Masquer les machines arrêtées', sort:'Tri des machines', stop_mode:'Type d’arrêt', confirm_actions:'Demander confirmation avant redémarrer / arrêter', hidden_guests:'Machines masquées', guests:'Noms personnalisés'
 };
+const MAIN = [
+  {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
+  {name:'subtitle', selector:TXT},
+  {name:'accent', selector:SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']])},
+  {name:'product_image', selector:TXT}
+];
 const MAIN2 = [
   {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
   {name:'photo_bg', selector:SEL([['light','Clair (photo sur fond blanc)'],['dark','Sombre (PNG transparent)']])},
@@ -2235,7 +2254,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({type: 'neonart-homelab-card', name: 'NeonArt Homelab Card', description: 'Monitoring Proxmox : hôte (CPU, RAM, disque, sauvegardes, réseau), VM/CT avec actions, photo du serveur'});
 })(); } catch (e) { console.error('neonart-cards [homelab]', e); }
 
-/* ===== router — NeonArt Router Card — monitoring routeur / Freebox (WAN, LAN, débits, températures) ===== */
+/* ===== router — NeonArt Router Card — monitoring d’un routeur ou d’une box (WAN, LAN, débits, températures) ===== */
 try { (() => {
 if (customElements.get('neonart-router-card')) return;
 const CSS = `
@@ -2330,28 +2349,38 @@ const fmtUptime = v => {
   return d ? d + ' j ' + h + ' h' : h ? h + ' h ' + m + ' min' : m + ' min';
 };
 const tcol = t => t >= 80 ? P.red : t >= 70 ? P.amber : t >= 55 ? P.cyan : P.green;
+const RT_PLAT = ['freebox', 'fritz', 'asuswrt', 'unifi', 'netgear', 'keenetic_ndms2', 'mikrotik', 'tplink_router', 'huawei_lte', 'upnp'];
+const RT_TK = {rate_down: 'rate_down', kb_s_received: 'rate_down', download_speed: 'rate_down', rx_rate: 'rate_down', download_rate: 'rate_down', download_speed_bps: 'rate_down',
+  rate_up: 'rate_up', kb_s_sent: 'rate_up', upload_speed: 'rate_up', tx_rate: 'rate_up', upload_rate: 'rate_up', upload_speed_bps: 'rate_up',
+  wifi: 'wifi', raid_degraded: 'raid', wan_status: 'wan', is_connected: 'wan', external_ip: 'ip', wan_ip: 'ip', reboot: 'reboot', restart: 'reboot'};
 const discoverRouter = (hass, cfg) => {
   const E = hass.entities || {}, D = hass.devices || {}, S = hass.states || {};
-  let did = cfg.entity && E[cfg.entity] ? E[cfg.entity].device_id : '';
-  if (!did) Object.keys(E).some(id => E[id].platform === 'freebox' && E[id].translation_key === 'rate_down' && (did = E[id].device_id));
+  let did = cfg.device || (cfg.entity && E[cfg.entity] ? E[cfg.entity].device_id : '');
+  if (!did) RT_PLAT.some(p => Object.keys(E).some(id => E[id].platform === p && E[id].device_id && (RT_TK[E[id].translation_key] === 'rate_down' || /down|received/.test(id)) && (did = E[id].device_id)));
   if (!did) return null;
   const R = {did, name: (D[did] || {}).name_by_user || (D[did] || {}).name || 'Routeur', rate_down:'', rate_up:'', temps:[], fans:[], disks:[], reboot:'', wifi:'', raid:'', tracker:'', wan:'', ip:'', clients:[]};
+  const pid = Object.keys(E).find(id => E[id].device_id === did && RT_PLAT.indexOf(E[id].platform) >= 0), plat = pid ? E[pid].platform : '';
+  const dn = (D[did] || {}).name;
   Object.keys(E).forEach(id => {
-    const e = E[id], dom = id.split('.')[0], s = S[id], u = s && s.attributes ? s.attributes.unit_of_measurement : '';
-    if (e.platform === 'freebox' && e.device_id === did) {
-      if (e.translation_key === 'rate_down') R.rate_down = id;
-      else if (e.translation_key === 'rate_up') R.rate_up = id;
-      else if (dom === 'sensor' && u === 'rpm') R.fans.push(id);
-      else if (dom === 'sensor' && u === '°C') (/disque|disk/i.test(id) ? R.disks : R.temps).push(id);
-      else if (dom === 'button' && s && s.attributes.device_class === 'restart') R.reboot = id;
-      else if (e.translation_key === 'wifi') R.wifi = id;
-      else if (e.translation_key === 'raid_degraded') R.raid = R.raid || id;
-      else if (dom === 'device_tracker') R.tracker = id;
-    } else if (e.platform === 'freebox' && dom === 'device_tracker') R.clients.push(id);
-    else if (e.platform === 'upnp' && (D[e.device_id] || {}).name === (D[did] || {}).name) { if (e.translation_key === 'wan_status') R.wan = id; else if (e.translation_key === 'external_ip') R.ip = id; }
+    const e = E[id], dom = id.split('.')[0], s = S[id], a = (s && s.attributes) || {}, u = a.unit_of_measurement || '', n = id + ' ' + (a.friendly_name || '');
+    if (e.device_id === did) {
+      const role = RT_TK[e.translation_key];
+      if (role === 'rate_down' || role === 'rate_up' || role === 'wan' || role === 'ip') { if (dom !== 'button' && !R[role]) R[role] = id; return; }
+      if (role === 'wifi' && dom === 'switch') { if (!R.wifi) R.wifi = id; return; }
+      if (role === 'raid') { R.raid = R.raid || id; return; }
+      if (dom === 'sensor' && u === 'rpm') R.fans.push(id);
+      else if (dom === 'sensor' && (u === '°C' || a.device_class === 'temperature')) (/disque|disk|hdd/i.test(n) ? R.disks : R.temps).push(id);
+      else if (dom === 'button' && (a.device_class === 'restart' || role === 'reboot' || /reboot|red[ée]marr/i.test(n))) R.reboot = R.reboot || id;
+      else if (dom === 'device_tracker') R.tracker = R.tracker || id;
+      else if (dom === 'sensor' && a.device_class === 'data_rate' && !R.rate_down && /down|rx|recei|t[ée]l[ée]charg/i.test(n)) R.rate_down = id;
+      else if (dom === 'sensor' && a.device_class === 'data_rate' && !R.rate_up && /up\b|_up_|upload|tx|sent|envoi/i.test(n)) R.rate_up = id;
+      else if (dom === 'switch' && !R.wifi && /wi_?fi|wlan/i.test(id)) R.wifi = id;
+      else if (dom === 'binary_sensor' && !R.wan && a.device_class === 'connectivity' && /wan|internet|connect/i.test(n)) R.wan = id;
+      else if (dom === 'sensor' && !R.ip && /(wan|external|public).*ip|ip.*(wan|external|v4)/i.test(id)) R.ip = id;
+    } else if (plat && e.platform === plat && dom === 'device_tracker' && plat !== 'upnp') R.clients.push(id);
+    else if (e.platform === 'upnp' && dn && (D[e.device_id] || {}).name === dn) { if (e.translation_key === 'wan_status' && !R.wan) R.wan = id; else if (e.translation_key === 'external_ip' && !R.ip) R.ip = id; }
   });
-  R.rate_down = cfg.rx_entity || R.rate_down; R.rate_up = cfg.tx_entity || R.rate_up; R.wan = cfg.wan_entity || R.wan; R.ip = cfg.ip_entity || R.ip;
-  R.reboot = cfg.reboot_entity || R.reboot; R.wifi = cfg.wifi_entity || R.wifi;
+  [['rx_entity', 'rate_down'], ['tx_entity', 'rate_up'], ['wan_entity', 'wan'], ['ip_entity', 'ip'], ['reboot_entity', 'reboot'], ['wifi_entity', 'wifi']].forEach(([k, f]) => { if (cfg[k]) R[f] = cfg[k]; });
   [R.temps, R.fans, R.disks, R.clients].forEach(a => a.sort());
   return R;
 };
@@ -2379,7 +2408,7 @@ const ACT = {
   wifi:   {icon:'mdi:wifi',     c:P.cyan,  label:'Wi-Fi'}
 };
 class HestiaRouterCard extends NeonAppBase {
-  static getStubConfig(hass) { const r = hass && discoverRouter(hass, {}); return {name: 'Routeur', entity: r ? r.tracker : ''}; }
+  static getStubConfig() { return {name: 'Routeur'}; }
   static getConfigElement() { return document.createElement('neonart-router-card-editor'); }
   getCardSize() { return 8; }
   _discover(h, c) { return discoverRouter(h, c); }
@@ -2433,7 +2462,7 @@ class HestiaRouterCard extends NeonAppBase {
   _update() {
     const h = this._hass, c = this._c, R = this.shadowRoot, S = h.states, r = this._r, mode = c.rate_unit === 'mbyte' ? 'mbyte' : 'mbit';
     const set = (el, html) => { if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; };
-    if (!r) { set(R.querySelector('[data-main]'), '<div class="empty">Routeur introuvable : choisis une entité du routeur dans l’éditeur (intégration Freebox).</div>'); set(R.querySelector('[data-env]'), ''); return; }
+    if (!r) { set(R.querySelector('[data-main]'), '<div class="empty">Routeur introuvable : choisis l’appareil dans l’éditeur (Freebox, Fritz!Box, Asus, UniFi… ou autre).</div>'); set(R.querySelector('[data-env]'), ''); return; }
     const tr = S[r.tracker], at = (tr && tr.attributes) || {}, wan = S[r.wan], online = wan ? wan.state === 'on' : (tr ? tr.state === 'home' : true);
     const rx = rateOf(S[r.rate_down]), tx = rateOf(S[r.rate_up]), fd = fmtRate(rx, mode), fu = fmtRate(tx, mode);
     const upt = fmtUptime(at.uptime), ip = (S[r.ip] && S[r.ip].state !== 'unknown' && S[r.ip].state !== 'unavailable') ? S[r.ip].state : (at.IPv4 || '');
@@ -2532,7 +2561,7 @@ class HestiaRouterCard extends NeonAppBase {
 Object.assign(HestiaRouterCard, {DEF: {accent: 'cyan', rate_unit: 'mbit', show_lan: true, show_temps: true, show_fans: true, show_disks: true, confirm_actions: true}, KEY: 'hrc', KEYN: 'router', ICON: 'mdi:router-wireless', TITLE: 'Routeur'});
 const ADV_KEYS = ['wan_entity','ip_entity','rx_entity','tx_entity','reboot_entity','wifi_entity'];
 const LABELS = {
-  name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité du routeur (auto si vide)', product_image:'Photo du routeur (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo', show_image_collapsed:'Image visible quand la carte est repliée',
+  name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', device:'Routeur ou box (vide = le premier trouvé)', entity:'Une entité du routeur', product_image:'Photo du routeur (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', rate_unit:'Unité des débits', max_down:'Débit descendant max (Mbit/s, pour la barre)', max_up:'Débit montant max (Mbit/s, pour la barre)',
   show_lan:'Afficher le réseau local', show_temps:'Afficher les températures', show_fans:'Afficher la ventilation', show_disks:'Afficher les disques', confirm_actions:'Demander confirmation avant redémarrer / Wi-Fi',
   wan_entity:'État WAN (binary_sensor)', ip_entity:'IP externe (sensor)', rx_entity:'Débit descendant (sensor)', tx_entity:'Débit montant (sensor)', reboot_entity:'Bouton de redémarrage', wifi_entity:'Interrupteur Wi-Fi', adv:'Entités personnalisées'
@@ -2541,7 +2570,7 @@ const MAIN = [
   {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
   {name:'subtitle', selector:TXT},
   {name:'accent', selector:SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']])},
-  {name:'entity', selector:{entity:{}}},
+  {name:'device', selector:{device:{}}},
   {name:'product_image', selector:TXT}
 ];
 const MAIN2 = [
@@ -2569,7 +2598,7 @@ HestiaRouterCardEditor.S = {schema: MAIN.concat(MAIN2), labels: LABELS, dflt: DF
 customElements.define('neonart-router-card', HestiaRouterCard);
 customElements.define('neonart-router-card-editor', HestiaRouterCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonart-router-card', name: 'NeonArt Router Card', description: 'Routeur / Freebox : WAN, débits, appareils, températures, ventilation, redémarrage, photo'});
+window.customCards.push({type: 'neonart-router-card', name: 'NeonArt Router Card', description: 'Routeur ou box : WAN, débits, appareils, températures, ventilation, redémarrage, photo'});
 })(); } catch (e) { console.error('neonart-cards [router]', e); }
 
 /* ===== slzb — NeonArt SLZB Card — passerelle SMLIGHT SLZB (1 ou 2 puces Zigbee/Thread) ===== */
@@ -3058,7 +3087,28 @@ const BAND = {band2_4:['2,4 GHz', P.amber], band5:['5 GHz', P.cyan], band5_1:['5
 const bandOf = t => BAND[t] || [t ? String(t) : '—', P.grey];
 const SUF = [['_total_down','tdown'], ['_total_up','tup'], ['_connected_clients','clients'], ['_ip_address','ip'], ['_backhaul_max_speed','bhmax'], ['_backhaul_speed','bhspeed'], ['_backhaul_type','bhtype'],
   ['_internet_online','inet'], ['_deco_online','online'], ['_guest_wifi','guest'], ['_iot_wifi','iot'], ['_refresh_deco_status','refresh'], ['_polling','polling'], ['_down','down'], ['_up','up']];
+const meshNodes = (hass, ids) => {
+  const E = hass.entities || {}, D = hass.devices || {}, S = hass.states || {};
+  const decos = ids.map((did, k) => {
+    const dv = D[did] || {}, d = {did, trk: '', master: k === 0, name: dv.name_by_user || dv.name || 'Borne', model: dv.model || ''};
+    SUF.forEach(x => { d[x[1]] = ''; });
+    Object.keys(E).forEach(id => {
+      if (E[id].device_id !== did) return;
+      const dom = id.split('.')[0], oid = id.split('.')[1], a = (S[id] && S[id].attributes) || {};
+      if (dom === 'device_tracker') d.trk = d.trk || id;
+      else if (dom === 'binary_sensor' && a.device_class === 'connectivity') d.online = d.online || id;
+      else if (dom !== 'sensor') return;
+      else if (/client/.test(oid)) d.clients = d.clients || id;
+      else if (a.device_class === 'data_rate' && /(^|_)(rx|down\w*|recei\w*|in)(_|$)/.test(oid)) d.down = d.down || id;
+      else if (a.device_class === 'data_rate' && /(^|_)(tx|up\w*|sen[dt]\w*|out)(_|$)/.test(oid)) d.up = d.up || id;
+      else if (/(^|_)ip(_|$)|ip_address/.test(oid)) d.ip = d.ip || id;
+    });
+    return d;
+  });
+  return decos.length ? {decos, clients: [], upd: '', guest: '', iot: '', refresh: '', polling: '', mname: decos[0].name} : null;
+};
 const discoverMesh = (hass, cfg) => {
+  if (cfg.nodes && cfg.nodes.length) return meshNodes(hass, [].concat(cfg.nodes));
   const E = hass.entities || {}, D = hass.devices || {}, S = hass.states || {};
   const byDev = {}, clients = []; let upd = '';
   Object.keys(E).forEach(id => {
@@ -3164,7 +3214,7 @@ class NeonWifiMeshCard extends NeonAppBase {
   _update() {
     const h = this._hass, c = this._c, R = this.shadowRoot, S = h.states, r = this._r;
     const set = (el, html) => { if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; };
-    if (!r) { set(R.querySelector('[data-main]'), '<div class="empty">Aucun Deco trouvé (intégration TP-Link Deco).</div>'); set(R.querySelector('[data-st]'), ''); return; }
+    if (!r) { set(R.querySelector('[data-main]'), '<div class="empty">Aucune borne trouvée : choisis les bornes (appareils) dans l’éditeur, ou installe l’intégration TP-Link Deco.</div>'); set(R.querySelector('[data-st]'), ''); return; }
     const on = id => id && S[id] && S[id].state === 'on', un = id => !S[id] || S[id].state === 'unavailable';
     const m = r.decos[0], total = r.decos.length;
     const up = r.decos.filter(d => d.online ? on(d.online) : (S[d.trk] && S[d.trk].state === 'home')).length;
@@ -3245,9 +3295,17 @@ class NeonWifiMeshCard extends NeonAppBase {
 }
 Object.assign(NeonWifiMeshCard, {DEF: {accent: 'cyan', show_decos: true, show_bands: true, show_networks: true, show_actions: true, clients_count: 5}, KEY: 'nwm', KEYN: 'mesh', ICON: 'mdi:wifi', TITLE: 'Wi-Fi Mesh'});
 const LABELS = {
+  nodes:'Bornes (appareils ; vide = TP-Link Deco détectés)',
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', show_decos:'Afficher la liste des Decos', show_bands:'Afficher la répartition par bande', show_networks:'Afficher les réseaux invités / IoT', show_actions:'Afficher les boutons (actualiser, interrogation)', clients_count:'Clients les plus actifs affichés (0 = masqué)'
 };
+const MAIN = [
+  {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
+  {name:'subtitle', selector:TXT},
+  {name:'accent', selector:SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']])},
+  {name:'nodes', selector:{device:{multiple:true}}},
+  {name:'product_image', selector:TXT}
+];
 const MAIN2 = [
   {type:'grid', name:'', schema:[{name:'product_height', selector:{number:{min:60, max:400, step:10, mode:'box', unit_of_measurement:'px'}}}, {name:'collapsible', selector:{boolean:{}}}]},
   {name:'photo_bg', selector:SEL([['dark','Sombre (PNG transparent)'],['light','Clair (photo sur fond blanc)']])},
@@ -3264,7 +3322,7 @@ NeonWifiMeshCardEditor.S = {schema: MAIN.concat(MAIN2), labels: LABELS, dflt: DF
 customElements.define('neonart-wifi-mesh-card', NeonWifiMeshCard);
 customElements.define('neonart-wifi-mesh-card-editor', NeonWifiMeshCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonart-wifi-mesh-card', name: 'NeonArt Wi-Fi Mesh Card', description: 'Wi-Fi mesh TP-Link Deco : clients, débits, Decos, bandes, réseaux invités/IoT'});
+window.customCards.push({type: 'neonart-wifi-mesh-card', name: 'NeonArt Wi-Fi Mesh Card', description: 'Wi-Fi maillé (TP-Link Deco ou bornes au choix) : clients, débits, Decos, bandes, réseaux invités/IoT'});
 })(); } catch (e) { console.error('neonart-cards [wifi-mesh]', e); }
 
 /* ===== nas — NeonArt NAS Card — monitoring NAS ReadyNAS (volume, disques, système) ===== */
@@ -4310,7 +4368,7 @@ const discoverBat = (hass, c) => {
   }).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 };
 class NeonBatteryCard extends NeonAppBase {
-  static getStubConfig() { return {name: 'Piles', platform: 'matter'}; }
+  static getStubConfig() { return {name: 'Piles'}; }
   static getConfigElement() { return document.createElement('neonart-battery-card-editor'); }
   getCardSize() { return 4; }
   _discover(h, c) { return discoverBat(h, c); }
@@ -4385,24 +4443,66 @@ window.customCards.push({type: 'neonart-battery-card', name: 'NeonArt Battery Ca
 /* ===== appliances — NeonArt Appliance Cards — lave-vaisselle, lave-linge, aspirateur robot ===== */
 try { (() => {
 if (customElements.get('neonart-dishwasher-card')) return;
+const roleFill = (h, T, ids, roles) => {
+  const E = h.entities || {};
+  Object.keys(roles).forEach(k => {
+    if (T[k]) return;
+    const [doms, al] = roles[k];
+    const id = ids.find(i => { const dom = i.split('.')[0], oid = i.split('.')[1], tk = (E[i] || {}).translation_key; if (doms && doms.indexOf(dom) < 0) return false;
+      return al.some(a => a instanceof RegExp ? a.test(oid) : tk === a || oid === a || oid.endsWith('_' + a)); });
+    if (id) T[k] = id;
+  });
+};
+const mins = s => {
+  if (!sok(s)) return NaN; const a = s.attributes || {}, st = String(s.state);
+  if (a.device_class === 'timestamp') { const t = Date.parse(st); return isNaN(t) ? NaN : Math.max(0, (t - Date.now()) / 60000); }
+  const m = /^(\d+):(\d{2})(?::(\d{2}))?$/.exec(st); if (m) return m[3] !== undefined ? +m[1] * 60 + +m[2] + +m[3] / 60 : +m[1] * 60 + +m[2];
+  const x = parseFloat(st); if (isNaN(x)) return NaN; const u = a.unit_of_measurement; return u === 'h' ? x * 60 : u === 's' ? x / 60 : x;
+};
+const appDev = (h, c, plat, probe) => {
+  const E = h.entities || {};
+  let did = c.device || (c.entity && E[c.entity] ? E[c.entity].device_id : '');
+  if (!did) Object.keys(E).some(id => E[id].platform === plat && probe(id, E[id]) && (did = E[id].device_id));
+  return did;
+};
+const SENS = ['sensor'], BIN = ['binary_sensor'], BTN = ['button'];
+const DW_ROLES = {
+  device_status: [SENS, ['operation_state', 'operating_state', 'machine_state', 'run_state', 'current_status', /(^|_)(status|state)$/]],
+  curent_program_remaining_time: [SENS, ['remaining_program_time', 'remaining_time', 'remain_time', 'completion_time', 'finish_time', /remain|restant/]],
+  curent_program_duration: [SENS, ['program_duration', 'total_time', 'estimated_duration', /duration|dur[ée]e/]],
+  selected_program_id_status: [['sensor', 'select'], ['active_program', 'selected_program', 'program_name', 'current_course', /program(?!.*(phase|remain|duration|progress))/]],
+  current_program_phase: [SENS, ['program_phase', 'program_progress', 'current_phase', 'job_state', /phase|stage|[ée]tape/]],
+  door_status: [BIN, ['door', 'door_state', /door|porte/]],
+  delay_start: [BIN, ['delayed_start', /delay|diff[ée]r/]],
+  start: [BTN, ['start_pause', /start|d[ée]marr/]], stop: [BTN, [/stop|cancel|arr[eê]t/]]
+};
+const WM_ROLES = {
+  remaining_time: [SENS, ['remaining_program_time', 'remain_time', 'completion_time', 'finish_time', /remain|restant/]],
+  program_phase: [SENS, ['operation_state', 'operating_state', 'machine_state', 'job_state', 'current_phase', /phase|stage|state$|status$/]],
+  program_name: [['sensor', 'select'], ['active_program', 'selected_program', 'current_course', /program(?!.*(phase|remain|duration|progress))/]],
+  door_status: [BIN, ['door', 'door_state', /door|porte/]],
+  spin_speed: [['sensor', 'select', 'number'], [/spin|essor/]],
+  temperature: [['sensor', 'select', 'number'], [/temperature/]],
+  error: [SENS, [/error|erreur|fault/]]
+};
+const devSchema = () => baseSchema({}).map(x => x.name === 'entity' ? {name: 'device', selector: {device: {}}} : x);
 const DW_REFILL = ['fill_salt','rinse_aid_refill','auto_dose_refill'];
 const DW_MAINT = ['alarm_clean_the_filters','alarm_run_selfcleaning'];
 class NeonDishwasherCard extends AppBase {
   static getStubConfig() { return {name: 'Lave-vaisselle'}; }
   static getConfigElement() { return document.createElement('neonart-dishwasher-card-editor'); }
   _discover(h, c) {
-    const E = h.entities || {}, plat = c.platform || 'connectlife';
-    let did = c.entity && E[c.entity] ? E[c.entity].device_id : '';
-    if (!did) Object.keys(E).some(id => E[id].platform === plat && E[id].translation_key === 'device_status' && (did = E[id].device_id));
+    const did = appDev(h, c, c.platform || 'connectlife', (id, e) => e.translation_key === 'device_status');
     if (!did) return null;
-    const {T, all} = devEnts(h, did, plat);
-    if (!T.device_status) return null;
+    const {T, all} = devEnts(h, did, c.platform || '');
+    roleFill(h, T, all, DW_ROLES);
+    if (!T.device_status && !T.curent_program_remaining_time) return null;
     const errs = Object.keys(T).filter(k => /^error_f\d+/.test(k)).sort();
     return {did, name: devName(h, did) || 'Lave-vaisselle', T, all, errs};
   }
   _update() {
     const r = this._r, T = r.T, ds = this._s('device_status'), st = sok(ds) ? String(ds.state).toLowerCase() : '';
-    const rem = num(this._s('curent_program_remaining_time')), tot = num(this._s('curent_program_duration'));
+    const rem = mins(this._s('curent_program_remaining_time')), tot = mins(this._s('curent_program_duration'));
     const delay = sok(this._s('delay_start')) && this._s('delay_start').state === 'on';
     const errs = r.errs.filter(k => { const s = this._s(k); return s && s.state === 'on'; });
     const run = /run|progress|busy|wash|dry|rins/.test(st), pause = /pause/.test(st), done = /finish|end|complete|done/.test(st), off = !st || /off|standby|disconnect/.test(st);
@@ -4428,7 +4528,7 @@ class NeonDishwasherCard extends AppBase {
       const end = !isNaN(rem) ? 'fin vers ' + hhmm(Date.now() + rem * 60000) : '';
       html += this._runBlock(isNaN(rem) ? '—' : dur(rem), 'restant', end, this._f(this._s('current_program_phase')), p, pause ? P.amber : delay ? P.purple : P.cyan);
     } else {
-      const last = num(this._s('curent_program_duration'));
+      const last = mins(this._s('curent_program_duration'));
       html += `<div class="idle" style="--c:${stC}"><ha-icon icon="${done ? 'mdi:check-circle-outline' : 'mdi:dishwasher'}"></ha-icon>${done ? 'Cycle terminé' : 'Prêt'}${!isNaN(last) && last > 0 ? ` · durée prévue <b>${dur(last)}</b>` : ''}</div>`;
     }
     /* alertes */
@@ -4456,9 +4556,9 @@ NeonDishwasherCard.DEF = {accent: 'cyan'};
 NeonDishwasherCard.ICON = 'mdi:dishwasher';
 NeonDishwasherCard.TITLE = 'Lave-vaisselle';
 NeonDishwasherCard.KEY = 'ndw';
-NeonDishwasherCard.EMPTY = 'Lave-vaisselle introuvable : choisis une entité de l’intégration ConnectLife dans l’éditeur.';
+NeonDishwasherCard.EMPTY = 'Lave-vaisselle introuvable : choisis l’appareil dans l’éditeur (ConnectLife, Home Connect, SmartThings, Miele…).';
 class NeonDishwasherCardEditor extends NeonAppEditor {}
-NeonDishwasherCardEditor.S = {schema: baseSchema({integration: 'connectlife'}), labels: {}, dflt: Object.assign({accent: 'cyan'}, APP_DFLT), truedef: ['collapsible']};
+NeonDishwasherCardEditor.S = {schema: devSchema(), labels: {}, dflt: Object.assign({accent: 'cyan'}, APP_DFLT), truedef: ['collapsible']};
 customElements.define('neonart-dishwasher-card', NeonDishwasherCard);
 customElements.define('neonart-dishwasher-card-editor', NeonDishwasherCardEditor);
 window.customCards = window.customCards || [];
@@ -4468,22 +4568,21 @@ class NeonWasherCard extends AppBase {
   static getStubConfig() { return {name: 'Lave-linge'}; }
   static getConfigElement() { return document.createElement('neonart-washer-card-editor'); }
   _discover(h, c) {
-    const E = h.entities || {}, plat = c.platform || 'hon';
-    let did = c.entity && E[c.entity] ? E[c.entity].device_id : '';
-    if (!did) Object.keys(E).some(id => E[id].platform === plat && /_remaining_time$/.test(id) && (did = E[id].device_id));
+    const did = appDev(h, c, c.platform || 'hon', id => /_remaining_time$/.test(id));
     if (!did) return null;
-    const {all} = devEnts(h, did, plat), T = {};
+    const {all} = devEnts(h, did, c.platform || ''), T = {};
     all.forEach(id => {
       const oid = id.split('.')[1]; let best = '';
       WM_KEYS.forEach(k => { if ((oid === k || oid.endsWith('_' + k)) && k.length > best.length) best = k; });
       if (best && !T[best]) T[best] = id;
     });
+    roleFill(h, T, all, WM_ROLES);
     if (!T.remaining_time && !T.program_phase) return null;
     return {did, name: devName(h, did) || 'Lave-linge', T, all};
   }
   _update() {
     const T = this._r.T, on = k => { const s = this._s(k); return !!s && s.state === 'on'; };
-    const rem = num(this._s('remaining_time')), ph = num(this._s('program_phase')), es = this._s('error');
+    const rem = mins(this._s('remaining_time')), ph = num(this._s('program_phase')), es = this._s('error');
     const err = sok(es) && !/^0*$/.test(String(es.state)) && !/no.?error|none/i.test(es.state);
     const run = rem > 0, pause = run && on('paused'), door = on('door_status');
     if (run) this._tot = Math.max(this._tot || 0, rem); else this._tot = 0;
@@ -4532,9 +4631,9 @@ NeonWasherCard.DEF = {accent: 'blue'};
 NeonWasherCard.ICON = 'mdi:washing-machine';
 NeonWasherCard.TITLE = 'Lave-linge';
 NeonWasherCard.KEY = 'nwm';
-NeonWasherCard.EMPTY = 'Lave-linge introuvable : choisis une entité de l’intégration hOn dans l’éditeur.';
+NeonWasherCard.EMPTY = 'Lave-linge introuvable : choisis l’appareil dans l’éditeur (hOn, Home Connect, SmartThings, Miele…).';
 class NeonWasherCardEditor extends NeonAppEditor {}
-NeonWasherCardEditor.S = {schema: baseSchema({integration: 'hon'}), labels: {}, dflt: Object.assign({accent: 'blue'}, APP_DFLT), truedef: ['collapsible']};
+NeonWasherCardEditor.S = {schema: devSchema(), labels: {}, dflt: Object.assign({accent: 'blue'}, APP_DFLT), truedef: ['collapsible']};
 customElements.define('neonart-washer-card', NeonWasherCard);
 customElements.define('neonart-washer-card-editor', NeonWasherCardEditor);
 window.customCards = window.customCards || [];

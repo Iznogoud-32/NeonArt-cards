@@ -1,4 +1,4 @@
-/* NeonArt Router Card — monitoring routeur / Freebox (WAN, LAN, débits, températures) — MIT */
+/* NeonArt Router Card — monitoring d’un routeur ou d’une box (WAN, LAN, débits, températures) — MIT */
 (() => {
 if (customElements.get('neonart-router-card')) return;
 const P = {cyan:'#22e3ff', magenta:'#ff3ea5', green:'#2bff88', amber:'#ffb547', purple:'#b57cff', red:'#ff5a6a', blue:'#4d8bff', grey:'#7b8ba0'};
@@ -229,28 +229,40 @@ const fmtUptime = v => {
 const tcol = t => t >= 80 ? P.red : t >= 70 ? P.amber : t >= 55 ? P.cyan : P.green;
 const pn = v => { const x = parseFloat(v); return isNaN(x) ? NaN : x; };
 
+/* ---------- découverte : Freebox, Fritz!Box, Asus, UniFi, Netgear, Keenetic, MikroTik, TP-Link, Huawei LTE, ou tout appareil ---------- */
+const RT_PLAT = ['freebox', 'fritz', 'asuswrt', 'unifi', 'netgear', 'keenetic_ndms2', 'mikrotik', 'tplink_router', 'huawei_lte', 'upnp'];
+/* rôles par clé de traduction (intégrations connues) */
+const RT_TK = {rate_down: 'rate_down', kb_s_received: 'rate_down', download_speed: 'rate_down', rx_rate: 'rate_down', download_rate: 'rate_down', download_speed_bps: 'rate_down',
+  rate_up: 'rate_up', kb_s_sent: 'rate_up', upload_speed: 'rate_up', tx_rate: 'rate_up', upload_rate: 'rate_up', upload_speed_bps: 'rate_up',
+  wifi: 'wifi', raid_degraded: 'raid', wan_status: 'wan', is_connected: 'wan', external_ip: 'ip', wan_ip: 'ip', reboot: 'reboot', restart: 'reboot'};
 const discoverRouter = (hass, cfg) => {
   const E = hass.entities || {}, D = hass.devices || {}, S = hass.states || {};
-  let did = cfg.entity && E[cfg.entity] ? E[cfg.entity].device_id : '';
-  if (!did) Object.keys(E).some(id => E[id].platform === 'freebox' && E[id].translation_key === 'rate_down' && (did = E[id].device_id));
+  let did = cfg.device || (cfg.entity && E[cfg.entity] ? E[cfg.entity].device_id : '');
+  if (!did) RT_PLAT.some(p => Object.keys(E).some(id => E[id].platform === p && E[id].device_id && (RT_TK[E[id].translation_key] === 'rate_down' || /down|received/.test(id)) && (did = E[id].device_id)));
   if (!did) return null;
   const R = {did, name: (D[did] || {}).name_by_user || (D[did] || {}).name || 'Routeur', rate_down:'', rate_up:'', temps:[], fans:[], disks:[], reboot:'', wifi:'', raid:'', tracker:'', wan:'', ip:'', clients:[]};
+  const pid = Object.keys(E).find(id => E[id].device_id === did && RT_PLAT.indexOf(E[id].platform) >= 0), plat = pid ? E[pid].platform : '';
+  const dn = (D[did] || {}).name;
   Object.keys(E).forEach(id => {
-    const e = E[id], dom = id.split('.')[0], s = S[id], u = s && s.attributes ? s.attributes.unit_of_measurement : '';
-    if (e.platform === 'freebox' && e.device_id === did) {
-      if (e.translation_key === 'rate_down') R.rate_down = id;
-      else if (e.translation_key === 'rate_up') R.rate_up = id;
-      else if (dom === 'sensor' && u === 'rpm') R.fans.push(id);
-      else if (dom === 'sensor' && u === '°C') (/disque|disk/i.test(id) ? R.disks : R.temps).push(id);
-      else if (dom === 'button' && s && s.attributes.device_class === 'restart') R.reboot = id;
-      else if (e.translation_key === 'wifi') R.wifi = id;
-      else if (e.translation_key === 'raid_degraded') R.raid = R.raid || id;
-      else if (dom === 'device_tracker') R.tracker = id;
-    } else if (e.platform === 'freebox' && dom === 'device_tracker') R.clients.push(id);
-    else if (e.platform === 'upnp' && (D[e.device_id] || {}).name === (D[did] || {}).name) { if (e.translation_key === 'wan_status') R.wan = id; else if (e.translation_key === 'external_ip') R.ip = id; }
+    const e = E[id], dom = id.split('.')[0], s = S[id], a = (s && s.attributes) || {}, u = a.unit_of_measurement || '', n = id + ' ' + (a.friendly_name || '');
+    if (e.device_id === did) {
+      const role = RT_TK[e.translation_key];
+      if (role === 'rate_down' || role === 'rate_up' || role === 'wan' || role === 'ip') { if (dom !== 'button' && !R[role]) R[role] = id; return; }
+      if (role === 'wifi' && dom === 'switch') { if (!R.wifi) R.wifi = id; return; }
+      if (role === 'raid') { R.raid = R.raid || id; return; }
+      if (dom === 'sensor' && u === 'rpm') R.fans.push(id);
+      else if (dom === 'sensor' && (u === '°C' || a.device_class === 'temperature')) (/disque|disk|hdd/i.test(n) ? R.disks : R.temps).push(id);
+      else if (dom === 'button' && (a.device_class === 'restart' || role === 'reboot' || /reboot|red[ée]marr/i.test(n))) R.reboot = R.reboot || id;
+      else if (dom === 'device_tracker') R.tracker = R.tracker || id;
+      else if (dom === 'sensor' && a.device_class === 'data_rate' && !R.rate_down && /down|rx|recei|t[ée]l[ée]charg/i.test(n)) R.rate_down = id;
+      else if (dom === 'sensor' && a.device_class === 'data_rate' && !R.rate_up && /up\b|_up_|upload|tx|sent|envoi/i.test(n)) R.rate_up = id;
+      else if (dom === 'switch' && !R.wifi && /wi_?fi|wlan/i.test(id)) R.wifi = id;
+      else if (dom === 'binary_sensor' && !R.wan && a.device_class === 'connectivity' && /wan|internet|connect/i.test(n)) R.wan = id;
+      else if (dom === 'sensor' && !R.ip && /(wan|external|public).*ip|ip.*(wan|external|v4)/i.test(id)) R.ip = id;
+    } else if (plat && e.platform === plat && dom === 'device_tracker' && plat !== 'upnp') R.clients.push(id);
+    else if (e.platform === 'upnp' && dn && (D[e.device_id] || {}).name === dn) { if (e.translation_key === 'wan_status' && !R.wan) R.wan = id; else if (e.translation_key === 'external_ip' && !R.ip) R.ip = id; }
   });
-  R.rate_down = cfg.rx_entity || R.rate_down; R.rate_up = cfg.tx_entity || R.rate_up; R.wan = cfg.wan_entity || R.wan; R.ip = cfg.ip_entity || R.ip;
-  R.reboot = cfg.reboot_entity || R.reboot; R.wifi = cfg.wifi_entity || R.wifi;
+  [['rx_entity', 'rate_down'], ['tx_entity', 'rate_up'], ['wan_entity', 'wan'], ['ip_entity', 'ip'], ['reboot_entity', 'reboot'], ['wifi_entity', 'wifi']].forEach(([k, f]) => { if (cfg[k]) R[f] = cfg[k]; });
   [R.temps, R.fans, R.disks, R.clients].forEach(a => a.sort());
   return R;
 };
@@ -282,7 +294,7 @@ const ACT = {
 /* @include core/app-base.js */
 
 class HestiaRouterCard extends NeonAppBase {
-  static getStubConfig(hass) { const r = hass && discoverRouter(hass, {}); return {name: 'Routeur', entity: r ? r.tracker : ''}; }
+  static getStubConfig() { return {name: 'Routeur'}; }
   static getConfigElement() { return document.createElement('neonart-router-card-editor'); }
   getCardSize() { return 8; }
   _discover(h, c) { return discoverRouter(h, c); }
@@ -336,7 +348,7 @@ class HestiaRouterCard extends NeonAppBase {
   _update() {
     const h = this._hass, c = this._c, R = this.shadowRoot, S = h.states, r = this._r, mode = c.rate_unit === 'mbyte' ? 'mbyte' : 'mbit';
     const set = (el, html) => { if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; };
-    if (!r) { set(R.querySelector('[data-main]'), '<div class="empty">Routeur introuvable : choisis une entité du routeur dans l’éditeur (intégration Freebox).</div>'); set(R.querySelector('[data-env]'), ''); return; }
+    if (!r) { set(R.querySelector('[data-main]'), '<div class="empty">Routeur introuvable : choisis l’appareil dans l’éditeur (Freebox, Fritz!Box, Asus, UniFi… ou autre).</div>'); set(R.querySelector('[data-env]'), ''); return; }
     const tr = S[r.tracker], at = (tr && tr.attributes) || {}, wan = S[r.wan], online = wan ? wan.state === 'on' : (tr ? tr.state === 'home' : true);
     const rx = rateOf(S[r.rate_down]), tx = rateOf(S[r.rate_up]), fd = fmtRate(rx, mode), fu = fmtRate(tx, mode);
     const upt = fmtUptime(at.uptime), ip = (S[r.ip] && S[r.ip].state !== 'unknown' && S[r.ip].state !== 'unavailable') ? S[r.ip].state : (at.IPv4 || '');
@@ -436,7 +448,7 @@ Object.assign(HestiaRouterCard, {DEF: {accent: 'cyan', rate_unit: 'mbit', show_l
 
 const ADV_KEYS = ['wan_entity','ip_entity','rx_entity','tx_entity','reboot_entity','wifi_entity'];
 const LABELS = {
-  name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité du routeur (auto si vide)', product_image:'Photo du routeur (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo', show_image_collapsed:'Image visible quand la carte est repliée',
+  name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', device:'Routeur ou box (vide = le premier trouvé)', entity:'Une entité du routeur', product_image:'Photo du routeur (chemin /local/…, URL ou média)', product_height:'Hauteur de la photo', photo_bg:'Fond de la photo', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', rate_unit:'Unité des débits', max_down:'Débit descendant max (Mbit/s, pour la barre)', max_up:'Débit montant max (Mbit/s, pour la barre)',
   show_lan:'Afficher le réseau local', show_temps:'Afficher les températures', show_fans:'Afficher la ventilation', show_disks:'Afficher les disques', confirm_actions:'Demander confirmation avant redémarrer / Wi-Fi',
   wan_entity:'État WAN (binary_sensor)', ip_entity:'IP externe (sensor)', rx_entity:'Débit descendant (sensor)', tx_entity:'Débit montant (sensor)', reboot_entity:'Bouton de redémarrage', wifi_entity:'Interrupteur Wi-Fi', adv:'Entités personnalisées'
@@ -445,7 +457,7 @@ const MAIN = [
   {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
   {name:'subtitle', selector:TXT},
   {name:'accent', selector:SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']])},
-  {name:'entity', selector:{entity:{}}},
+  {name:'device', selector:{device:{}}},
   {name:'product_image', selector:TXT}
 ];
 const MAIN2 = [
@@ -492,5 +504,5 @@ HestiaRouterCardEditor.S = {schema: MAIN.concat(MAIN2), labels: LABELS, dflt: DF
 customElements.define('neonart-router-card', HestiaRouterCard);
 customElements.define('neonart-router-card-editor', HestiaRouterCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonart-router-card', name: 'NeonArt Router Card', description: 'Routeur / Freebox : WAN, débits, appareils, températures, ventilation, redémarrage, photo'});
+window.customCards.push({type: 'neonart-router-card', name: 'NeonArt Router Card', description: 'Routeur ou box : WAN, débits, appareils, températures, ventilation, redémarrage, photo'});
 })();

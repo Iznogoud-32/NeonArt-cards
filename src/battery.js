@@ -248,7 +248,7 @@ const uploadRow = (ed, label, onDone) => {
 /* @include core/app-base.js */
 
 class NeonBatteryCard extends NeonAppBase {
-  static getStubConfig() { return {name: 'Piles', platform: 'matter'}; }
+  static getStubConfig() { return {name: 'Piles'}; }
   static getConfigElement() { return document.createElement('neonart-battery-card-editor'); }
   getCardSize() { return 4; }
   _discover(h, c) { return discoverBat(h, c); }

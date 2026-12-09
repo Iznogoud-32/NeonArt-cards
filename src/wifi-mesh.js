@@ -182,7 +182,29 @@ const BAND = {band2_4:['2,4 GHz', P.amber], band5:['5 GHz', P.cyan], band5_1:['5
 const bandOf = t => BAND[t] || [t ? String(t) : '—', P.grey];
 const SUF = [['_total_down','tdown'], ['_total_up','tup'], ['_connected_clients','clients'], ['_ip_address','ip'], ['_backhaul_max_speed','bhmax'], ['_backhaul_speed','bhspeed'], ['_backhaul_type','bhtype'],
   ['_internet_online','inet'], ['_deco_online','online'], ['_guest_wifi','guest'], ['_iot_wifi','iot'], ['_refresh_deco_status','refresh'], ['_polling','polling'], ['_down','down'], ['_up','up']];
+/* bornes choisies (nodes : appareils) : rôles devinés d’après la classe et le nom des entités ; la première borne est la principale */
+const meshNodes = (hass, ids) => {
+  const E = hass.entities || {}, D = hass.devices || {}, S = hass.states || {};
+  const decos = ids.map((did, k) => {
+    const dv = D[did] || {}, d = {did, trk: '', master: k === 0, name: dv.name_by_user || dv.name || 'Borne', model: dv.model || ''};
+    SUF.forEach(x => { d[x[1]] = ''; });
+    Object.keys(E).forEach(id => {
+      if (E[id].device_id !== did) return;
+      const dom = id.split('.')[0], oid = id.split('.')[1], a = (S[id] && S[id].attributes) || {};
+      if (dom === 'device_tracker') d.trk = d.trk || id;
+      else if (dom === 'binary_sensor' && a.device_class === 'connectivity') d.online = d.online || id;
+      else if (dom !== 'sensor') return;
+      else if (/client/.test(oid)) d.clients = d.clients || id;
+      else if (a.device_class === 'data_rate' && /(^|_)(rx|down\w*|recei\w*|in)(_|$)/.test(oid)) d.down = d.down || id;
+      else if (a.device_class === 'data_rate' && /(^|_)(tx|up\w*|sen[dt]\w*|out)(_|$)/.test(oid)) d.up = d.up || id;
+      else if (/(^|_)ip(_|$)|ip_address/.test(oid)) d.ip = d.ip || id;
+    });
+    return d;
+  });
+  return decos.length ? {decos, clients: [], upd: '', guest: '', iot: '', refresh: '', polling: '', mname: decos[0].name} : null;
+};
 const discoverMesh = (hass, cfg) => {
+  if (cfg.nodes && cfg.nodes.length) return meshNodes(hass, [].concat(cfg.nodes));
   const E = hass.entities || {}, D = hass.devices || {}, S = hass.states || {};
   const byDev = {}, clients = []; let upd = '';
   Object.keys(E).forEach(id => {
@@ -291,7 +313,7 @@ class NeonWifiMeshCard extends NeonAppBase {
   _update() {
     const h = this._hass, c = this._c, R = this.shadowRoot, S = h.states, r = this._r;
     const set = (el, html) => { if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; };
-    if (!r) { set(R.querySelector('[data-main]'), '<div class="empty">Aucun Deco trouvé (intégration TP-Link Deco).</div>'); set(R.querySelector('[data-st]'), ''); return; }
+    if (!r) { set(R.querySelector('[data-main]'), '<div class="empty">Aucune borne trouvée : choisis les bornes (appareils) dans l’éditeur, ou installe l’intégration TP-Link Deco.</div>'); set(R.querySelector('[data-st]'), ''); return; }
     const on = id => id && S[id] && S[id].state === 'on', un = id => !S[id] || S[id].state === 'unavailable';
     const m = r.decos[0], total = r.decos.length;
     const up = r.decos.filter(d => d.online ? on(d.online) : (S[d.trk] && S[d.trk].state === 'home')).length;
@@ -373,6 +395,7 @@ class NeonWifiMeshCard extends NeonAppBase {
 Object.assign(NeonWifiMeshCard, {DEF: {accent: 'cyan', show_decos: true, show_bands: true, show_networks: true, show_actions: true, clients_count: 5}, KEY: 'nwm', KEYN: 'mesh', ICON: 'mdi:wifi', TITLE: 'Wi-Fi Mesh'});
 
 const LABELS = {
+  nodes:'Bornes (appareils ; vide = TP-Link Deco détectés)',
   name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', show_decos:'Afficher la liste des Decos', show_bands:'Afficher la répartition par bande', show_networks:'Afficher les réseaux invités / IoT', show_actions:'Afficher les boutons (actualiser, interrogation)', clients_count:'Clients les plus actifs affichés (0 = masqué)'
 };
@@ -380,6 +403,7 @@ const MAIN = [
   {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
   {name:'subtitle', selector:TXT},
   {name:'accent', selector:SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']])},
+  {name:'nodes', selector:{device:{multiple:true}}},
   {name:'product_image', selector:TXT}
 ];
 const MAIN2 = [
@@ -417,5 +441,5 @@ NeonWifiMeshCardEditor.S = {schema: MAIN.concat(MAIN2), labels: LABELS, dflt: DF
 customElements.define('neonart-wifi-mesh-card', NeonWifiMeshCard);
 customElements.define('neonart-wifi-mesh-card-editor', NeonWifiMeshCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({type: 'neonart-wifi-mesh-card', name: 'NeonArt Wi-Fi Mesh Card', description: 'Wi-Fi mesh TP-Link Deco : clients, débits, Decos, bandes, réseaux invités/IoT'});
+window.customCards.push({type: 'neonart-wifi-mesh-card', name: 'NeonArt Wi-Fi Mesh Card', description: 'Wi-Fi maillé (TP-Link Deco ou bornes au choix) : clients, débits, Decos, bandes, réseaux invités/IoT'});
 })();
