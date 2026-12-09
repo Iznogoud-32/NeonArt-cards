@@ -1447,7 +1447,7 @@ const scanPorts = (h, c) => {
     const n = +m[1], p = P[n] = P[n] || {st: '', sp: '', rx: '', tx: ''}, dom = id.split('.')[0], a = (S[id] && S[id].attributes) || {};
     if (dom === 'binary_sensor') { if (!p.st || a.device_class === 'connectivity') p.st = id; }
     else if (dom !== 'sensor') return;
-    else if (/speed|vitesse|link/.test(oid) && a.device_class !== 'data_rate') p.sp = p.sp || id;
+    else if (/speed|vitesse|link/.test(oid) && !/(^|_)(rx|tx|recei\w*|send\w*|sent|upload|download)(_|$)/.test(oid)) p.sp = p.sp || id;
     else if (/(^|_)(rx|recei\w*|download|in)(_|$)/.test(oid)) p.rx = p.rx || id;
     else if (/(^|_)(tx|send\w*|sent|upload|out)(_|$)/.test(oid)) p.tx = p.tx || id;
   });
