@@ -137,7 +137,7 @@ const baseSchema = (entSel, extra) => [
   {name:'photo_bg', selector:SEL([['dark','Sombre (PNG transparent)'],['light','Clair (photo sur fond blanc)']])},
   {type:'grid', name:'', schema:[{name:'show_image_collapsed', selector:{boolean:{}}}, {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])}]}
 ], extra || []);
-const keysOf = sc => { const o = []; sc.forEach(x => x.type === 'grid' ? x.schema.forEach(y => o.push(y.name)) : o.push(x.name)); return o; };
+const keysOf = sc => { const o = []; sc.forEach(x => x.type === 'grid' || (x.type === 'expandable' && !x.name) ? o.push(...keysOf(x.schema)) : o.push(x.name)); return o; };
 class NeonAppEditor extends HTMLElement {
   setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
   set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
@@ -151,7 +151,7 @@ class NeonAppEditor extends HTMLElement {
     return d;
   }
   _changed(v) {
-    const S = this._spec(), c = Object.assign({}, this._config), exp = S.schema.filter(x => x.type === 'expandable').map(x => x.name);
+    const S = this._spec(), c = Object.assign({}, this._config), exp = S.schema.filter(x => x.type === 'expandable' && x.name).map(x => x.name);
     keysOf(S.schema).forEach(k => {
       const x = v[k];
       if (exp.indexOf(k) >= 0) return;
@@ -3389,13 +3389,12 @@ const NSUF = [['_cpu_temperature_problem','p_cpu'], ['_cpu_temperature','cput'],
   ['_volume_low_space','p_low'], ['_volume_read_only','p_ro'], ['_safe_mode','p_safe'], ['_os_root_corrupt','p_root'], ['_firmware_update_flag','p_fwu'], ['_firmware_reset_flag','p_fwr'],
   ['_shutdown','shutdown'], ['_firmware_version','fw'], ['_model','model'], ['_os_name','os'], ['_uptime','uptime'], ['_installed_memory','ram'], ['_cpu_count','cpus']];
 const SNMPK = {l1:'charge_1_min', l5:'charge_5_min', l15:'charge_15_min', idle:'cpu_inactif', mt:'memoire_totale', mf:'memoire_libre', mb:'memoire_tampons', mc:'memoire_cache', st:'swap_total', sf:'swap_libre', rx:'reseau_recu', tx:'reseau_emis'};
-const discoverNas = (hass, cfg) => {
-  const E = hass.entities || {}, D = hass.devices || {}, S = hass.states || {};
-  let did = cfg.entity && E[cfg.entity] ? E[cfg.entity].device_id : '';
-  if (!did) Object.keys(E).some(id => E[id].platform === 'readynaslocal' && E[id].device_id && (did = E[id].device_id));
-  if (!did) return null;
-  const dv = D[did] || {}, R = {did, dev: dv.name_by_user || dv.name || 'NAS', vols: [], disks: [], snmp: {}};
-  NSUF.forEach(s => { R[s[1]] = ''; });
+const NAS_PLAT = ['readynaslocal', 'synology_dsm', 'qnap'];
+const RATEF = {'B/s':1, 'kB/s':1e3, 'KB/s':1e3, 'MB/s':1e6, 'GB/s':1e9, 'KiB/s':1024, 'MiB/s':1048576, 'GiB/s':1073741824, 'bit/s':.125, 'kbit/s':125, 'Mbit/s':125e3, 'Gbit/s':125e6};
+const rateOf = s => { const x = numOf(s); if (isNaN(x)) return NaN; const f = RATEF[(s.attributes || {}).unit_of_measurement]; return x * (f === undefined ? 1 : f); };
+const numIn = (s, re) => { const m = re.exec(s || ''); return m ? +m[1] : NaN; };
+const nasNew = (did, dev) => { const R = {did, dev, plat: '', vols: [], disks: [], snmp: {}, cpu: '', mem: '', rxr: '', txr: '', alerts: []}; NSUF.forEach(s => { R[s[1]] = ''; }); return R; };
+const nasReady = (E, did, R) => {
   const vols = {}, disks = {};
   Object.keys(E).forEach(id => {
     const e = E[id]; if (e.device_id !== did || e.platform !== 'readynaslocal') return;
@@ -3407,9 +3406,64 @@ const discoverNas = (hass, cfg) => {
   });
   R.vols = Object.keys(vols).sort().map(k => vols[k]).filter(v => v.pct || v.cap);
   R.disks = Object.keys(disks).map(k => disks[k]).filter(d => d.st).sort((a, b) => a.n - b.n);
+};
+const NAS_TK = {
+  synology_dsm: {cpu_total_load: 'cpu', memory_real_usage: 'mem', network_up: 'txr', network_down: 'rxr', temperature: 'cput', uptime: 'uptime', memory_size: 'ram', cpu_1min_load: 'load1', shutdown: 'shutdown', status: 'health',
+    volume_status: 'v.st', volume_size_total: 'v.cap', volume_size_used: 'v.used', volume_percentage_used: 'v.pct',
+    disk_status: 'd.st', disk_temp: 'd.temp', disk_exceed_bad_sector_thr: 'd.inc', disk_below_remain_life_thr: 'd.inc2'},
+  qnap: {cpu_usage: 'cpu', memory_percent_used: 'mem', network_tx: 'txr', network_rx: 'rxr', cpu_temp: 'cput', system_temp: 'systemp', uptime: 'uptime',
+    volume_size_used: 'v.used', volume_size_free: 'v.free', volume_percentage_used: 'v.pct', drive_smart_status: 'd.st', drive_temp: 'd.temp'}
+};
+const nasTk = (E, D, did, R, plat) => {
+  const M = NAS_TK[plat], vols = {}, disks = {};
+  const devs = new Set([did]); Object.keys(D).forEach(k => { if (D[k].via_device_id === did) devs.add(k); });
+  Object.keys(E).forEach(id => {
+    const e = E[id]; if (e.platform !== plat || !devs.has(e.device_id)) return;
+    const role = M[e.translation_key]; if (!role) return;
+    const dn = (D[e.device_id] || {}).name || '';
+    if (role.indexOf('v.') === 0) { let n = numIn(id, /_volume_(\d+)/); if (isNaN(n)) n = numIn(dn, /(\d+)\D*$/); const k = isNaN(n) ? e.device_id : n; const v = vols[k] = vols[k] || {name: isNaN(n) ? dn : String(n), st: ''}; v[role.slice(2)] = id; return; }
+    if (role.indexOf('d.') === 0) { let n = numIn(id, /_(?:drive|disk)_(\d+)/); if (isNaN(n)) n = numIn(dn, /(\d+)\D*$/); if (isNaN(n)) n = Object.keys(disks).length + 1; const d = disks[n] = disks[n] || {n, st: '', temp: '', err: '', inc: ''}; d[role.slice(2)] = id; return; }
+    if (role === 'load1') { R.snmp.l1 = id; return; }
+    if (role === 'systemp') { if (!R.cput) R.cput = id; return; }
+    if (role === 'cput') { R.cput = id; return; }
+    if (!R[role]) R[role] = id;
+  });
+  R.vols = Object.keys(vols).sort((a, b) => (+a || 0) - (+b || 0)).map(k => vols[k]).filter(v => v.pct || v.cap || v.used);
+  R.disks = Object.keys(disks).map(k => disks[k]).filter(d => d.st || d.temp).sort((a, b) => a.n - b.n);
+  R.disks.forEach(d => { if (!d.inc && d.inc2) d.inc = d.inc2; });
+};
+const nasGeneric = (E, S, did, R) => {
+  Object.keys(E).forEach(id => {
+    const e = E[id]; if (e.device_id !== did) return;
+    const s = S[id]; if (!s) return; const a = s.attributes || {}, dc = a.device_class, u = a.unit_of_measurement, dom = id.split('.')[0], n = id + ' ' + (a.friendly_name || '');
+    if (dom === 'sensor' && u === '%' && /cpu|processeur|processor/i.test(n) && !R.cpu) R.cpu = id;
+    else if (dom === 'sensor' && u === '%' && /mem|ram/i.test(n) && !R.mem) R.mem = id;
+    else if (dom === 'sensor' && u === '%' && /volume|disk|disque|storage|stockage|pool/i.test(n)) R.vols.push({name: a.friendly_name || id, st: '', pct: id});
+    else if (dom === 'sensor' && dc === 'temperature' && !R.cput) R.cput = id;
+    else if (dom === 'sensor' && u === 'rpm' && !R.fan) R.fan = id;
+    else if (dom === 'sensor' && dc === 'data_rate' && /down|rx|recei|reçu|recu|in\b/i.test(n) && !R.rxr) R.rxr = id;
+    else if (dom === 'sensor' && dc === 'data_rate' && /up|tx|sent|emis|out\b/i.test(n) && !R.txr) R.txr = id;
+    else if (dom === 'sensor' && dc === 'timestamp' && /uptime|boot|démarr/i.test(n) && !R.uptime) R.uptime = id;
+    else if (dom === 'button' && /shutdown|arr[eê]t|power_off/i.test(id) && !R.shutdown) R.shutdown = id;
+    else if (dom === 'binary_sensor' && dc === 'problem') R.alerts.push(id);
+  });
+};
+const discoverNas = (hass, cfg) => {
+  const E = hass.entities || {}, D = hass.devices || {}, S = hass.states || {};
+  let did = cfg.device || (cfg.entity && E[cfg.entity] ? E[cfg.entity].device_id : '');
+  if (!did) NAS_PLAT.some(p => Object.keys(E).some(id => E[id].platform === p && E[id].device_id && !(D[E[id].device_id] || {}).via_device_id && (did = E[id].device_id)));
+  if (!did) return null;
+  const dv = D[did] || {}, R = nasNew(did, dv.name_by_user || dv.name || 'NAS');
+  const plats = new Set(Object.keys(E).filter(id => E[id].device_id === did).map(id => E[id].platform));
+  R.plat = NAS_PLAT.find(p => plats.has(p)) || '';
+  if (R.plat === 'readynaslocal') nasReady(E, did, R); else if (R.plat) nasTk(E, D, did, R, R.plat); else nasGeneric(E, S, did, R);
+  if (!R.plat) R.ram = R.ram || '';
+  /* SNMP (préfixe des capteurs) : charge, processeur, mémoire, swap, réseau */
   let pre = cfg.snmp_prefix || '';
-  if (!pre) { const hit = Object.keys(E).find(id => E[id].platform === 'snmp' && id.indexOf('sensor.') === 0 && id.endsWith('_charge_1_min')); if (hit) pre = hit.slice(0, -'charge_1_min'.length); }
+  if (!pre && R.plat === 'readynaslocal') { const hit = Object.keys(E).find(id => E[id].platform === 'snmp' && id.indexOf('sensor.') === 0 && id.endsWith('_charge_1_min')); if (hit) pre = hit.slice(0, -'charge_1_min'.length); }
   if (pre) { if (pre.indexOf('.') < 0) pre = 'sensor.' + pre; Object.keys(SNMPK).forEach(k => { if (S[pre + SNMPK[k]]) R.snmp[k] = pre + SNMPK[k]; }); }
+  /* choix manuels : ils priment sur la détection */
+  [['cpu_entity', 'cpu'], ['memory_entity', 'mem'], ['temperature_entity', 'cput'], ['fan_entity', 'fan'], ['rx_entity', 'rxr'], ['tx_entity', 'txr'], ['uptime_entity', 'uptime'], ['shutdown_entity', 'shutdown']].forEach(([k, f]) => { if (cfg[k]) R[f] = cfg[k]; });
   return R;
 };
 const NAS_CSS = `
@@ -3474,7 +3528,7 @@ class NeonNasCard extends NeonAppBase {
   _ids() {
     const r = this._r; if (!r) return [];
     const a = []; const w = o => { if (typeof o === 'string') { if (/^[a-z_]+\.[a-z0-9_]+$/.test(o)) a.push(o); } else if (Array.isArray(o)) o.forEach(w); else if (o && typeof o === 'object') Object.keys(o).forEach(k => w(o[k])); };
-    w(r.vols); w(r.disks); w(r.snmp); NSUF.forEach(s => w(r[s[1]]));
+    w(r.vols); w(r.disks); w(r.snmp); NSUF.forEach(s => w(r[s[1]])); w([r.cpu, r.mem, r.rxr, r.txr, r.alerts]);
     return a;
   }
   _css() { return CSS + CSS2 + SLZB_CSS + NAS_CSS; }
@@ -3512,19 +3566,20 @@ class NeonNasCard extends NeonAppBase {
   _update() {
     const h = this._hass, c = this._c, R = this.shadowRoot, S = h.states, r = this._r;
     const set = (el, html) => { if (el && el.innerHTML !== (html = FS(html))) el.innerHTML = html; };
-    if (!r) { set(R.querySelector('[data-main]'), '<div class="empty">NAS introuvable (intégration ReadyNAS Local).</div>'); set(R.querySelector('[data-st]'), ''); return; }
-    const on = id => id && S[id] && S[id].state === 'on', un = id => !S[id] || S[id].state === 'unavailable' || S[id].state === 'unknown';
+    if (!r) { set(R.querySelector('[data-main]'), '<div class="empty">NAS introuvable : choisis l’appareil dans l’éditeur (ReadyNAS, Synology, QNAP ou autre).</div>'); set(R.querySelector('[data-st]'), ''); return; }
+    const on = id => id && S[id] && S[id].state === 'on', un = id => !S[id] || S[id].state === 'unavailable' || S[id].state === 'unknown', okd = s => /^(online|normal|ok|good|healthy|safe)$/i.test(s);
     /* alertes */
     const al = [];
     if (on(r.health)) al.push(['Santé dégradée', P.red, r.health]);
     Object.keys(PL).forEach(k => { if (on(r[k])) al.push([PL[k][0], PL[k][1], r[k]]); });
     r.disks.forEach(d => {
       const s = S[d.st] && S[d.st].state;
-      if (s && s !== 'ONLINE' && s !== 'unavailable' && s !== 'unknown') al.push(['Disque ' + d.n + ' : ' + s, P.red, d.st]);
+      if (s && !okd(s) && s !== 'unavailable' && s !== 'unknown') al.push(['Disque ' + d.n + ' : ' + s, P.red, d.st]);
       if (on(d.inc)) al.push(['Disque ' + d.n + ' : erreurs ATA en hausse', P.amber, d.inc]);
     });
-    r.vols.forEach(v => { const s = S[v.st] && S[v.st].state; if (s && /DEGRADED|DEAD/i.test(s)) al.push(['Volume ' + v.name + ' : ' + s, P.red, v.st]); else if (s && /UNPROTECTED/i.test(s)) al.push(['Volume ' + v.name + ' non protégé', P.amber, v.st]); });
-    const dead = un(r.health) && !r.vols.some(v => !un(v.pct));
+    r.vols.forEach(v => { const s = S[v.st] && S[v.st].state; if (s && /DEGRADED|DEAD|CRASH|ERROR|FAIL/i.test(s)) al.push(['Volume ' + v.name + ' : ' + s, P.red, v.st]); else if (s && /UNPROTECTED/i.test(s)) al.push(['Volume ' + v.name + ' non protégé', P.amber, v.st]); });
+    r.alerts.forEach(id => { if (on(id)) al.push([(S[id].attributes.friendly_name || id).replace(r.dev, '').trim(), P.amber, id]); });
+    const ids = this._ids(), dead = !ids.length || ids.every(un);
     const red = al.some(a => a[1] === P.red), amb = al.length > 0;
     const sc = dead ? P.grey : red ? P.red : amb ? P.amber : P.green, stx = dead ? 'Indisponible' : red ? 'Alerte' : amb ? 'Attention' : 'Sain';
     set(R.querySelector('[data-st]'), `<span class="st2" style="--c:${sc}">${stx}</span>`);
@@ -3545,7 +3600,7 @@ class NeonNasCard extends NeonAppBase {
     /* disques */
     if (c.show_disks !== false && r.disks.length) {
       html += `<div class="sect">Disques</div><div class="dcs">` + r.disks.map(d => {
-        const s = S[d.st] ? S[d.st].state : '—', ok = s === 'ONLINE', t = numOf(S[d.temp]), er = numOf(S[d.err]), inc = on(d.inc);
+        const s = S[d.st] ? S[d.st].state : '—', ok = okd(s), t = numOf(S[d.temp]), er = numOf(S[d.err]), inc = on(d.inc);
         return `<div class="dc" data-h="dk:${d.n}"><i class="led" style="--lc:${ok ? P.green : un(d.st) ? P.grey : P.red}"></i><div class="nm"><span>Disque ${d.n}</span><i class="bdg" style="--c:${ok ? P.green : P.red}">${esc(s)}</i></div>
           <div class="rt">${d.temp ? `<span style="color:${tlv(t)}"><ha-icon icon="mdi:thermometer"></ha-icon>${isNaN(t) ? '—' : fint(t)}°C</span>` : ''}${d.err ? `<span style="color:${inc ? P.red : er > 0 ? P.amber : P.grey}"><ha-icon icon="mdi:alert-circle-outline"></ha-icon>${isNaN(er) ? '—' : fint(er)} err.</span>` : ''}</div></div>`;
       }).join('') + `</div>`;
@@ -3558,26 +3613,27 @@ class NeonNasCard extends NeonAppBase {
     let envH = '';
     /* système */
     if (c.show_system !== false) {
-      const sn = r.snmp, idle = numOf(S[sn.idle]), cpu = isNaN(idle) ? NaN : 100 - idle;
-      const mt = numOf(S[sn.mt]), mf = numOf(S[sn.mf]), mb = numOf(S[sn.mb]) || 0, mc = numOf(S[sn.mc]) || 0, mu = mt - mf - mb - mc, mp = mt > 0 ? mu / mt * 100 : NaN;
+      const sn = r.snmp, idle = numOf(S[sn.idle]), cpu = r.cpu ? numOf(S[r.cpu]) : isNaN(idle) ? NaN : 100 - idle;
+      const mt = numOf(S[sn.mt]), mf = numOf(S[sn.mf]), mb = numOf(S[sn.mb]) || 0, mc = numOf(S[sn.mc]) || 0, mu = mt - mf - mb - mc, mp = r.mem ? numOf(S[r.mem]) : mt > 0 ? mu / mt * 100 : NaN;
       const st = numOf(S[sn.st]), sf = numOf(S[sn.sf]), sp = st > 0 ? (st - sf) / st * 100 : NaN;
       const mtr = (key, label, p, sub) => `<div class="mt" data-h="${key}" style="--c:${lv(p)}"><div class="h"><span>${label}</span><b>${isNaN(p) ? '—' : fr(p, p < 10 ? 1 : 0) + ' %'}</b></div><s><i style="width:${isNaN(p) ? 0 : clamp(p, 0, 100)}%"></i></s><small>${sub}</small></div>`;
       let m = '';
-      if (sn.idle) m += mtr('cpu', 'Processeur', cpu, r.cpus && S[r.cpus] ? fint(numOf(S[r.cpus])) + ' cœurs' : '&nbsp;');
-      if (sn.mt && sn.mf) m += mtr('mem', 'Mémoire', mp, fint(mu) + ' / ' + fint(mt) + ' Mo');
+      if (r.cpu || sn.idle) m += mtr('cpu', 'Processeur', cpu, r.cpus && S[r.cpus] ? fint(numOf(S[r.cpus])) + ' cœurs' : '&nbsp;');
+      if (r.mem) m += mtr('mem', 'Mémoire', mp, r.ram && S[r.ram] ? fSizeT(toGB(S[r.ram])) : '&nbsp;');
+      else if (sn.mt && sn.mf) m += mtr('mem', 'Mémoire', mp, fint(mu) + ' / ' + fint(mt) + ' Mo');
       if (sn.st && sn.sf) m += mtr('swap', 'Swap', sp, fint(st - sf) + ' / ' + fint(st) + ' Mo');
       html += `<div class="sect">Système</div>`;
       if (m) html += `<div class="nodep"><div class="g3">${m}</div></div>`;
-      const rx = this._rate('rx', S[sn.rx]), tx = this._rate('tx', S[sn.tx]), fr1 = fmtR(rx), fr2 = fmtR(tx), t1 = numOf(S[sn.l1]), ct = numOf(S[r.cput]), fan = numOf(S[r.fan]);
+      const rx = r.rxr ? rateOf(S[r.rxr]) : this._rate('rx', S[sn.rx]), tx = r.txr ? rateOf(S[r.txr]) : this._rate('tx', S[sn.tx]), fr1 = fmtR(rx), fr2 = fmtR(tx), t1 = numOf(S[sn.l1]), ct = numOf(S[r.cput]), fan = numOf(S[r.fan]);
       let t = '';
       if (sn.l1) t += this._pill('mdi:gauge', 'Charge', fr(t1, 2), '', P.cyan, 'data-h="load"');
       if (r.cput) t += this._pill('mdi:thermometer', 'Temp CPU', fint(ct), '°C', ct >= 75 ? P.red : ct >= 65 ? P.amber : P.green, 'data-h="cput"');
       if (r.fan) t += this._pill('mdi:fan', 'Ventilateur', fint(fan), 'tr/min', P.blue, 'data-h="fan"');
-      if (sn.rx) t += this._pill('mdi:arrow-down', '', fr1.v, fr1.u, P.cyan, 'data-h="net"');
-      if (sn.tx) t += this._pill('mdi:arrow-up', '', fr2.v, fr2.u, P.magenta, 'data-h="net"');
+      if (r.rxr || sn.rx) t += this._pill('mdi:arrow-down', '', fr1.v, fr1.u, P.cyan, 'data-h="net"');
+      if (r.txr || sn.tx) t += this._pill('mdi:arrow-up', '', fr2.v, fr2.u, P.magenta, 'data-h="net"');
       if (r.uptime) t += this._pill('mdi:clock-outline', 'Uptime', esc(upt(S[r.uptime] && S[r.uptime].state)), '', P.purple, `data-e="${esc(r.uptime)}"`);
       if (t) envH = `<div class="env">${t}</div>`;
-      const kv = [r.model && S[r.model] && S[r.model].state, r.os && S[r.os] && S[r.os].state + (r.fw && S[r.fw] ? ' ' + S[r.fw].state : ''), r.ram && S[r.ram] && !isNaN(numOf(S[r.ram])) ? fr(toGB(S[r.ram]), 0) + ' Go RAM' : ''].filter(Boolean);
+      const kv = [r.model && S[r.model] && S[r.model].state, r.os && S[r.os] && S[r.os].state + (r.fw && S[r.fw] ? ' ' + S[r.fw].state : ''), !r.mem && r.ram && S[r.ram] && !isNaN(numOf(S[r.ram])) ? fr(toGB(S[r.ram]), 0) + ' Go RAM' : ''].filter(Boolean);
       if (kv.length) html += `<div class="kv">${kv.map(x => `<span><b>${esc(x)}</b></span>`).join('')}</div>`;
     }
     const sys = html; html = '';
@@ -3609,8 +3665,9 @@ class NeonNasCard extends NeonAppBase {
       add('e', 'Erreurs ATA', {entities: [d.err]}, P.red, fint);
       ttl = 'Disque ' + d.n;
     } else if (k === 'cpu') {
-      add('c', 'Processeur', {entities: [sn.idle], conv: v => 100 - pn(v)}, P.cyan, pc); ttl = 'Processeur';
+      if (r.cpu) add('c', 'Processeur', {entities: [r.cpu]}, P.cyan, pc); else add('c', 'Processeur', {entities: [sn.idle], conv: v => 100 - pn(v)}, P.cyan, pc); ttl = 'Processeur';
     } else if (k === 'mem' || k === 'swap') {
+      if (k === 'mem' && r.mem) { add('m', 'Mémoire', {entities: [r.mem]}, P.purple, pc); histDialog(this, 'Mémoire', tabs, 0); return; }
       const mem = k === 'mem', T = pn(S[mem ? sn.mt : sn.st] && S[mem ? sn.mt : sn.st].state), tot = mem ? sn.mt : sn.st, subs = mem ? [sn.mf, sn.mb, sn.mc] : [sn.sf];
       if (!(T > 0)) return;
       add('m', mem ? 'Mémoire' : 'Swap', {entities: [tot].concat(subs), agg: 'sum', conv: (s, e) => e === tot ? 100 : -pn(s) / T * 100}, mem ? P.purple : P.amber, pc); ttl = mem ? 'Mémoire' : 'Swap';
@@ -3620,6 +3677,9 @@ class NeonNasCard extends NeonAppBase {
       add('t', 'Température CPU', {entities: [r.cput]}, P.amber, v => fint(v) + ' °C'); ttl = 'Température CPU';
     } else if (k === 'fan') {
       add('f', 'Ventilateur', {entities: [r.fan]}, P.blue, v => fint(v) + ' tr/min'); ttl = 'Ventilateur';
+    } else if (k === 'net' && (r.rxr || r.txr)) {
+      const f = v => { const x = fmtR(v); return x.v + ' ' + x.u; }, cv = id => (v => pn(v) * (RATEF[(S[id] && S[id].attributes.unit_of_measurement)] || 1));
+      if (r.rxr) add('d', 'Descendant', {entities: [r.rxr], conv: cv(r.rxr)}, P.cyan, f); if (r.txr) add('u', 'Montant', {entities: [r.txr], conv: cv(r.txr)}, P.magenta, f); ttl = 'Réseau';
     } else if (k === 'net') {
       const mul = BYF[(S[sn.rx] && S[sn.rx].attributes.unit_of_measurement) || 'MB'] || 1e6, f = v => { const x = fmtR(v); return x.v + ' ' + x.u; };
       add('d', 'Descendant', {entities: [sn.rx], deriv: true, mul}, P.cyan, f); add('u', 'Montant', {entities: [sn.tx], deriv: true, mul}, P.magenta, f); ttl = 'Réseau';
@@ -3652,15 +3712,21 @@ class NeonNasCard extends NeonAppBase {
 }
 Object.assign(NeonNasCard, {DEF: {accent: 'cyan', show_disks: true, show_system: true, show_actions: true}, KEY: 'nnas', KEYN: 'nas', ICON: 'mdi:nas', TITLE: 'NAS'});
 const LABELS = {
-  name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', entity:'Une entité du NAS (si plusieurs NAS)', snmp_prefix:'Préfixe des capteurs SNMP (auto : sensor.xxx_)', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée',
+  name:'Titre', icon:'Icône', subtitle:'Sous-titre', accent:'Couleur d’accent', device:'Appareil NAS (vide = le premier trouvé)', cpu_entity:'Processeur (%)', memory_entity:'Mémoire (%)', temperature_entity:'Température', fan_entity:'Ventilateur', rx_entity:'Débit descendant', tx_entity:'Débit montant', uptime_entity:'Démarrage / uptime', shutdown_entity:'Bouton d’arrêt', entity:'Une entité du NAS', snmp_prefix:'Préfixe des capteurs SNMP (facultatif)', product_image:'Image / photo (chemin /local/…, URL ou média)', product_height:'Hauteur de l’image', photo_bg:'Fond de l’image', show_image_collapsed:'Image visible quand la carte est repliée',
   collapsible:'Carte repliable (clic sur l’en-tête)', default_state:'État initial', show_disks:'Afficher les disques', show_system:'Afficher le système (CPU, mémoire, réseau…)', show_actions:'Afficher le bouton ventilateur', show_shutdown:'Afficher le bouton d’arrêt (avec confirmation)'
 };
 const MAIN = [
   {type:'grid', name:'', schema:[{name:'name', selector:TXT}, {name:'icon', selector:{icon:{}}}]},
   {name:'subtitle', selector:TXT},
   {name:'accent', selector:SEL([['cyan','Cyan'],['magenta','Magenta'],['green','Vert'],['amber','Ambre'],['purple','Violet'],['red','Rouge'],['blue','Bleu'],['grey','Gris']])},
-  {name:'entity', selector:{entity:{integration:'readynaslocal'}}},
+  {name:'device', selector:{device:{}}},
   {name:'snmp_prefix', selector:TXT},
+  {type:'expandable', name:'', title:'Entités (facultatif, sinon détectées)', schema:[
+    {type:'grid', name:'', schema:[{name:'cpu_entity', selector:{entity:{domain:'sensor'}}}, {name:'memory_entity', selector:{entity:{domain:'sensor'}}}]},
+    {type:'grid', name:'', schema:[{name:'temperature_entity', selector:{entity:{domain:'sensor'}}}, {name:'fan_entity', selector:{entity:{domain:'sensor'}}}]},
+    {type:'grid', name:'', schema:[{name:'rx_entity', selector:{entity:{domain:'sensor'}}}, {name:'tx_entity', selector:{entity:{domain:'sensor'}}}]},
+    {type:'grid', name:'', schema:[{name:'uptime_entity', selector:{entity:{domain:'sensor'}}}, {name:'shutdown_entity', selector:{entity:{domain:'button'}}}]}
+  ]},
   {name:'product_image', selector:TXT}
 ];
 const MAIN2 = [

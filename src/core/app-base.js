@@ -104,7 +104,7 @@ const baseSchema = (entSel, extra) => [
   {name:'photo_bg', selector:SEL([['dark','Sombre (PNG transparent)'],['light','Clair (photo sur fond blanc)']])},
   {type:'grid', name:'', schema:[{name:'show_image_collapsed', selector:{boolean:{}}}, {name:'default_state', selector:SEL([['expanded','Déplié'],['collapsed','Replié']])}]}
 ], extra || []);
-const keysOf = sc => { const o = []; sc.forEach(x => x.type === 'grid' ? x.schema.forEach(y => o.push(y.name)) : o.push(x.name)); return o; };
+const keysOf = sc => { const o = []; sc.forEach(x => x.type === 'grid' || (x.type === 'expandable' && !x.name) ? o.push(...keysOf(x.schema)) : o.push(x.name)); return o; };
 class NeonAppEditor extends HTMLElement {
   setConfig(c) { const same = JSON.stringify(c) === this._last; this._config = c; if (!same || !this._rendered) this._render(); }
   set hass(h) { this._hass = h; this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); if (this._config && !this._rendered) this._render(); }
@@ -118,7 +118,7 @@ class NeonAppEditor extends HTMLElement {
     return d;
   }
   _changed(v) {
-    const S = this._spec(), c = Object.assign({}, this._config), exp = S.schema.filter(x => x.type === 'expandable').map(x => x.name);
+    const S = this._spec(), c = Object.assign({}, this._config), exp = S.schema.filter(x => x.type === 'expandable' && x.name).map(x => x.name);
     keysOf(S.schema).forEach(k => {
       const x = v[k];
       if (exp.indexOf(k) >= 0) return;
