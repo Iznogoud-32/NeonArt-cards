@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.0 — 2026-12-13
+- Nouvelles cartes Pronote : `neonart-timetable-card` (emploi du temps du jour ou du prochain jour de cours, cours en cours, annulations, contrôles, devoirs) et `neonart-grades-card` (moyenne, dernières notes, absences, retards, punitions, messages ; moyennes par matière et compétences en dépliant).
+
 ## 1.1.1 — 2026-12-13
 - Pièce : un volet ouvert s’affiche en bleu (et non plus en ambre, couleur des lumières allumées) ; en mouvement, il reste cyan.
 

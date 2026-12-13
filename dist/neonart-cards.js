@@ -1,4 +1,4 @@
-/* NeonArt Cards 1.1.1 — cartes Lovelace néon pour Home Assistant — MIT
+/* NeonArt Cards 1.2.0 — cartes Lovelace néon pour Home Assistant — MIT
  * Fichier généré par build.js à partir de src/ : ne pas modifier directement. */
 (() => {
 /* ===== socle commun ===== */
