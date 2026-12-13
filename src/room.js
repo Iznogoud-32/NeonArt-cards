@@ -538,7 +538,7 @@ class HestiaRoomCard extends NeonAppBase {
       const s = S(o.entity), el = R.querySelector(`[data-cv="${i}"]`), a = (s && s.attributes) || {}, st = s ? s.state : 'unavailable';
       let p = a.current_position; if (p === undefined || p === null) p = st === 'open' ? 100 : st === 'closed' ? 0 : null;
       if (p !== null) pos.push(p);
-      const moving = st === 'opening' || st === 'closing', cc = moving ? P.cyan : p === 0 ? P.grey : P.amber;
+      const moving = st === 'opening' || st === 'closing', cc = moving ? P.cyan : p === 0 ? P.grey : P.blue;
       el.className = 'cv' + (un(s) ? ' un' : ''); el.style.setProperty('--cc', cc);
       set(el.querySelector('.cv-n'), 'textContent', nm(o, s));
       set(el.querySelector('.cv-s'), 'textContent', moving ? COVER_ST[st] : (p === null ? (COVER_ST[st] || st) : p === 0 ? 'Fermé' : p === 100 ? 'Ouvert' : fr(p) + ' % ouvert'));
@@ -546,7 +546,7 @@ class HestiaRoomCard extends NeonAppBase {
       const sl = el.querySelector('input'); sl.style.setProperty('--sc', cc); sl.style.display = (a.current_position === undefined) ? 'none' : '';
       if (!sl._drag && p !== null) { sl.value = p; sl.style.setProperty('--p', p + '%'); }
       const q = R.querySelector(`[data-qc="${i}"]`);
-      if (q) { const open = p === null ? st === 'open' : p > 0; q.className = 'qb' + (open || moving ? ' on' : '') + (un(s) ? ' un' : ''); q.style.setProperty('--qc', moving ? P.cyan : P.amber);
+      if (q) { const open = p === null ? st === 'open' : p > 0; q.className = 'qb' + (open || moving ? ' on' : '') + (un(s) ? ' un' : ''); q.style.setProperty('--qc', moving ? P.cyan : P.blue);
         q.title = nm(o, s) + ' : ' + (moving ? COVER_ST[st] : open ? 'ouvert' : 'fermé');
         q.querySelector('ha-icon').setAttribute('icon', moving ? (st === 'opening' ? 'mdi:arrow-up' : 'mdi:arrow-down') : open ? 'mdi:window-shutter-open' : 'mdi:window-shutter'); set(q.querySelector('span'), 'textContent', nm(o, s)); }
     });

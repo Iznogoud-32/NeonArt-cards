@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1 — 2026-12-13
+- Pièce : un volet ouvert s’affiche en bleu (et non plus en ambre, couleur des lumières allumées) ; en mouvement, il reste cyan.
+
 ## 1.1.0 — 2026-12-09
 Cartes génériques : plus aucune entité propre à une installation dans le code.
 - Valeurs par défaut : météo, climatisation, accueil et alarme prennent la première entité du domaine ; Atmo France la première zone trouvée ; le journal de sécurité les alarmes, sonnettes, détecteurs de mouvement / présence et ouvertures. Linky, piscine, air intérieur et notifications se configurent dans l’éditeur. Aucun lien de navigation par défaut.
