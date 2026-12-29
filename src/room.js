@@ -23,6 +23,11 @@ const ent = e => (typeof e === 'string') ? {entity: e} : Object.assign({}, e || 
 const fr = (v, d) => (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toLocaleString('fr-FR', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
 const uniq = a => { const s = new Set(); return a.filter(o => o.entity && !s.has(o.entity) && s.add(o.entity)); };
 
+/* chauffage : préréglages (fil pilote) et modes */
+const CL_PRE = [['comfort', 'Confort', 'mdi:fire', P.magenta], ['eco', 'Éco', 'mdi:leaf', P.cyan], ['away', 'Hors-gel', 'mdi:snowflake', P.blue], ['boost', 'Boost', 'mdi:rocket-launch', P.red]];
+const CL_PRE_N = {comfort: 'Confort', eco: 'Éco', away: 'Hors-gel', boost: 'Boost', 'Comfort 1': 'Confort −1', 'Comfort 2': 'Confort −2', vacation: 'Vacances', Vacation: 'Vacances', home: 'Présence', sleep: 'Nuit', none: '—'};
+const CL_PRE_C = {comfort: P.magenta, eco: P.cyan, away: P.blue, boost: P.red, 'Comfort 1': P.magenta, 'Comfort 2': P.magenta, Vacation: P.blue, vacation: P.blue};
+const CL_PRE_I = {comfort: 'mdi:fire', eco: 'mdi:leaf', away: 'mdi:snowflake', boost: 'mdi:rocket-launch', 'Comfort 1': 'mdi:fire', 'Comfort 2': 'mdi:fire', Vacation: 'mdi:beach', vacation: 'mdi:beach'};
 const LV = [{k:'Bon', c:P.green}, {k:'Moyen', c:P.amber}, {k:'Médiocre', c:P.magenta}, {k:'Mauvais', c:P.red}];
 const AQ = {
   pm25:{label:'PM2.5', unit:'µg/m³', t:[10,25,50],    max:75,   icon:'mdi:blur'},
@@ -117,6 +122,17 @@ ha-icon{--mdc-icon-size:18px;display:inline-flex}
 .body{padding:4px 14px 14px;display:flex;flex-direction:column;gap:2px}
 .col .body{display:none}
 .sec{margin-top:12px}
+.clr{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.clr .cv2{font-size:22px;font-weight:800;color:var(--c);text-shadow:0 0 12px color-mix(in srgb,var(--c) 45%,transparent);cursor:pointer}
+.clr .cv2 small{font-size:11px;color:#93a9c0;font-weight:600;margin-left:2px;text-shadow:none}
+.clr .ci{flex:1;min-width:0;font-size:11px;color:#93a9c0;line-height:1.35}
+.clr .ci b{color:#e6f2ff}
+.clb{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px}
+.clb button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:11px;font:inherit;font-size:10.5px;font-weight:600;cursor:pointer;color:#93a9c0;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);transition:all .2s ease}
+.clb button ha-icon{--mdc-icon-size:20px}
+.clb button.on{color:var(--c);border-color:color-mix(in srgb,var(--c) 60%,transparent);background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--c) 28%,transparent)}
+.clb button.on ha-icon{filter:drop-shadow(0 0 5px var(--c))}
+.clb button:active{transform:scale(.96)}
 .sh{display:flex;align-items:center;gap:9px;font-size:9.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#6a86a3;margin-bottom:8px}
 .sh i{flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 35%,transparent),transparent)}
 .sh b{font-weight:700;color:var(--acc);letter-spacing:.08em}
@@ -235,7 +251,7 @@ class HestiaRoomCard extends NeonAppBase {
       alarms: uniq((config.alarm_sensors || []).map(ent))
     }));
     this._tracked = [].concat(this._c.lights, this._c.covers, this._c.openings, this._c.alarms, air)
-      .map(o => o.entity).concat([config.temp_sensor, config.humid_sensor, config.image_entity, config.alarm_panel].filter(Boolean));
+      .map(o => o.entity).concat([config.temp_sensor, config.humid_sensor, config.image_entity, config.alarm_panel, config.climate].filter(Boolean));
     this._batMap = null;
     if (this._hass) this.hass = this._hass;
   }
@@ -423,13 +439,14 @@ class HestiaRoomCard extends NeonAppBase {
     let body = '';
     if (c.openings.length) body += sec('op', 'Ouvrants', `<div class="chips">${c.openings.map((o, i) => `<div class="chip idle" data-op="${i}"><ha-icon></ha-icon><span></span><em class="bat" style="display:none"><ha-icon></ha-icon><b></b></em></div>`).join('')}</div>`);
     if (c.alarms.length || c.alarm_panel) body += sec('al', 'Alarme', `<div class="chips">${c.alarm_panel ? `<div class="chip idle" data-pn><ha-icon></ha-icon><span></span></div>` : ''}${c.alarms.map((o, i) => `<div class="chip idle" data-al="${i}"><ha-icon></ha-icon><span></span><em class="bat" style="display:none"><ha-icon></ha-icon><b></b></em></div>`).join('')}</div>`);
+    if (c.climate) body += sec('ch', 'Chauffage', `<div class="clr" data-cl><div class="cv2" data-clt>—</div><div class="ci" data-cli></div></div><div class="clb" data-clb></div>`);
     if (c.lights.length) body += sec('lt', 'Éclairage', `<div class="lts">${c.lights.map((o, i) => `<div class="lt" data-lt="${i}"><div class="lt-h"><ha-icon></ha-icon><span class="lt-st"></span></div><div class="lt-n"></div><input class="sl" type="range" min="1" max="100" step="1"></div>`).join('')}</div>`);
     if (c.covers.length) body += sec('cv', 'Volets', `<div class="cvs">${c.covers.map((o, i) => `<div class="cv" data-cv="${i}"><div class="cv-h"><ha-icon icon="mdi:window-shutter"></ha-icon><div class="cv-t"><div class="cv-n"></div><div class="cv-s"></div></div><div class="bt"><button data-a="open_cover" title="Ouvrir"><ha-icon icon="mdi:arrow-up"></ha-icon></button><button data-a="stop_cover" title="Stop"><ha-icon icon="mdi:stop"></ha-icon></button><button data-a="close_cover" title="Fermer"><ha-icon icon="mdi:arrow-down"></ha-icon></button></div></div><input class="sl" type="range" min="0" max="100" step="1"></div>`).join('')}</div>`);
     if (c.air.length) body += sec('aq', 'Qualité de l’air', `<div class="aqs">${c.air.map((o, i) => `<div class="aq" data-aq="${i}"><div class="aq-l">${esc(o.label)}</div><div class="aq-v">—</div><div class="aq-k"></div><div class="aq-b"><i style="width:0"></i></div></div>`).join('')}</div>`);
 
     const qb = (k, i, ic) => `<button class="qb" data-q${k}="${i}"><ha-icon icon="${ic}"></ha-icon><span></span></button>`;
-    const quick = c.collapsible && ((c.quick_lights && c.lights.length) || (c.quick_covers && c.covers.length))
-      ? `<div class="quick${c.quick_style === 'bar' ? ' bar' : ''}">${c.quick_lights ? c.lights.map((o, i) => qb('l', i, 'mdi:lightbulb-outline')).join('') : ''}${c.quick_covers ? c.covers.map((o, i) => qb('c', i, 'mdi:window-shutter')).join('') : ''}</div>` : '';
+    const quick = c.collapsible && ((c.quick_lights && c.lights.length) || (c.quick_covers && c.covers.length) || (c.quick_climate && c.climate))
+      ? `<div class="quick${c.quick_style === 'bar' ? ' bar' : ''}">${c.quick_lights ? c.lights.map((o, i) => qb('l', i, 'mdi:lightbulb-outline')).join('') : ''}${c.quick_covers ? c.covers.map((o, i) => qb('c', i, 'mdi:window-shutter')).join('') : ''}${c.quick_climate && c.climate ? qb('h', 0, 'mdi:radiator') : ''}</div>` : '';
     R.innerHTML = `<style>${FS(this._css())}</style><ha-card style="--acc:${col(c.accent)};--hh:${Number(c.image_height) || 150}px;--ip:${esc(c.image_position || '50% 50%')}">
       <div class="hero${c.collapsible ? ' clk' : ''}" data-hero><div class="bg ${c.image ? 'on' : 'np'}" data-bg></div><div class="shade"></div>
         <div class="top"><div class="ib"><ha-icon icon="${esc(c.icon || 'mdi:home-outline')}"></ha-icon></div>
@@ -441,7 +458,13 @@ class HestiaRoomCard extends NeonAppBase {
     if (c.image) loadImg(this, c.image, u => { R.querySelector('[data-bg]').style.backgroundImage = `url("${String(u).replace(/"/g, '%22')}")`; });
     if (c.collapsible) this._collapse(R.querySelector('ha-card'), R.querySelector('[data-hero]'));
     c.openings.forEach((o, i) => R.querySelector(`[data-op="${i}"]`).addEventListener('click', () => this._more(o.entity)));
-    R.querySelector('[data-env]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); this._chart(p.dataset.k); } });
+    R.querySelector('[data-env]').addEventListener('click', e => { const p = e.target.closest('[data-k]'); if (p) { e.stopPropagation(); if (p.dataset.k === 'cl') this._more(c.climate); else this._chart(p.dataset.k); } });
+    if (c.climate) {
+      R.querySelector('[data-cl]').addEventListener('click', () => this._more(c.climate));
+      R.querySelector('[data-clb]').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+        if (b.dataset.m) this._svc('climate', 'set_hvac_mode', {entity_id: c.climate, hvac_mode: b.dataset.m});
+        else this._svc('climate', 'set_preset_mode', {entity_id: c.climate, preset_mode: b.dataset.p}); });
+    }
     c.air.forEach((o, i) => R.querySelector(`[data-aq="${i}"]`).addEventListener('click', e => { e.stopPropagation(); this._chart('air' + i); }));
     c.alarms.forEach((o, i) => R.querySelector(`[data-al="${i}"]`).addEventListener('click', () => this._more(o.entity)));
     if (c.alarm_panel) R.querySelector('[data-pn]').addEventListener('click', () => this._more(c.alarm_panel));
@@ -453,6 +476,7 @@ class HestiaRoomCard extends NeonAppBase {
     if (quick) {
       c.quick_lights && c.lights.forEach((o, i) => R.querySelector(`[data-ql="${i}"]`).addEventListener('click', e => { e.stopPropagation(); this._svc('light', 'toggle', {entity_id: o.entity}); }));
       c.quick_covers && c.covers.forEach((o, i) => R.querySelector(`[data-qc="${i}"]`).addEventListener('click', e => { e.stopPropagation(); this._svc('cover', 'toggle', {entity_id: o.entity}); }));
+      if (c.quick_climate && c.climate) R.querySelector('[data-qh="0"]').addEventListener('click', e => { e.stopPropagation(); this._more(c.climate); });
     }
     c.covers.forEach((o, i) => {
       const el = R.querySelector(`[data-cv="${i}"]`);
@@ -566,9 +590,30 @@ class HestiaRoomCard extends NeonAppBase {
     set(R.querySelector('[data-r="aq"]'), 'textContent', worst >= 0 ? LV[worst].k : '');
 
     // bandeau d'environnement (sur la photo)
-    const env = [], T = S(c.temp_sensor), H = S(c.humid_sensor);
+    const env = [], T = S(c.temp_sensor), H = S(c.humid_sensor), CL = c.climate ? S(c.climate) : null, ca = (CL && CL.attributes) || {};
+    /* chauffage */
+    let clTxt = '';
+    if (c.climate) {
+      const off = !CL || un(CL) || CL.state === 'off', pr = ca.preset_mode, pc = off ? P.grey : (CL_PRE_C[pr] || P.magenta), heat = ca.hvac_action === 'heating';
+      clTxt = !CL || un(CL) ? '' : off ? 'Chauffage arrêté' : (CL.state === 'auto' ? 'Programme · ' : '') + (CL_PRE_N[pr] || pr || 'Chauffe');
+      const tE = R.querySelector('[data-clt]'), cur = parseFloat(ca.current_temperature), hum = parseFloat(ca.current_humidity);
+      tE.style.setProperty('--c', pc); R.querySelector('[data-cl]').style.setProperty('--c', pc);
+      set(tE, 'innerHTML', isNaN(cur) ? '—' : fr(cur, 1) + '<small>°C</small>');
+      const lo = ca.target_temp_low, hi = ca.target_temp_high, tgt = ca.temperature;
+      set(R.querySelector('[data-cli]'), 'innerHTML', `<b>${esc(clTxt || 'Indisponible')}</b>${heat ? ' · chauffe' : ''}<br>${isNaN(hum) ? '' : fr(hum, 0) + ' % d’humidité'}${tgt != null ? ' · consigne ' + fr(tgt, 1) + ' °C' : lo != null && hi != null ? ' · confort ' + fr(hi, 1) + ' °C / éco ' + fr(lo, 1) + ' °C' : ''}`);
+      set(R.querySelector('[data-r="ch"]'), 'textContent', clTxt);
+      const pm = ca.preset_modes || [], hm = ca.hvac_modes || [];
+      let bt = CL_PRE.filter(p => pm.indexOf(p[0]) >= 0).map(p => `<button data-p="${p[0]}" class="${!off && pr === p[0] ? 'on' : ''}" style="--c:${p[3]}"><ha-icon icon="${p[2]}"></ha-icon>${p[1]}</button>`).join('');
+      if (hm.indexOf('auto') >= 0) bt += `<button data-m="auto" class="${CL && CL.state === 'auto' ? 'on' : ''}" style="--c:${P.purple}"><ha-icon icon="mdi:calendar-clock"></ha-icon>Programme</button>`;
+      if (hm.indexOf('off') >= 0) bt += `<button data-m="off" class="${off && CL && !un(CL) ? 'on' : ''}" style="--c:${P.grey}"><ha-icon icon="mdi:power"></ha-icon>Arrêt</button>`;
+      const bE = R.querySelector('[data-clb]'); if (bE.innerHTML !== bt) bE.innerHTML = bt;
+      const q = R.querySelector('[data-qh="0"]');
+      if (q) { q.className = 'qb' + (!off ? ' on' : '') + (!CL || un(CL) ? ' un' : ''); q.style.setProperty('--qc', pc); q.querySelector('ha-icon').setAttribute('icon', off ? 'mdi:radiator-off' : (CL_PRE_I[pr] || 'mdi:radiator')); set(q.querySelector('span'), 'textContent', clTxt); q.title = (CL && CL.attributes.friendly_name || 'Chauffage') + ' : ' + clTxt; }
+    }
     if (T && !un(T)) { const t = parseFloat(T.state), cc = t < 17 ? P.blue : t <= 25 ? P.green : t <= 28 ? P.amber : P.red; env.push(`<span class="pill" data-k="t" style="--c:${cc}"><ha-icon icon="mdi:thermometer"></ha-icon><b>${fr(t, 1)}</b><small>${esc(T.attributes.unit_of_measurement || '°C')}</small></span>`); }
     if (H && !un(H)) { const x = parseFloat(H.state), cc = (x < 30 || x > 70) ? P.red : (x < 40 || x > 60) ? P.amber : P.cyan; env.push(`<span class="pill" data-k="h" style="--c:${cc}"><ha-icon icon="mdi:water-percent"></ha-icon><b>${fr(x, 0)}</b><small>%</small></span>`); }
+    if ((!T || un(T)) && CL && !un(CL) && !isNaN(parseFloat(ca.current_temperature))) { const t = parseFloat(ca.current_temperature), cc = t < 17 ? P.blue : t <= 25 ? P.green : t <= 28 ? P.amber : P.red; env.push(`<span class="pill" data-k="cl" style="--c:${cc}"><ha-icon icon="mdi:thermometer"></ha-icon><b>${fr(t, 1)}</b><small>°C</small></span>`); }
+    if ((!H || un(H)) && CL && !un(CL) && !isNaN(parseFloat(ca.current_humidity))) { const x = parseFloat(ca.current_humidity), cc = (x < 30 || x > 70) ? P.red : (x < 40 || x > 60) ? P.amber : P.cyan; env.push(`<span class="pill" data-k="cl" style="--c:${cc}"><ha-icon icon="mdi:water-percent"></ha-icon><b>${fr(x, 0)}</b><small>%</small></span>`); }
     if (worst >= 0) env.push(`<span class="pill" data-k="aq" style="--c:${LV[worst].c}"><ha-icon icon="mdi:air-filter"></ha-icon><b>${LV[worst].k}</b></span>`);
     const envEl = R.querySelector('[data-env]'), html = env.join(''); if (envEl.innerHTML !== html) envEl.innerHTML = html;
 
@@ -581,6 +626,7 @@ class HestiaRoomCard extends NeonAppBase {
     const sub = [];
     if (c.lights.length) sub.push(nOn ? nOn + ' lumière' + (nOn > 1 ? 's' : '') + ' allumée' + (nOn > 1 ? 's' : '') : 'Éteint');
     if (pos.length) sub.push(pos.every(p => p === 0) ? 'Volet' + (pos.length > 1 ? 's' : '') + ' fermé' + (pos.length > 1 ? 's' : '') : pos.every(p => p === 100) ? 'Volet' + (pos.length > 1 ? 's' : '') + ' ouvert' + (pos.length > 1 ? 's' : '') : 'Volet ' + fr(pos.reduce((x, y) => x + y, 0) / pos.length) + ' %');
+    if (clTxt) sub.push(clTxt);
     set(R.querySelector('[data-sub]'), 'textContent', c.subtitle || sub.join(' · '));
   }
 }
@@ -589,7 +635,7 @@ class HestiaRoomCard extends NeonAppBase {
 const LABELS = {
   name:'Nom', icon:'Icône', subtitle:'Sous-titre (sinon automatique)', image:'Photo de la pièce (chemin /local/…, URL ou média)',
   image_entity:'Entité de la photo (N&B quand éteinte)', accent:"Couleur d'accent", image_height:'Hauteur de la photo',
-  image_position:'Position de la photo (ex. 50% 40%)', temp_sensor:'Capteur de température', humid_sensor:"Capteur d'humidité",
+  image_position:'Position de la photo (ex. 50% 40%)', temp_sensor:'Capteur de température', humid_sensor:"Capteur d'humidité", climate:'Chauffage / thermostat (sa température et son humidité servent si aucun capteur)', quick_climate:'Bouton rapide chauffage (carte repliée)',
   alarm_panel:"Panneau d'alarme", collapsible:'Carte repliable', quick_lights:'Repliée : garder les lumières (bouton)', quick_covers:'Repliée : garder les volets (bouton)', quick_style:'Style des boutons repliés', default_state:'État initial', air:"Qualité de l'air",
   pm25:'PM2.5', pm10:'PM10', voc:'COV (indice VOC)', co2:'CO₂', hcho:'HCHO', entity:'Entité', type:'Type',
   battery:'Pile (auto-détectée si vide)', battery_low:'Seuil de pile faible'
@@ -608,6 +654,7 @@ const MAIN = [
   {type:'grid', name:'', schema:[
     {name:'temp_sensor', selector:{entity:{domain:'sensor', device_class:'temperature'}}},
     {name:'humid_sensor', selector:{entity:{domain:'sensor', device_class:'humidity'}}}]},
+  {name:'climate', selector:{entity:{domain:'climate'}}},
   {name:'alarm_panel', selector:{entity:{domain:'alarm_control_panel'}}},
   {name:'battery_low', selector:{number:{min:5, max:50, step:5, mode:'box', unit_of_measurement:'%'}}},
   {type:'grid', name:'', schema:[
@@ -616,6 +663,7 @@ const MAIN = [
   {type:'grid', name:'', schema:[
     {name:'quick_lights', selector:{boolean:{}}},
     {name:'quick_covers', selector:{boolean:{}}}]},
+  {name:'quick_climate', selector:{boolean:{}}},
   {name:'quick_style', selector:{select:{mode:'dropdown', options:[{value:'chips', label:'Pastilles (icône + nom)'}, {value:'bar', label:'Barre pleine largeur (icônes)'}]}}},
   {type:'expandable', name:'air', title:"Qualité de l'air", schema:AIR_KEYS.map(k => ({name:k, selector:{entity:{domain:'sensor'}}}))}
 ];
@@ -748,7 +796,7 @@ class HestiaRoomCardEditor extends NeonAppEditor {
   }
 }
 
-HestiaRoomCardEditor.S = {schema: MAIN, labels: LABELS, dflt: {accent: 'cyan', image_height: 150, default_state: 'collapsed', battery_low: 20, quick_lights: false, quick_covers: false}, truedef: ['collapsible']};
+HestiaRoomCardEditor.S = {schema: MAIN, labels: LABELS, dflt: {accent: 'cyan', image_height: 150, default_state: 'collapsed', battery_low: 20, quick_lights: false, quick_covers: false, quick_climate: false}, truedef: ['collapsible']};
 customElements.define('neonart-room-card', HestiaRoomCard);
 customElements.define('neonart-room-card-editor', HestiaRoomCardEditor);
 window.customCards = window.customCards || [];

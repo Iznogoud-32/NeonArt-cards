@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.0 — 2026-12-29
+- Pièce : option `climate` (thermostat, radiateur fil pilote Heatzy…) avec une section « Chauffage » : température, humidité, consignes confort/éco, boutons Confort, Éco, Hors-gel, Boost, Programme et Arrêt (selon les modes que l'appareil propose). La température et l'humidité du thermostat s'affichent sur la photo à défaut de capteurs dédiés ; l'état du chauffage s'ajoute au sous-titre. Option `quick_climate` : bouton chauffage sur la carte repliée.
+
 ## 1.2.0 — 2026-12-13
 - Nouvelles cartes Pronote : `neonart-timetable-card` (emploi du temps du jour ou du prochain jour de cours, cours en cours, annulations, contrôles, devoirs) et `neonart-grades-card` (moyenne, dernières notes, absences, retards, punitions, messages ; moyennes par matière et compétences en dépliant).
 

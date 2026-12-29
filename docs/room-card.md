@@ -48,6 +48,7 @@ avec ajout, suppression et réordonnancement. Voir [`examples/salon.yaml`](../ex
 | `image_position` | `50% 50%` | Point focal de la photo |
 | `accent` | `cyan` | `cyan` `magenta` `green` `amber` `purple` `red` `blue` `grey`, ou une couleur CSS |
 | `temp_sensor`, `humid_sensor` | — | Capteurs affichés sur la photo |
+| `climate` | — | Thermostat / radiateur (`climate`) : section « Chauffage » avec température, humidité, consignes et boutons de préréglage (Confort, Éco, Hors-gel, Boost), Programme et Arrêt. Sa température et son humidité s'affichent sur la photo quand `temp_sensor` / `humid_sensor` sont absents |
 | `lights` | — | Liste d'entités `light`, ou `{entity, name, icon}` |
 | `covers` | — | Liste d'entités `cover`, ou `{entity, name}` |
 | `openings` | — | Liste de `binary_sensor`, ou `{entity, name, icon, type}` (`window`, `door`, `garage_door`) |
@@ -56,6 +57,7 @@ avec ajout, suppression et réordonnancement. Voir [`examples/salon.yaml`](../ex
 | `air` | — | `pm25`, `pm10`, `voc`, `co2`, `hcho` : entité, ou `{entity, t: [a, b, c], max, name, unit}` |
 | `collapsible`, `default_state` | `false`, `expanded` | Carte repliable et état initial (`expanded` / `collapsed`) |
 | `quick_lights`, `quick_covers` | `false` | Carte repliée : affiche un bouton simple par lumière (allumer/éteindre) et par volet (ouvrir/fermer) |
+| `quick_climate` | `false` | Carte repliée : bouton chauffage (état du préréglage, appui = fenêtre du thermostat) |
 | `quick_style` | `chips` | `chips` (icône + nom) ou `bar` (barre pleine largeur, icônes seules) |
 | `battery_low` | `20` | Seuil (%) en dessous duquel la pile d'un détecteur est signalée « faible » |
 
